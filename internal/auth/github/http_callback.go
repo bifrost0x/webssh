@@ -47,7 +47,7 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
 		return
 	default:
-		s.fail(w, r, err)
+		s.failPage(w, r, err)
 		return
 	}
 	if f.Purpose == auth.PurposeLink {
@@ -67,9 +67,9 @@ func (s *Service) callbackProfile(r *http.Request) (auth.Flight, Profile, error)
 	if err != nil {
 		return auth.Flight{}, Profile{}, errState
 	}
-	f, err := s.takeFlight(ctx, s.binding(r), cb.State, cfg.Generation)
-	if err != nil {
-		return auth.Flight{}, Profile{}, err
+	f, err := s.Flights.Take(s.binding(r), cb.State)
+	if err != nil || f.ConfigGeneration != cfg.Generation {
+		return auth.Flight{}, Profile{}, errState
 	}
 	p, err := s.complete(ctx, cfg, secret, f, cb)
 	return f, p, err
@@ -81,7 +81,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 	ctx := r.Context()
 	cfg, err := s.Configuration(ctx)
 	if err != nil {
-		s.fail(w, r, err)
+		s.failPage(w, r, err)
 		return
 	}
 	var userID int64
@@ -94,7 +94,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 		return s.touchTx(ctx, tx, i.ID, p)
 	})
 	if err != nil {
-		s.fail(w, r, fault.Wrap(fault.StorageError, err, ""))
+		s.failPage(w, r, fault.Wrap(fault.StorageError, err, ""))
 		return
 	}
 	if userID == 0 {
@@ -117,7 +117,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 			return
 		}
 		if err != nil {
-			s.fail(w, r, err)
+			s.failPage(w, r, err)
 			return
 		}
 		userID = i.UserID
@@ -125,7 +125,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 	}
 	acc, err := s.account(ctx, userID)
 	if err != nil && !fault.Is(err, fault.NotFound) {
-		s.fail(w, r, err)
+		s.failPage(w, r, err)
 		return
 	}
 	if err != nil || acc.Locked || acc.Managed == "ldap" {
@@ -140,7 +140,7 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 		return
 	}
 	if err != nil {
-		s.fail(w, r, err)
+		s.failPage(w, r, err)
 		return
 	}
 	s.audit().Security(ctx, slog.LevelInfo, "GITHUB_LOGIN_SUCCESS", "user", acc.Username, "github_user_id", p.UserID)
@@ -167,11 +167,9 @@ func (s *Service) username(ctx context.Context, userID int64) string {
 	return acc.Username
 }
 
-// refuse answers a refused sign-in on the sign-in page with msg; the
-// provider's redirect back is a page navigation. A signed-in browser keeps
-// the JSON answer.
+// refuse ends a refused sign-in or link on a page that shows msg.
 func (s *Service) refuse(w http.ResponseWriter, r *http.Request, status int, msg string) {
-	if p, ok := principal.From(r.Context()); (!ok || !p.Valid()) && s.SignIn != nil {
+	if s.SignIn != nil {
 		s.SignIn.SignInFailed(w, r, msg)
 		return
 	}
@@ -185,7 +183,7 @@ func (s *Service) completeLink(w http.ResponseWriter, r *http.Request, f auth.Fl
 	ctx := r.Context()
 	pr, ok := principal.From(ctx)
 	if !ok || pr.UserID != f.UserID || pr.SessionID != f.SessionID {
-		writeError(w, http.StatusForbidden, msgLinkFailed)
+		s.refuse(w, r, http.StatusForbidden, msgLinkFailed)
 		return
 	}
 	var collision bool
@@ -207,18 +205,18 @@ func (s *Service) completeLink(w http.ResponseWriter, r *http.Request, f auth.Fl
 	switch {
 	case collision:
 		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_IDENTITY_COLLISION", "user", pr.Username, "github_user_id", p.UserID)
-		writeError(w, http.StatusConflict, msgAlreadyLinked)
+		s.refuse(w, r, http.StatusConflict, msgAlreadyLinked)
 		return
 	case fault.Is(err, fault.NotFound):
-		writeError(w, http.StatusForbidden, msgLinkFailed)
+		s.refuse(w, r, http.StatusForbidden, msgLinkFailed)
 		return
 	case err != nil:
 		if fe, ok := fault.From(err); ok && (fe.Code == fault.Forbidden || fe.Code == fault.Conflict) {
 			status, _, _ := fault.Status(err)
-			writeError(w, status, fe.Message)
+			s.refuse(w, r, status, fe.Message)
 			return
 		}
-		s.fail(w, r, fault.Wrap(fault.StorageError, err, ""))
+		s.failPage(w, r, fault.Wrap(fault.StorageError, err, ""))
 		return
 	}
 	s.audit().Security(ctx, slog.LevelInfo, "GITHUB_IDENTITY_LINKED", "user", pr.Username, "github_user_id", p.UserID)

@@ -38,7 +38,7 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 	case auth.PurposeLink:
 		if !signedIn || p.UserID != f.UserID || p.SessionID != f.SessionID || !h.linkable(r, f) {
 			h.audit("OIDC_IDENTITY_LINK_REJECTED", "reason", "account_binding_mismatch")
-			errorJSON(w, http.StatusForbidden, msgLinkFailed)
+			h.refuse(w, r, http.StatusForbidden, msgLinkFailed)
 			return
 		}
 	case auth.PurposeStepUp:
@@ -66,8 +66,13 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 		h.completeLink(w, r, p, f, id)
 		return
 	}
-	acc, ok := h.resolve(w, r, id)
-	if !ok {
+	acc, status, msg := h.resolve(r, id)
+	if status != 0 {
+		if f.Purpose == auth.PurposeStepUp {
+			h.stepUpFailed(w, p, f)
+			return
+		}
+		h.refuse(w, r, status, msg)
 		return
 	}
 	h.audit("OIDC_ASSURANCE_EVALUATED", "user", acc.Username, "assurance", string(res.assessment.Level),
@@ -97,10 +102,9 @@ func (h *HTTP) rejectState(w http.ResponseWriter, r *http.Request, reason string
 	h.refuse(w, r, http.StatusBadRequest, msgInvalidLogin)
 }
 
-// refuse answers a refused callback. A sign-in ends on the sign-in page
-// with msg; a signed-in browser (link, step-up) keeps the JSON answer.
+// refuse ends a refused sign-in or link on a page that shows msg.
 func (h *HTTP) refuse(w http.ResponseWriter, r *http.Request, status int, msg string) {
-	if _, signedIn := principalOf(r); !signedIn && h.SignIn != nil {
+	if h.SignIn != nil {
 		h.SignIn.SignInFailed(w, r, msg)
 		return
 	}
@@ -108,19 +112,18 @@ func (h *HTTP) refuse(w http.ResponseWriter, r *http.Request, status int, msg st
 }
 
 // resolve finds the account of a sign-in or step-up identity: linked,
-// not locked and not managed by LDAP (oidc_routes.py).
-func (h *HTTP) resolve(w http.ResponseWriter, r *http.Request, id auth.Identity) (Account, bool) {
+// not locked and not managed by LDAP (oidc_routes.py). A status other than
+// 0 is a refusal with its message.
+func (h *HTTP) resolve(r *http.Request, id auth.Identity) (acc Account, status int, msg string) {
 	ctx := r.Context()
 	reason := ""
-	var acc Account
 	userID, err := h.Links.Account(ctx, id)
 	switch {
 	case fault.Is(err, fault.NotFound):
 		reason = "unlinked"
 	case err != nil:
 		h.logger().ErrorContext(ctx, "OIDC identity lookup failed", "error", err)
-		h.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
-		return Account{}, false
+		return Account{}, http.StatusServiceUnavailable, msgUnavailable
 	default:
 		acc, err = h.Accounts.OIDCAccount(ctx, userID)
 		switch {
@@ -134,10 +137,9 @@ func (h *HTTP) resolve(w http.ResponseWriter, r *http.Request, id auth.Identity)
 	}
 	if reason != "" {
 		h.audit("OIDC_IDENTITY_REJECTED", "issuer", id.Issuer, "reason", reason)
-		h.refuse(w, r, http.StatusForbidden, msgNotLinked)
-		return Account{}, false
+		return Account{}, http.StatusForbidden, msgNotLinked
 	}
-	return acc, true
+	return acc, 0, ""
 }
 
 // linkable checks that the account that started a link is unchanged:
@@ -158,11 +160,11 @@ func (h *HTTP) completeLink(w http.ResponseWriter, r *http.Request, p principal.
 	acc, err := h.Accounts.OIDCAccount(ctx, p.UserID)
 	if err != nil || acc.Locked || acc.Generation != f.Generation {
 		h.audit("OIDC_IDENTITY_LINK_REJECTED", "issuer", id.Issuer, "reason", "account_session_changed")
-		errorJSON(w, http.StatusForbidden, msgLinkFailed)
+		h.refuse(w, r, http.StatusForbidden, msgLinkFailed)
 		return
 	}
 	if acc.Managed != "" {
-		errorJSON(w, http.StatusConflict, msgLinkRefused)
+		h.refuse(w, r, http.StatusConflict, msgLinkRefused)
 		return
 	}
 	owner, err := h.Links.Account(ctx, id)
@@ -173,11 +175,11 @@ func (h *HTTP) completeLink(w http.ResponseWriter, r *http.Request, p principal.
 		return
 	case err == nil:
 		h.audit("OIDC_IDENTITY_LINK_COLLISION", "user", acc.Username, "issuer", id.Issuer)
-		errorJSON(w, http.StatusConflict, msgLinked)
+		h.refuse(w, r, http.StatusConflict, msgLinked)
 		return
 	case !fault.Is(err, fault.NotFound):
 		h.logger().ErrorContext(ctx, "OIDC identity lookup failed", "error", err)
-		errorJSON(w, http.StatusServiceUnavailable, msgStorage)
+		h.refuse(w, r, http.StatusServiceUnavailable, msgStorage)
 		return
 	}
 	err = h.Links.DB.Write(ctx, func(tx *store.Tx) error {
@@ -195,16 +197,16 @@ func (h *HTTP) completeLink(w http.ResponseWriter, r *http.Request, p principal.
 	if err != nil {
 		if errors.Is(err, errAccountChanged) {
 			h.audit("OIDC_IDENTITY_LINK_REJECTED", "issuer", id.Issuer, "reason", "account_session_changed")
-			errorJSON(w, http.StatusForbidden, msgLinkFailed)
+			h.refuse(w, r, http.StatusForbidden, msgLinkFailed)
 			return
 		}
 		if fault.Is(err, fault.Conflict) {
-			errorJSON(w, http.StatusConflict, msgLinked)
+			h.refuse(w, r, http.StatusConflict, msgLinked)
 			return
 		}
 		h.audit("OIDC_IDENTITY_STORAGE_FAILED", "user", acc.Username, "issuer", id.Issuer)
 		h.logger().ErrorContext(ctx, "OIDC identity not stored", "error", err)
-		errorJSON(w, http.StatusServiceUnavailable, msgStorage)
+		h.refuse(w, r, http.StatusServiceUnavailable, msgStorage)
 		return
 	}
 	h.audit("OIDC_IDENTITY_LINKED", "user", acc.Username, "issuer", id.Issuer, "source", "self_service")

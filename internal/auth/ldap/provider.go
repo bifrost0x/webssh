@@ -34,14 +34,14 @@ func (s *Service) Authenticate(ctx context.Context, presented, password string) 
 	username := pystr.Strip(presented)
 	entry, err := s.Directory.Lookup(ctx, username)
 	if err != nil {
-		return 0, classify(err, errUnavailable)
+		return 0, s.refuseLogin(ctx, password, classify(err, errUnavailable))
 	}
 	linked, found, err := s.linkedIdentity(ctx, entry)
 	if err != nil {
-		return 0, err
+		return 0, s.refuseLogin(ctx, password, err)
 	}
 	if !found && !s.AutoProvision {
-		return 0, errAuthFailed
+		return 0, s.refuseLogin(ctx, password, errAuthFailed)
 	}
 	release := func() {}
 	if s.Attempts != nil {
@@ -68,6 +68,16 @@ func (s *Service) Authenticate(ctx context.Context, presented, password string) 
 	}
 	release()
 	return linked.UserID, nil
+}
+
+// refuseLogin returns err. A refusal before the password check waits for the
+// directory once more, so that the response time does not tell which names
+// have an account.
+func (s *Service) refuseLogin(ctx context.Context, password string, err error) error {
+	if fault.Is(err, fault.AuthFailed) {
+		s.Directory.RefusePassword(ctx, password)
+	}
+	return err
 }
 
 // linkedIdentity returns the identity of entry. An identity of a locked

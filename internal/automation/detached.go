@@ -341,11 +341,9 @@ func (rs *runState) settle(h *hostSession, row jobRow, out StepResult) StepResul
 // jobResult is the step outcome of a job that ended. The job's own time
 // limit makes it failed with reason timeout; a cancel that ended it makes
 // it cancelled; a runner that vanished (the host restarted) leaves it
-// unknown.
-// jobResult is the outcome of a collected job. Its duration is the run
-// time the host recorded where known (whole seconds only for a step
-// collected after a restart, when took is the time until the collection),
-// else took.
+// unknown. Its duration is the run time the host recorded where known
+// (whole seconds only for a step collected after a restart, when took is
+// the time until the collection), else took.
 func jobResult(js remotecmd.JobState, cancelled bool, mechanism string, secrets []string, budget int, took time.Duration, recovered bool) StepResult {
 	if d, ok := js.RunTime(recovered); ok {
 		took = d

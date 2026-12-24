@@ -88,6 +88,7 @@
         </aside>
 
         <div class="admin-content settings-center-content">
+        {{template "auth_messages" $}}
         {{if not $.RecoveryMode}}
         <nav class="settings-subtabs" data-subtabs-of="security-overview" aria-label="Sign-in &amp; security" data-i18n-aria-label="settings.signInSecurity" hidden>
             <button class="admin-tab" type="button" data-subtab-first><span data-i18n="settings.securityOverview">Security overview</span></button>

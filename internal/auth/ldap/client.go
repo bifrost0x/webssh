@@ -292,6 +292,14 @@ func (c *Client) VerifyPassword(ctx context.Context, dn, password string) (bool,
 	})
 }
 
+// RefusePassword binds as an entry that does not exist, so that the
+// refusal of a name without a usable account takes as long as a wrong
+// password. The answer does not matter, and no entry's failed sign-ins
+// are counted by the directory.
+func (c *Client) RefusePassword(ctx context.Context, password string) {
+	_, _ = c.VerifyPassword(ctx, "cn=webssh-no-such-entry,"+c.s.BaseDN, password)
+}
+
 // Probe binds the service account (the readiness check of the status
 // route).
 func (c *Client) Probe(ctx context.Context) error {

@@ -119,7 +119,7 @@ func TestLabGitHubSignInAfterMigration(t *testing.T) {
 	signIn := &labSignIn{}
 	svc := &github.Service{DB: m.db, Ring: m.ring, Accounts: labAccounts{&accounts.Service{DB: m.db}}, SignIn: signIn,
 		Client:  github.Client{WebURL: stub.BaseURL, APIURL: stub.BaseURL, HTTP: hc},
-		Binding: func(*http.Request) string { return "lab-binding" }}
+		Binding: func(*http.Request) string { return "lab-binding" }, Flights: &auth.Flights{}}
 	mux := http.NewServeMux()
 	svc.Register(mux)
 	for _, c := range []struct{ login, user string }{{"octo-alice", "github_linked"}, {"octo-carol", "octo_golden"}} {

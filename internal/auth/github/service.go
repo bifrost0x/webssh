@@ -35,6 +35,8 @@ type Service struct {
 	// Binding is the browser binding of the HTTP edge
 	// (httpapi.BrowserBinding); flights are tied to it.
 	Binding BindingFunc
+	// Flights holds the redirects in progress.
+	Flights *auth.Flights
 	// FirstAccountHost reports whether the host of a request may create
 	// the first account (httpapi.FirstAccountHost), as for the bootstrap
 	// registration; nil allows every host.

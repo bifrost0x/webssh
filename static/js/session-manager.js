@@ -1613,6 +1613,7 @@ const SessionManager = {
             return;
         }
         const slotWasEmpty = !this.paneAssignments[paneIndex];
+        const replacesSession = !slotWasEmpty && this.paneAssignments[paneIndex] !== sessionId;
 
         this.connectionLauncherSessions.delete(paneIndex);
         const clearedIndices = [];
@@ -1645,6 +1646,10 @@ const SessionManager = {
             this.openWindowForSlot(paneIndex, sessionId, {slotWasEmpty});
         }
         this.renderPane(paneIndex);
+        if (replacesSession && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            // Only the opacity: the terminal is measured while it fades in.
+            document.getElementById(session.terminalId)?.animate?.([{opacity: 0}, {}], {duration: 180, easing: 'ease-out'});
+        }
         clearedIndices.forEach(index => {
             if (index === paneIndex) {
                 return;

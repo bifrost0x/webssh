@@ -44,8 +44,7 @@ func (s *Schedules) Delete(ctx context.Context, userID int64, id string) error {
 	if err != nil {
 		return storageFault(err)
 	}
-	// The Python release records a deletion as a pause.
-	s.audit("AUTOMATION_SCHEDULE_PAUSED", userID)
+	s.audit("AUTOMATION_SCHEDULE_DELETED", userID)
 	return nil
 }
 

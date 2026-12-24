@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -93,6 +94,30 @@ func TestAcceptsGzip(t *testing.T) {
 	} {
 		if acceptsGzip(header) != want {
 			t.Errorf("acceptsGzip(%q) = %v", header, !want)
+		}
+	}
+}
+
+func TestWriteGzip(t *testing.T) {
+	t.Parallel()
+	body := strings.Repeat("<p>page</p>", 500)
+	for _, accept := range []string{"", "gzip, br", "gzip;q=0"} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Accept-Encoding", accept)
+		w := httptest.NewRecorder()
+		WriteGzip(w, r, http.StatusOK, []byte(body))
+		var src io.Reader = w.Body
+		if compressed := accept == "gzip, br"; compressed != (w.Header().Get("Content-Encoding") == "gzip") || w.Header().Get("Vary") != "Accept-Encoding" {
+			t.Fatalf("%q: headers %v", accept, w.Header())
+		} else if compressed {
+			zr, err := gzip.NewReader(w.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src = zr
+		}
+		if got, err := io.ReadAll(src); err != nil || string(got) != body {
+			t.Fatalf("%q: %d bytes, %v", accept, len(got), err)
 		}
 	}
 }

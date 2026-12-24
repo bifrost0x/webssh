@@ -19,7 +19,8 @@ type SignIn interface {
 	// RenewAfter runs change, raises the account's generation, ends every
 	// session of the account and continues this browser in a new session.
 	RenewAfter(w http.ResponseWriter, r *http.Request, reason principal.Reason, change func(ctx context.Context, tx *store.Tx) error) error
-	// SignInFailed shows msg on the sign-in page.
+	// SignInFailed shows msg on the sign-in page, or on the settings page
+	// of a signed-in browser.
 	SignInFailed(w http.ResponseWriter, r *http.Request, msg string)
 }
 
@@ -168,7 +169,7 @@ func writeStartError(w http.ResponseWriter, err error, refused string) {
 func (h *HTTP) login(w http.ResponseWriter, r *http.Request) {
 	if h.Limits.SourceLimited(r, "oidc_login") {
 		h.audit("RATE_LIMIT_EXCEEDED", "endpoint", "oidc_login")
-		errorJSON(w, http.StatusTooManyRequests, msgTooMany)
+		h.refuse(w, r, http.StatusTooManyRequests, msgTooMany)
 		return
 	}
 	f := auth.NewFlight(auth.ProviderOIDC, auth.PurposeSignIn, h.now())
@@ -179,7 +180,7 @@ func (h *HTTP) login(w http.ResponseWriter, r *http.Request) {
 	f.Continuation = auth.SafeContinuation(next)
 	u, err := h.start(r, f, false)
 	if err != nil {
-		writeStartError(w, err, msgUnavailable)
+		h.refuse(w, r, http.StatusServiceUnavailable, msgUnavailable)
 		return
 	}
 	// u is the authorization endpoint from the configured issuer's discovery

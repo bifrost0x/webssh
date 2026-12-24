@@ -1192,6 +1192,24 @@ test('compact Escape closes the Files menu before the Files context', async ({ p
     await assertNoExternalRequests(page);
 });
 
+test('the Files menu stays inside a low window', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 500 });
+    await login(page);
+    await seedLinuxSession(page);
+    await openSessionTools(page, 'files');
+
+    const file = page.locator('#sessionFilesPanel #fmLeftList .fm-file-item[data-index="1"]');
+    await file.click({ button: 'right' });
+    const menu = page.locator('.fm-context-menu');
+    await expect(menu).toBeVisible();
+    const cut = await menu.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return { top: Math.min(0, box.top), bottom: Math.max(0, box.bottom - innerHeight) };
+    });
+    expect(cut).toEqual({ top: 0, bottom: 0 });
+    await assertNoExternalRequests(page);
+});
+
 test('Escape respects focused controls outside embedded Files', async ({ page }) => {
     await login(page);
     await seedLinuxSession(page);

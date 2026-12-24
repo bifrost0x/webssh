@@ -5,9 +5,9 @@
 // disconnecting the own account.
 //
 // The callback is auth.PathGitHubCallback. The tables are
-// authgithub_identities (E04), authgithub_config (E06, the client secret
-// sealed with keyring.GitHubClientSecret) and authgithub_flights, the
-// redirects in progress. The stored redirect_uri is kept byte for byte.
+// authgithub_identities (E04) and authgithub_config (E06, the client secret
+// sealed with keyring.GitHubClientSecret); authgithub_flights is unused.
+// The stored redirect_uri is kept byte for byte.
 //
 // GitHub is no step-up method: its authorization response carries no
 // signed time of authentication, so an ambient GitHub session cannot
@@ -27,12 +27,10 @@ import (
 // Owner is the schema owner of the package's tables.
 const Owner = "authgithub"
 
-// Ring seals the client secret and keys the stored flight values
-// (*keyring.Ring).
+// Ring seals the client secret (*keyring.Ring).
 type Ring interface {
 	Seal(p keyring.Purpose, ad keyring.AAD, plain []byte) ([]byte, error)
 	Open(p keyring.Purpose, ad keyring.AAD, sealed []byte) ([]byte, error)
-	MAC(p keyring.Purpose, msg []byte) []byte
 }
 
 // Account is what the package reads of an account.

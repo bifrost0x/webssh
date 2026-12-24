@@ -199,6 +199,7 @@
 .webssh-ui #commandWorkspaceModal .command-topic:hover { color: var(--ws2-text); border-color: var(--ws2-border-strong); }
 .webssh-ui #commandWorkspaceModal .command-topic[aria-pressed="true"] { color: var(--ws2-text); background: color-mix(in srgb, var(--group-accent) 14%, var(--ws2-surface)); border-color: var(--group-accent); }
 .webssh-ui .command-topic-count { color: var(--ws2-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.webssh-ui .command-topic[aria-pressed="true"] .command-topic-count { color: var(--ws2-text-secondary); }
 .webssh-ui #commandWorkspaceModal :is(#commandsList, #commandFavoritesList, #commandSetManagementList) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; align-content: start; padding: 2px; }
 .webssh-ui #commandWorkspaceModal #commandSetManagementList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
 .webssh-ui #commandWorkspaceModal :is(.library-section, .no-items, .command-favorites-empty) { grid-column: 1 / -1; }

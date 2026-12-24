@@ -11,8 +11,9 @@ import "github.com/bifrost0x/webssh/internal/store"
 //     for byte.
 //   - authgithub_identities binds the numeric GitHub user id to one
 //     account (E04); provisioned is provisioned_by_github.
-//   - authgithub_flights are the OAuth redirects in progress
-//     (github_oauth_states): the state and the browser binding only as MAC.
+//   - authgithub_flights held the OAuth redirects in progress, which are
+//     in memory now (auth.Flights). It stays because an older release
+//     refuses a database with a migration it does not know.
 func Schema() store.Schema {
 	return store.Schema{Owner: Owner, Migrations: []store.Migration{{Version: 1, SQL: `
 CREATE TABLE authgithub_config (

@@ -232,6 +232,10 @@ body.webssh-ui.webssh-auth[data-live-scene="emerald-matrix"]::before { backgroun
 }
 @keyframes session-arrive { from { transform: translateY(-45%); opacity: 1; } 75% { opacity: .8; } to { transform: translateY(100%); opacity: 0; } }
 
+/* A connection being opened: rings leave the dot of its tab. */
+.session-tab .status-dot.connecting { animation: dot-wait 1.4s ease-out infinite; }
+@keyframes dot-wait { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warning-color) 75%, transparent); } to { box-shadow: 0 0 0 8px transparent; } }
+
 /* The prompt of the sign-in logo blinks a few times, then stays. */
 @property --brand-cursor { syntax: '<number>'; inherits: true; initial-value: 1; }
 .auth-product-logo { animation: brand-cursor 1.1s step-end 4; }

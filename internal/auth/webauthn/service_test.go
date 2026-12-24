@@ -9,7 +9,6 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/fault"
-	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/store"
 )
 
@@ -192,12 +191,12 @@ func TestChallengeBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A new challenge of the same purpose and binding replaces the old.
-	first, _ := c.issue(ctx, purposeLogin, 0, "login-binding-0001")
-	second, _ := c.issue(ctx, purposeLogin, 0, "login-binding-0001")
+	first, _ := c.issue(ctx, purposeMFA, 7, "login-binding-0001")
+	second, _ := c.issue(ctx, purposeMFA, 7, "login-binding-0001")
 	if bytes.Equal(first, second) || len(second) != challengeBytes {
 		t.Fatal("challenge not fresh")
 	}
-	got, err := c.consume(ctx, purposeLogin, 0, "login-binding-0001")
+	got, err := c.consume(ctx, purposeMFA, 7, "login-binding-0001")
 	if err != nil || !bytes.Equal(got, second) {
 		t.Fatalf("consume: %v", err)
 	}
@@ -210,9 +209,9 @@ func TestChallengeBounds(t *testing.T) {
 		t.Fatal("account challenge consumed by another account")
 	}
 	// Expired challenges are purged by the next issue.
-	_, _ = c.issue(ctx, purposeLogin, 0, "login-binding-0002")
+	_, _ = c.issue(ctx, purposeMFA, 7, "login-binding-0002")
 	e.clock.Advance(ChallengeTTL + time.Second)
-	_, _ = c.issue(ctx, purposeLogin, 0, "login-binding-0003")
+	_, _ = c.issue(ctx, purposeMFA, 7, "login-binding-0003")
 	if n := count(`binding_hash = ?`, bindingHash("login-binding-0002")); n != 0 {
 		t.Fatal("expired challenge kept")
 	}
@@ -222,10 +221,10 @@ func TestChallengeBounds(t *testing.T) {
 			bindingHash("login-binding-0004"), bindingHash("login-binding-0003"))
 		return err
 	})
-	if _, err := c.consume(ctx, purposeLogin, 0, "login-binding-0004"); err == nil {
+	if _, err := c.consume(ctx, purposeMFA, 7, "login-binding-0004"); err == nil {
 		t.Fatal("moved challenge opened")
 	}
-	if _, err := c.issue(ctx, purposeLogin, 0, "short"); !fault.Is(err, fault.InvalidRequest) {
+	if _, err := c.issue(ctx, purposeMFA, 7, "short"); !fault.Is(err, fault.InvalidRequest) {
 		t.Fatalf("short binding: %v", err)
 	}
 }
@@ -240,14 +239,14 @@ func TestChallengeTableIsBounded(t *testing.T) {
 	err := e.svc.DB.Write(ctx, func(tx *store.Tx) error {
 		_, err := tx.ExecContext(ctx, `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
 			INSERT INTO webauthn_challenges (purpose, binding_hash, user_id, sealed_challenge, created_at, expires_at)
-			SELECT 'login', randomblob(32), NULL, x'00', ?, ? FROM n`, maxChallenges, now.UnixMicro(), now.Add(ChallengeTTL).UnixMicro())
+			SELECT 'mfa_login', randomblob(32), 1000 + i, x'00', ?, ? FROM n`, maxChallenges, now.UnixMicro(), now.Add(ChallengeTTL).UnixMicro())
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := range 5 {
-		if _, err := c.issue(ctx, purposeLogin, 0, "flood-binding-00-"+strconv.Itoa(i)); err != nil {
+		if _, err := c.issue(ctx, purposeMFA, int64(i+1), "flood-binding-00-"+strconv.Itoa(i)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -259,7 +258,7 @@ func TestChallengeTableIsBounded(t *testing.T) {
 		t.Fatalf("%d challenges", n)
 	}
 	for i := range 5 {
-		if _, err := c.consume(ctx, purposeLogin, 0, "flood-binding-00-"+strconv.Itoa(i)); err != nil {
+		if _, err := c.consume(ctx, purposeMFA, int64(i+1), "flood-binding-00-"+strconv.Itoa(i)); err != nil {
 			t.Fatalf("newest challenge %d evicted: %v", i, err)
 		}
 	}
@@ -294,7 +293,7 @@ func TestMigratedPasskeys(t *testing.T) {
 	for _, v := range g.Vectors {
 		challenge, _ := decodeB64URL(v.Challenge)
 		binding := "golden-browser-" + strconv.FormatInt(v.RowID, 10)
-		plant(t, e, purposeLogin, 0, binding, challenge)
+		plant(t, e, binding, challenge)
 		userID, err := e.svc.SignIn(ctx, binding, 0, v.Assertion)
 		if err != nil || userID != g.UserID {
 			t.Fatalf("%s: %d %v", v.Name, userID, err)
@@ -307,7 +306,7 @@ func TestMigratedPasskeys(t *testing.T) {
 		if count != int64(v.AssertionCount) || be != v.Flags["BE"] || bs != v.Flags["BS"] {
 			t.Fatalf("%s: stored counter %d BE %v BS %v", v.Name, count, be, bs)
 		}
-		plant(t, e, purposeLogin, 0, binding, challenge)
+		plant(t, e, binding, challenge)
 		_, err = e.svc.SignIn(ctx, binding, 0, v.Assertion)
 		if v.AssertionCount > 0 && err == nil {
 			t.Fatalf("%s: replayed assertion accepted", v.Name)
@@ -328,20 +327,9 @@ func TestMigratedPasskeys(t *testing.T) {
 }
 
 // plant stores a known challenge, as recorded in the golden data set.
-func plant(t *testing.T, e *env, purpose string, userID int64, binding string, challenge []byte) {
+func plant(t *testing.T, e *env, binding string, challenge []byte) {
 	t.Helper()
-	hash := bindingHash(binding)
-	sealed, err := e.svc.Ring.Seal(keyring.WebAuthnChallenge, challengeAAD(purpose, hash), challenge)
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := e.clock.Now()
-	err = e.svc.DB.Write(t.Context(), func(tx *store.Tx) error {
-		_, err := tx.ExecContext(t.Context(), `INSERT INTO webauthn_challenges (purpose, binding_hash, user_id, sealed_challenge, created_at, expires_at)
-			VALUES (?, ?, ?, ?, ?, ?)`, purpose, hash, nullableUser(userID), sealed, now.UnixMicro(), now.Add(ChallengeTTL).UnixMicro())
-		return err
-	})
-	if err != nil {
+	if err := e.svc.SignIns.Put(binding, "", auth.Flight{State: binding, Nonce: string(challenge), IssuedAt: e.clock.Now()}); err != nil {
 		t.Fatal(err)
 	}
 }

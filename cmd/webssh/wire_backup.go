@@ -186,7 +186,7 @@ func backupLimiter(cfg config.Config, l *auth.Limiter) backup.Limiter {
 		"backup_download": auth.ParseRule(cfg.Backup.RateDownload, auth.Rule{Limit: 10, Window: time.Hour}),
 		"backup_restore":  auth.ParseRule(cfg.Backup.RateRestore, auth.Rule{Limit: 3, Window: time.Hour}),
 	}
-	return func(userID int64, _, kind string) bool {
+	return func(userID int64, kind string) bool {
 		ok, _ := l.AllowAccount("backup:"+kind+":"+strconv.FormatInt(userID, 10), rules[kind])
 		return ok
 	}

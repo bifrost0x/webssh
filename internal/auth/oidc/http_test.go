@@ -281,7 +281,7 @@ func TestSignInRefusals(t *testing.T) {
 		t.Parallel()
 		x := newHarness(t, nil)
 		x.f.srv.Close()
-		if w := x.do(t, "GET", "/oidc/login", "b", principal.Principal{}, ""); w.Code != http.StatusServiceUnavailable {
+		if w := x.do(t, "GET", "/oidc/login", "b", principal.Principal{}, ""); w.Code != http.StatusFound || !strings.Contains(w.Body.String(), msgUnavailable) {
 			t.Fatalf("%d %s", w.Code, w.Body)
 		}
 	})
@@ -349,7 +349,7 @@ func TestSelfLink(t *testing.T) {
 	// Another session of the same browser cannot complete the link.
 	other := alice
 	other.SessionID = "other"
-	if w := x.do(t, "GET", cb, "b", other, ""); w.Code != http.StatusForbidden {
+	if w := x.do(t, "GET", cb, "b", other, ""); !strings.Contains(w.Body.String(), msgLinkFailed) {
 		t.Fatalf("other session: %d", w.Code)
 	}
 	x.stepUp.Issue(alice, principal.ActionOIDCSelfLink, "1", "g3")
@@ -366,7 +366,7 @@ func TestSelfLink(t *testing.T) {
 	eve := principaltest.User(5)
 	x.stepUp.Issue(eve, principal.ActionOIDCSelfLink, "5", "g4")
 	cb = x.redirect(t, authURLOf(t, x.do(t, "POST", "/api/account/oidc/link/start", "b5", eve, "", auth.StepUpHeader, "g4")))
-	if w := x.do(t, "GET", cb, "b5", eve, ""); w.Code != http.StatusConflict {
+	if w := x.do(t, "GET", cb, "b5", eve, ""); !strings.Contains(w.Body.String(), msgLinked) {
 		t.Fatalf("second account: %d %s", w.Code, w.Body)
 	}
 	if id, _ := x.h.Links.Account(t.Context(), auth.Identity{Issuer: x.f.srv.URL, Subject: "subject-1"}); id != 1 {
@@ -382,7 +382,7 @@ func TestSelfLinkBindings(t *testing.T) {
 	cb := x.redirect(t, authURLOf(t, x.do(t, "POST", "/api/account/oidc/link/start", "b", alice, "", auth.StepUpHeader, "g")))
 	// A password change in between raised the generation.
 	x.accounts.set(Account{ID: 1, Username: "alice", Generation: 4})
-	if w := x.do(t, "GET", cb, "b", alice, ""); w.Code != http.StatusForbidden {
+	if w := x.do(t, "GET", cb, "b", alice, ""); !strings.Contains(w.Body.String(), msgLinkFailed) {
 		t.Fatalf("changed generation: %d", w.Code)
 	}
 	if n := x.f.tokenHits.Load(); n != 0 {
@@ -429,6 +429,15 @@ func TestAdminStepUp(t *testing.T) {
 	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusNotFound {
 		t.Fatalf("refused result twice: %d", w.Code)
 	}
+	// Neither does an identity without an account; the poll ends as well.
+	x.f.set(map[string]any{"sub": "stranger"})
+	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("unlinked identity: %d", w.Code)
+	}
+	if w := x.do(t, "GET", "/api/step-up/oidc/result", "b", admin, ""); w.Code != http.StatusForbidden {
+		t.Fatalf("result for an unlinked identity: %d %s", w.Code, w.Body)
+	}
+	x.f.set(map[string]any{"sub": "subject-1"})
 	// The wrong acr does not either.
 	x.f.set(map[string]any{"amr": []string{"otp"}, "acr": "urn:other"})
 	if w := x.do(t, "GET", start(), "b", admin, ""); w.Code != http.StatusForbidden {

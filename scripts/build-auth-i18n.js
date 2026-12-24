@@ -20,6 +20,11 @@ const surfacePaths = [
     'static/js/security-ui.js',
 ];
 
+// The sign-in page loads these two for its passkey button; most of their
+// texts belong to the settings page, which has the full translations.
+const sharedScripts = ['static/js/webauthn.js', 'static/js/security-ui.js'];
+const settingsOnly = /^(?:admin|trustFiles)\.|^security\.(?:certificateAuthority|confirm|connect|delete|disconnect|github|hostKey|legacy|noPasskeys|noTotp|oidc)/;
+
 function read(relativePath) {
     return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 }
@@ -70,7 +75,7 @@ function referencedTranslationKeys(translations) {
         const source = read(relativePath);
         let match;
         while ((match = keyPattern.exec(source)) !== null) {
-            if (availableKeys.has(match[1])) {
+            if (availableKeys.has(match[1]) && !(sharedScripts.includes(relativePath) && settingsOnly.test(match[1]))) {
                 keys.add(match[1]);
             }
         }

@@ -28,7 +28,7 @@ func TestLinkFlow(t *testing.T) {
 	// Another session of the same account cannot complete it.
 	other := p
 	other.SessionID = "s2"
-	if rec := e.do("GET", cb, "b1", other, nil, ""); rec.Code != http.StatusForbidden {
+	if rec := e.do("GET", cb, "b1", other, nil, ""); !strings.Contains(rec.Body.String(), msgLinkFailed) {
 		t.Fatalf("other session: %d %s", rec.Code, rec.Body)
 	}
 	start = e.do("POST", "/api/account/github/link/start", "b1", p, grant(principal.ActionGitHubLink, "1"), "{}")
@@ -49,7 +49,7 @@ func TestLinkFlow(t *testing.T) {
 	bob := e.accounts.add("bob", "")
 	pb := principal.Principal{UserID: bob, SessionID: "s3", Username: "bob"}
 	cb = e.authorize(e.do("POST", "/api/account/github/link/start", "b3", pb, grant(principal.ActionGitHubLink, "2"), "{}"), "octo-alice")
-	if rec := e.do("GET", cb, "b3", pb, nil, ""); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), msgAlreadyLinked) {
+	if rec := e.do("GET", cb, "b3", pb, nil, ""); !strings.Contains(rec.Body.String(), msgAlreadyLinked) {
 		t.Fatalf("collision: %d %s", rec.Code, rec.Body)
 	}
 	// The identity stays where it was.
@@ -71,7 +71,7 @@ func TestLinkCallbackRefusesSecondIdentity(t *testing.T) {
 	p := principal.Principal{UserID: uid, SessionID: "s1", Username: "alice"}
 	cb := e.authorize(e.do("POST", "/api/account/github/link/start", "b1", p, grant(principal.ActionGitHubLink, "1"), "{}"), "octo-alice")
 	e.link(uid, "1009", false)
-	if rec := e.do("GET", cb, "b1", p, nil, ""); rec.Code != http.StatusConflict {
+	if rec := e.do("GET", cb, "b1", p, nil, ""); !strings.Contains(rec.Body.String(), msgAlreadyLinked) {
 		t.Fatalf("second identity: %d %s", rec.Code, rec.Body)
 	}
 	if i, _, _ := e.svc.Identity(t.Context(), uid); i.GitHubUserID != "1009" {
@@ -95,12 +95,12 @@ func TestLinkRefusals(t *testing.T) {
 	p := principal.Principal{UserID: uid, SessionID: "s2"}
 	cb := e.authorize(e.do("POST", "/api/account/github/link/start", "b1", p, grant(principal.ActionGitHubLink, "2"), "{}"), "octo-alice")
 	e.accounts.update(uid, func(a *Account) { a.Generation++ })
-	if rec := e.do("GET", cb, "b1", p, nil, ""); rec.Code != http.StatusForbidden {
-		t.Fatalf("generation changed: %d", rec.Code)
+	if rec := e.do("GET", cb, "b1", p, nil, ""); !strings.Contains(rec.Body.String(), msgLinkFailed) {
+		t.Fatalf("generation changed: %d %s", rec.Code, rec.Body)
 	}
 	cb = e.authorize(e.do("POST", "/api/account/github/link/start", "b1", p, grant(principal.ActionGitHubLink, "2"), "{}"), "octo-alice")
-	if rec := e.do("GET", cb, "b1", none, nil, ""); rec.Code != http.StatusForbidden {
-		t.Fatalf("signed out: %d", rec.Code)
+	if rec := e.do("GET", cb, "b1", none, nil, ""); !strings.Contains(rec.Body.String(), msgLinkFailed) {
+		t.Fatalf("signed out: %d %s", rec.Code, rec.Body)
 	}
 }
 

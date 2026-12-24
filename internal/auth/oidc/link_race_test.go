@@ -1,7 +1,7 @@
 package oidc
 
 import (
-	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/auth"
@@ -24,7 +24,7 @@ func TestSelfLinkRefusesAccountLockedDuringLink(t *testing.T) {
 		a.set(acc)
 	}
 	x.accounts.mu.Unlock()
-	if w := x.do(t, "GET", cb, "b", alice, ""); w.Code != http.StatusForbidden {
+	if w := x.do(t, "GET", cb, "b", alice, ""); !strings.Contains(w.Body.String(), msgLinkFailed) {
 		t.Fatalf("link of an account locked meanwhile: %d %s", w.Code, w.Body)
 	}
 	if _, err := x.h.Links.Account(t.Context(), auth.Identity{Issuer: x.f.srv.URL, Subject: "subject-1"}); err == nil {

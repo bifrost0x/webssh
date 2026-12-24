@@ -102,6 +102,8 @@ type Auditor interface {
 type Directory interface {
 	Lookup(ctx context.Context, username string) (Entry, error)
 	VerifyPassword(ctx context.Context, dn, password string) (bool, error)
+	// RefusePassword takes as long as VerifyPassword with a wrong password.
+	RefusePassword(ctx context.Context, password string)
 	Probe(ctx context.Context) error
 	Ready() error
 	Transport() string

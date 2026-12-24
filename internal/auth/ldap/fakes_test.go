@@ -27,6 +27,7 @@ type fakeDirectory struct {
 	down      bool
 	lookups   int
 	binds     int
+	refusals  int           // binds that only cost time
 	block     chan struct{} // when set, Lookup waits for it
 	ready     error
 	onBind    func() // runs while a password is checked
@@ -75,6 +76,12 @@ func (d *fakeDirectory) VerifyPassword(_ context.Context, dn, password string) (
 		return false, fmt.Errorf("%w: down", ErrUnavailable)
 	}
 	return password != "" && d.passwords[dn] == password, nil
+}
+
+func (d *fakeDirectory) RefusePassword(context.Context, string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.refusals++
 }
 
 func (d *fakeDirectory) Probe(context.Context) error {

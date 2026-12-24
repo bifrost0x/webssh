@@ -173,6 +173,12 @@ func (pg *pages) write(w http.ResponseWriter, r *http.Request, status int, page 
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	// Only the large pages: they repeat no value of the request, and the
+	// CSRF token in them is masked, so their size tells nothing (BREACH).
+	if page == httpapi.PageWorkspace || page == httpapi.PageSettings {
+		httpapi.WriteGzip(w, r, status, buf.Bytes())
+		return
+	}
 	w.WriteHeader(status)
 	_, _ = buf.WriteTo(w)
 }

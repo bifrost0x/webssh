@@ -25,9 +25,8 @@ func restoreFailure(err error) (code, message string) {
 	var cause RestoreCause
 	switch {
 	case errors.Is(err, ErrSecretMismatch), errors.Is(err, ErrKeyMismatch):
-		return "secret_key_mismatch", failedPrefix + ": the backup was made with another SECRET_KEY, and its secrets " +
-			"do not open with the key this installation uses. If SECRET_KEY is set in the environment, set it to the " +
-			"backup's key or remove it so that the backup's key is used."
+		return "secret_key_mismatch", failedPrefix + ": the backup was made with another SECRET_KEY. " +
+			"If SECRET_KEY is set in the environment, set it to the backup's key or remove it so that the backup's key is used."
 	case errors.As(err, &cause):
 		code, msg := cause.RestoreCause()
 		if code == "" {

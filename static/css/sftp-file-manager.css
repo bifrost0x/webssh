@@ -552,7 +552,6 @@
     height: 100%;
     background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
     border-radius: 2px;
-    transition: width 0.3s ease;
 }
 
 .fm-transfer-status {
@@ -622,6 +621,8 @@
     min-width: 180px;
     z-index: 20000;
     padding: 6px 0;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
     animation: contextMenuFadeIn 0.15s ease;
 }
 
