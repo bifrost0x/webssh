@@ -7,7 +7,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // JournalName is the restore journal in the Go directory: the state of
@@ -21,6 +23,7 @@ const JournalName = "restore-status.json"
 const (
 	journalFormat = 1
 	maxJournal    = 16 << 10
+	maxMessage    = 256
 )
 
 // Journal is the persisted state of a restore.
@@ -88,7 +91,7 @@ func (j *Journal) valid() bool {
 	default:
 		return false
 	}
-	if j.Format != journalFormat || !validOperationID(j.OperationID) || len(j.Message) > 256 {
+	if j.Format != journalFormat || !validOperationID(j.OperationID) || len(j.Message) > maxMessage {
 		return false
 	}
 	if j.Staged != "" && j.Staged != stagedPrefix+j.OperationID {
@@ -105,9 +108,7 @@ func writeJournal(goDir string, j Journal, now time.Time) error {
 	if j.StartedAt == "" {
 		j.StartedAt = j.UpdatedAt
 	}
-	if len(j.Message) > 256 {
-		j.Message = j.Message[:256]
-	}
+	j.Message = shorten(j.Message)
 	raw, err := json.Marshal(j)
 	if err != nil {
 		return err
@@ -123,6 +124,21 @@ func writeJournal(goDir string, j Journal, now time.Time) error {
 		return errors.Join(fmt.Errorf("backup: write the restore journal: %w", err), removeIfPresent(tmp))
 	}
 	return syncDir(goDir)
+}
+
+// shorten bounds a message for the journal. It never cuts inside a
+// character, which JSON would refuse to encode.
+func shorten(message string) string {
+	message = strings.ToValidUTF8(message, "\uFFFD")
+	if len(message) <= maxMessage {
+		return message
+	}
+	const mark = "…"
+	cut := maxMessage - len(mark)
+	for !utf8.RuneStart(message[cut]) {
+		cut--
+	}
+	return message[:cut] + mark
 }
 
 // Begin records that a restore of operationID is being prepared

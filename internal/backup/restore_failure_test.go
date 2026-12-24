@@ -37,6 +37,9 @@ func TestRestoreFailureNamesTheCause(t *testing.T) {
 		if code != tc.code || !strings.HasPrefix(msg, failedPrefix) || !strings.Contains(msg, tc.want) {
 			t.Errorf("%s: %q %q", tc.name, code, msg)
 		}
+		if len(msg) > maxMessage {
+			t.Errorf("%s: %d bytes do not fit the journal", tc.name, len(msg))
+		}
 		if strings.Contains(msg, "/data") || strings.Contains(msg, "disk full") || strings.Contains(msg, "bad member") {
 			t.Errorf("%s: the message carries the error detail: %q", tc.name, msg)
 		}
@@ -56,5 +59,22 @@ func TestFailRecordsTheCause(t *testing.T) {
 	}
 	if j.Code != "secret_key_mismatch" || !strings.Contains(j.Message, "SECRET_KEY does not match the stored data") {
 		t.Fatalf("journal %+v", j)
+	}
+}
+
+// A long cause is cut between two characters: the journal must be written
+// and read whatever the cause says.
+func TestFailBoundsTheMessage(t *testing.T) {
+	t.Parallel()
+	for pad := range 4 {
+		dir := t.TempDir()
+		cause := strings.Repeat("x", pad) + strings.Repeat("€", 200) + "\xff"
+		if err := Fail(dir, "op_1", stopCause{"restore_failed", cause}, time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)); err != nil {
+			t.Fatal(err)
+		}
+		j, err := ReadJournal(dir)
+		if err != nil || j.State != RestoreFailed || !strings.HasSuffix(j.Message, "€…") || len(j.Message) > maxMessage {
+			t.Fatalf("pad %d: journal %+v %v", pad, j, err)
+		}
 	}
 }
