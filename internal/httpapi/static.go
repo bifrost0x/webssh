@@ -160,6 +160,21 @@ func (s *staticHandler) gzipOf(name string, src io.Reader) []byte {
 	return g.data
 }
 
+// WriteGzip answers with body, compressed when the client accepts gzip.
+func WriteGzip(w http.ResponseWriter, r *http.Request, status int, body []byte) {
+	w.Header().Add("Vary", "Accept-Encoding")
+	if !acceptsGzip(r.Header.Get("Accept-Encoding")) {
+		w.WriteHeader(status)
+		_, _ = w.Write(body)
+		return
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	w.WriteHeader(status)
+	zw := gzip.NewWriter(w)
+	_, _ = zw.Write(body)
+	_ = zw.Close()
+}
+
 // acceptsGzip applies Werkzeug's best_match(("gzip", "identity")): gzip
 // wins unless its quality is zero or identity's is higher.
 func acceptsGzip(header string) bool {
