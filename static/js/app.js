@@ -1894,6 +1894,13 @@
         savedConnectionLauncher.launch(profileId, paneIndex, guest)
     );
 
+    // A host of another account (host-sharing.js); there is no saved host behind it.
+    window.connectSharedHost = connectionData => {
+        if (startConnection(connectionData, getDefaultPaneIndex())) return true;
+        showNotification(i18n.t('connection.connectBusy', 'A connection attempt is already in progress.'), 'info');
+        return false;
+    };
+
     window.openConnectionModalForPane = openConnectionModalForPane;
     window.openConnectionFormFor = ({host, port, username, jumpHostId, socksProxyId}, paneIndex) => {
         if (!openConnectionModalForPane(paneIndex)) return;

@@ -273,7 +273,7 @@
     };
     // Reauthenticate for exactly this intent. The server accepts the retry only
     // with a grant bound to the same intent and browser authentication session.
-    async function stepUpHeader(token, current) {
+    async function stepUpHeader(token, current, action = 'credentials.vault') {
         const security = window.WebSSHSecurityUI;
         if (!security?.createAccountStepUpClient)
             throw new Error(
@@ -319,7 +319,7 @@
             },
         });
         try {
-            const grant = await client.authorize('credentials.vault', token);
+            const grant = await client.authorize(action, token);
             guard();
             if (!grant) throw new DOMException('Cancelled', 'AbortError');
             return client.header(grant);
@@ -1479,6 +1479,7 @@
         inlineIdentity,
         confirmTargetReuse,
         refreshInline,
+        confirmIdentity: (action, target) => stepUpHeader(target, () => true, action),
     };
     document.addEventListener('DOMContentLoaded', () => {
         installInlineCreate('jumpHostForm', 'jhCredential');

@@ -241,3 +241,10 @@ test('a revoked host key is explained with the presented key and the trust actio
     assert.equal(result.type, 'error');
     assert.equal(result.action.url, '/security#ssh-host-trust');
 });
+
+test('a refused shared host says what its owner has to do', () => {
+    const data = {code: 'conflict', reason: 'host_share_changed', error: 'The owner changed this host.'};
+    assert.deepEqual(describeSSHError(data, key => (key === 'serverText.host_share_changed' ? 'Neu teilen lassen.' : key)),
+        {message: 'Neu teilen lassen.', type: 'error', duration: 12000});
+    assert.equal(describeSSHError(data, key => key).message, data.error);
+});

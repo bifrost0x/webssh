@@ -127,6 +127,7 @@
                         <div class="od-empty-actions">
                             <button id="overviewEmptyCreate" class="btn btn-primary" type="button" data-i18n="profiles.newHost">New host</button>
                             <button class="btn btn-secondary" type="button" data-host-discovery hidden><span class="material-icons" aria-hidden="true">radar</span><span data-i18n="discovery.open">Find hosts</span></button>
+                            {{if $.HostSharingEnabled}}<button id="overviewSharedHosts" class="btn btn-secondary" type="button" hidden><span class="material-icons" aria-hidden="true">folder_shared</span><span data-i18n="hostSharing.received">Shared with you</span></button>{{end}}
                         </div>
                     </div>
                     <p id="overviewHostsNoMatch" class="od-muted" role="status" data-i18n="profiles.noMatches" hidden>No matching hosts.</p>

@@ -1,0 +1,26 @@
+/* Shared hosts: the section below the user's own hosts and the dialog that shares one. */
+.webssh-ui #profileManagementList .shared-hosts-title { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px; color: var(--ws2-text-secondary); font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-transform: none; }
+.webssh-ui #primaryWorkspaceSurface #profileManagementList .profile-management-item.is-shared { cursor: default; }
+.webssh-ui #profileManagementModal #profileManagementList .is-shared > .profile-row-platform { display: grid; place-items: center; color: var(--ws2-accent); font-size: 26px; }
+.webssh-ui #profileManagementModal #profileManagementList.is-compact .is-shared > .profile-row-platform { font-size: 20px; }
+.webssh-ui #profileManagementList .is-shared strong.profile-inspect-button { cursor: text; }
+.host-share-dialog .modal-content > p { margin: 0 0 18px; color: var(--ws2-text-secondary); font-size: 14px; line-height: 1.5; }
+.host-share-list { display: grid; margin: 0 0 18px; padding: 0; border: 1px solid var(--ws2-border); border-radius: 10px; list-style: none; }
+.host-share-list[hidden] { display: none; }
+.host-share-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 6px 6px 14px; }
+.host-share-list li + li { border-top: 1px solid var(--ws2-border); }
+.host-share-list li > div { display: grid; gap: 2px; min-width: 0; }
+.host-share-list strong { overflow-wrap: anywhere; font-weight: 600; }
+.host-share-list small { color: var(--ws2-text-secondary); font-size: 12px; }
+.host-share-list small.is-warning { color: var(--ws2-warning); }
+.host-share-list .btn-icon { flex: none; min-width: 36px; min-height: 36px; }
+.host-share-fields { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0 12px; }
+.host-share-dialog .modal-content > .host-share-error { margin: 0 0 18px; color: var(--ws2-danger); }
+.host-share-dialog .modal-content > .host-share-error:empty { display: none; }
+@media (max-width: 480px) {
+    .host-share-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+    .host-share-list .btn-icon { min-width: 44px; min-height: 44px; }
+}
+#compactHosts .compact-logo > .material-icons { font-size: 28px; }

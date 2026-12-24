@@ -131,7 +131,7 @@ func (h sharedHosts) Host(ctx context.Context, owner int64, hostID string) (shar
 var (
 	errShareVariant   = fault.Refused(fault.NotAvailable, "host_share_unsupported", "Hosts behind an SSH gateway and Tailscale SSH hosts cannot be shared.")
 	errSharePassword  = fault.Refused(fault.Conflict, "host_share_password", "Assign saved passwords to this host and its route first. A shared host cannot ask for them.")
-	errShareUntrusted = fault.Refused(fault.Conflict, "host_share_untrusted", "Connect to this host once yourself first, so that its host key is known.")
+	errShareUntrusted = fault.Refused(fault.Conflict, "host_share_unverified", "Connect to this host once yourself first, so that its host key is known.")
 )
 
 // CheckShareable implements sharing.Hosts.

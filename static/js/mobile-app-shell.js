@@ -417,6 +417,7 @@
                 renderColumn();
                 render();
             });
+            listen(windowRef, 'shared-hosts-change', renderColumn);
             listen(windowRef, 'form-factor-change', () => {
                 // A window that became narrow keeps what it showed.
                 if (isPhone()) pageShown = false;

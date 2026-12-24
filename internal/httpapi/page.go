@@ -58,6 +58,7 @@ type PageData struct {
 	SMBEnabled               bool   `json:"smb_enabled"`
 	SFTPChmodEnabled         bool   `json:"sftp_chmod_enabled"`
 	HostDiscoveryAvailable   bool   `json:"host_discovery_available"`
+	HostSharingEnabled       bool   `json:"host_sharing_enabled"`
 
 	// Transport: whether this page request passed the HTTPS check of the
 	// saved passwords (ReachedOverHTTPS) and of the automation routes

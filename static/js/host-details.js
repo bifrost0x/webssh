@@ -153,13 +153,14 @@
             action(profile, 'files', 'folder_open', t('workFirst.openFiles', 'Open Files')),
             action(profile, 'edit', 'edit', t('common.edit', 'Edit')),
             iconAction(profile, 'duplicate', 'library_add', t('profiles.duplicate', 'Duplicate')),
+            ...(root.HostSharing ? [iconAction(profile, 'share', 'group_add', t('hostSharing.share', 'Share'))] : []),
             iconAction(profile, 'delete', 'delete_outline', t('common.delete', 'Delete')));
         heading.append(platform, copy, actions);
 
         const notesBlock = block('notes', 'sticky_note_2', t('workspaceContext.notes', 'Notes'), node('div', 'detail-notes'));
         notesBlock.querySelector('h3').append(action(profile, 'context', 'edit', t('hostDetails.editNotes', 'Edit notes'), 'detail-link'));
         const blocks = node('div', 'detail-blocks');
-        blocks.append(connection(profile), machine(profile), notesBlock);
+        blocks.append(...[connection(profile), machine(profile), root.HostSharing?.sharedWith(profile), notesBlock].filter(Boolean));
         view.replaceChildren(back, heading, blocks);
         view.classList.toggle('is-entering', changed);
         if (changed) view.scrollTop = 0;

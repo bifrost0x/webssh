@@ -471,6 +471,7 @@
                 if (name === 'settings') { loadSettings(); }
                 if (name === 'settings' && settingsSection === 'integrations') { loadLocalSources(); }
                 if (name === 'settings' && settingsSection === 'key-exchange') { loadKeyExchanges(); }
+                if (name === 'settings' && settingsSection === 'host-sharing') { loadHostShares(); }
                 if (name === 'backup') { loadRestoreStatus(); }
                 if (name === 'operations') { loadOperations(); }
                 const target = name === 'settings' ? settingsSection : name;
@@ -1845,6 +1846,7 @@
         ['settingDiscoveryUsers', 'host_discovery_users'],
         ['settingReachabilityUsers', 'host_reachability_users'],
         ['settingRequirePostQuantum', 'ssh_require_post_quantum'],
+        ['settingHostSharing', 'host_sharing_enabled'],
     ];
     const SIGN_IN_PROTECTION_FIELDS = [
         ['signInUsernameLimit', 'login_username_limit'],
@@ -2663,6 +2665,74 @@
         }
     }
 
+    // ---- Shares of saved hosts between accounts ----
+    let hostShares = null;
+
+    async function loadHostShares() {
+        try {
+            hostShares = (await api('/admin/api/host-shares')).shares || [];
+        } catch (error) {
+            notify(error.message, 'error');
+            return;
+        }
+        renderHostShares();
+    }
+
+    function renderHostShares() {
+        const body = document.getElementById('hostShareList');
+        if (!body || !hostShares) { return; }
+        const translate = (key, fallback, values) => window.i18n?.t(key, fallback, values) ?? fallback;
+        const states = {
+            active: t('hostSharing.stateActive', 'Active'),
+            expired: t('hostSharing.stateExpired', 'Expired'),
+            changed: t('hostSharing.statePaused', 'Paused, host changed'),
+            missing: t('hostSharing.stateGone', 'Host or account unavailable'),
+        };
+        const rows = hostShares.map(share => {
+            const row = document.createElement('tr');
+            const ends = share.expires_at ? new Date(share.expires_at * 1000).toLocaleString(window.i18n?.getLanguage?.() || undefined, { dateStyle: 'medium', timeStyle: 'short' })
+                : t('hostSharing.noEnd', 'No end date');
+            const host = share.host ? `${share.name} (${share.username}@${share.host}:${share.port})` : share.name;
+            for (const text of [host || '–', share.owner || '–', share.recipient || '–', ends, states[share.state] || share.state]) {
+                const cell = document.createElement('td');
+                cell.textContent = text;
+                row.appendChild(cell);
+            }
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-danger';
+            button.textContent = t('hostSharing.endAction', 'Stop sharing');
+            button.addEventListener('click', async () => {
+                if (!await window.WebSSHConfirm.ask({
+                    title: translate('hostSharing.endTitle', 'Stop sharing {host} with {name}?', { host: share.name || '–', name: share.recipient || '–' }),
+                    message: t('hostSharing.endHint', 'Sessions this account has open on the host close at once.'),
+                    confirmLabel: button.textContent,
+                })) { return; }
+                try {
+                    await api(`/admin/api/host-shares/${encodeURIComponent(share.id)}`, { method: 'DELETE' });
+                } catch (error) {
+                    notify(error.message, 'error');
+                }
+                await loadHostShares();
+            });
+            const action = document.createElement('td');
+            action.appendChild(button);
+            row.appendChild(action);
+            return row;
+        });
+        if (!rows.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 6;
+            cell.className = 'admin-muted ui-empty-table';
+            cell.textContent = t('hostSharing.none', 'No host is shared.');
+            row.appendChild(cell);
+            rows.push(row);
+        }
+        body.replaceChildren(...rows);
+        labelResponsiveTableRows(body.closest('table'));
+    }
+
     // ---- Key exchange report (read-only) ----
     // null until an answer arrived, false after a failed load.
     let keyExchangeSnapshot = null;
@@ -2774,10 +2844,12 @@
             'click', addGlobalHostKey
         );
         document.getElementById('keyExchangeRefresh')?.addEventListener('click', loadKeyExchanges);
+        document.getElementById('hostShareRefresh')?.addEventListener('click', loadHostShares);
         loadUsers();
         loadGlobalHostKeys();
         window.addEventListener('languageChanged', () => {
             renderKeyExchanges();
+            renderHostShares();
             renderSecurityCheck();
             renderOperations();
             renderOperationDetails();

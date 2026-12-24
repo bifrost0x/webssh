@@ -928,6 +928,8 @@
     background: color-mix(in srgb, var(--bg-secondary) 88%, var(--bg-primary));
 }
 
+.admin-settings-surface + .admin-table-wrap { margin-top: 20px; }
+
 .admin-settings-intro {
     padding: 17px 18px;
     border-bottom: 1px solid var(--border-color);

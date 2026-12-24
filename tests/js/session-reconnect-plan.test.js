@@ -116,3 +116,13 @@ test('reconnect payload: only a direct plan has one', () => {
     assert.throws(() => reconnectPayload(session, reconnectPlan(session, state())), /direct plan/);
     assert.throws(() => reconnectPayload(session, null), /direct plan/);
 });
+
+test('a host of another account reconnects by its share, without a form or a credential of this account', () => {
+    for (const fields of [{authType: 'key'}, {authType: 'password'}, {authType: 'key', viaJump: 'x', reconnectRouteKnown: false}]) {
+        const session = {...base, ...fields, profileId: 'share:abc', displayName: 'Shelf'};
+        const plan = reconnectPlan(session, state());
+        assert.deepEqual([plan.mode, plan.reason], ['direct', 'shared']);
+        assert.deepEqual(reconnectPayload(session, plan), {host: 'host.example', port: 22, username: 'ops', profile_id: 'share:abc',
+            profile_context_optional: true, auth_type: 'password', display_name: 'Shelf'});
+    }
+});

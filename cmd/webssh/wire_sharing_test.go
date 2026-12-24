@@ -174,7 +174,7 @@ func TestSharedHostThroughTheServer(t *testing.T) {
 		t.Fatalf("sharing is on by default: %d %s", status, body)
 	}
 	r.allow(t, true)
-	if status, body := r.try(t); status != http.StatusConflict || !strings.Contains(body, "host_share_untrusted") {
+	if status, body := r.try(t); status != http.StatusConflict || !strings.Contains(body, "host_share_unverified") {
 		t.Fatalf("a host whose key the owner never accepted: %d %s", status, body)
 	}
 	if err := r.sys.hostkeys.Record(t.Context(), 1, "127.0.0.1", r.host.addr.Port, r.host.key); err != nil {

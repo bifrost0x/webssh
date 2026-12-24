@@ -134,7 +134,7 @@ for (const width of [1440, 1024, 390]) {
         await page.goto('/admin');
         await expect(page.locator('#adminUsersTable')).toBeVisible();
         await capture(page, 'admin-users', width);
-        for (const section of ['authentication', 'sign-in-protection', 'github', 'integrations', 'ssh-rules', 'host-trust', 'key-exchange']) {
+        for (const section of ['authentication', 'sign-in-protection', 'github', 'integrations', 'ssh-rules', 'host-trust', 'key-exchange', 'host-sharing']) {
             if (width < 768) await page.locator('#settingsMobileSection').selectOption(section);
             else await openSettings(page, section);
             await expect(page.locator(`[data-settings-panel="${section}"]`)).toBeVisible();
