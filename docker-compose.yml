@@ -10,7 +10,8 @@ services:
     # Allows the bounded shutdown (maximum 30s) to finish.
     stop_grace_period: 40s
     ports:
-      - "5000:5000"
+      # WEBSSH_PORT changes the host port, e.g. when 5000 is already taken.
+      - "${WEBSSH_PORT:-5000}:5000"
     environment:
       # Active homelab settings
       - DEPLOYMENT_PROFILE=homelab
