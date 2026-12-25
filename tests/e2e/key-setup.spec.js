@@ -96,6 +96,45 @@ test('closing a running switch cancels it and names a line left on the host', as
     await expect(wizard.locator('.is-warning')).toContainText('authorized_keys');
 });
 
+test('a click beside the dialog and Escape close it, but never leave a running switch behind', async ({page}) => {
+    const {wizard} = await openWizard(page);
+    const beside = () => wizard.click({position: {x: 5, y: 5}});
+    await beside();
+    await expect(wizard).toBeHidden();
+    await page.locator('#profileDetailView .key-setup-offer [data-key-setup]').click();
+    await expect(wizard).toHaveAttribute('data-page', 'intro');
+    // Text takes no focus, so the key does not reach the dialog itself.
+    const escape = async () => {
+        await page.evaluate(() => document.activeElement.blur());
+        await page.keyboard.press('Escape');
+    };
+    await escape();
+    await expect(wizard).toBeHidden();
+    await page.locator('#profileDetailView .key-setup-offer [data-key-setup]').click();
+    await wizard.getByRole('button', {name: "Let's go"}).click();
+
+    // Escape in a question on top of the dialog belongs to the question.
+    await page.evaluate(() => {
+        const question = document.createElement('dialog');
+        document.body.append(question);
+        question.showModal();
+    });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(wizard).toBeVisible();
+
+    await start(page, wizard);
+    await beside();
+    await expect(wizard).toBeVisible();
+    expect(await calls(page, 'cancel_key_setup')).toHaveLength(0);
+    await escape();
+    await expect.poll(async () => (await calls(page, 'cancel_key_setup')).length).toBe(1);
+    await expect(wizard).toBeVisible();
+    await answer(page, 'cancel_key_setup', {success: true});
+    await answer(page, 'start_key_setup', {success: false, code: 'cancelled', error: 'x'});
+    await expect(wizard).toHaveAttribute('data-page', 'prepare');
+});
+
 test('a lost connection does not claim to know how the host signs in', async ({page}) => {
     const {wizard} = await openWizard(page);
     await start(page, wizard);

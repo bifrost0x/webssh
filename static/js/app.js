@@ -3131,7 +3131,7 @@
             if (e.target.classList.contains('modal')) {
                 if (e.target.classList.contains('primary-workspace-view')) return;
                 if (e.target.id === 'sshAuthBannerModal' || e.target.id === 'sshGatewayModal' || e.target.id === 'filePreviewModal') return;
-                if (e.target.id === 'commandFormModal' || e.target.id === 'commandWorkspaceModal') return;
+                if (e.target.id === 'commandFormModal' || e.target.id === 'commandWorkspaceModal' || e.target.id === 'keySetupModal') return;
                 if (e.target.id === 'connectionModal') {
                     dismissConnectionModal();
                     return;
@@ -3226,6 +3226,7 @@
                             || modal.id === 'sshAuthBannerModal'
                             || modal.id === 'sshGatewayModal'
                             || modal.id === 'filePreviewModal'
+                            || modal.id === 'keySetupModal'
                             || modal.classList.contains('primary-workspace-view')
                         ) return;
                         if (modal.id === 'connectionModal') {

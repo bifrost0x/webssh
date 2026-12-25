@@ -74,12 +74,17 @@
         body.append(stage, node('div', 'key-setup-page'));
         box.append(header, body, node('div', 'modal-footer'));
         modal.append(box);
-        modal.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
+        // A stray click beside the dialog does not cancel a running switch.
+        modal.addEventListener('click', event => { if (event.target === modal && !wizard?.requestId) dismiss(); });
+        // Also when the focus is not in the dialog; a question on top of it
+        // takes the key first.
+        root.document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || root.ModalManager.activeModal !== modal
+                    || root.document.querySelector('dialog[open]')) return;
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
             dismiss();
-        });
+        }, true);
         root.document.body.append(modal);
     }
 
