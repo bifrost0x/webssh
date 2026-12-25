@@ -1,0 +1,31 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 3,
+      "title": "WebSSH",
+      "name": "webssh",
+      "description": "Multi-user SSH and SFTP client in the browser: terminals with optional persistent tmux sessions, a file workspace, saved hosts, jump hosts, encrypted keys and host-key verification. Source: https://github.com/bifrost0x/webssh",
+      "categories": [
+        "Tools",
+        "Networking"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/bifrost0x/webssh/main/assets/webssh-icon.png",
+      "restart_policy": "unless-stopped",
+      "repository": {
+        "url": "https://github.com/bifrost0x/webssh",
+        "stackfile": "docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "WEBSSH_PORT",
+          "label": "Host port for the web interface",
+          "description": "Change it when 5000 is already in use on this host.",
+          "default": "5000"
+        }
+      ],
+      "note": "Open <code>http://&lt;your-host&gt;:5000</code> (or the host port you chose) right after deploying: the <b>first account created in the browser becomes the administrator</b>. There is no secret to set; WebSSH generates its application secret on first start and keeps it in the data volume.<br><br>WebSSH is an SSH gateway: anyone who can sign in can reach the SSH targets its network allows. This stack uses the homelab profile for a trusted LAN. Do not publish it to the internet; use a VPN, or a reverse proxy with HTTPS and the <a href=\"https://github.com/bifrost0x/webssh/wiki/Production-Deployment\" target=\"_blank\">production profile</a>.<br><br>Data lives in the <code>webssh_data</code> and <code>webssh_recovery</code> volumes of the stack. The stack sets the container name <code>webssh</code>, so it can be deployed once per host. Docs: <a href=\"https://github.com/bifrost0x/webssh/wiki/Docker-and-Docker-Compose\" target=\"_blank\">Docker and Docker Compose</a>"
+    }
+  ]
+}
