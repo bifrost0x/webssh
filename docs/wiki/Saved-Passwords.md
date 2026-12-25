@@ -2,6 +2,8 @@
 
 Administrators enable **Save passwords** in **Administration → SSH security → Connection rules**. No Compose change or restart is required. New installations require explicit activation. Passwords belong to individual users; enabling the feature does not grant administrators access to another user's secrets.
 
+For a host that accepts keys, a key is the safer choice: WebSSH can [switch a saved host from password to key](SSH-Connections-and-Host-Keys#switch-a-host-from-password-to-key) for you.
+
 ## HTTPS is required
 
 Saved passwords work only when the browser reaches WebSSH over HTTPS, directly or through a reverse proxy listed in `TRUSTED_PROXY_CIDRS`. Over plain HTTP the switch can be turned on, but passwords can neither be saved nor used; Administration marks the switch as needing HTTPS, and the host form says that the password is asked for when you connect. Password sign-in to SSH hosts itself works over HTTP: type the password for each connection. See [Production Deployment](Production-Deployment) and [Reverse Proxy and Subfolder Deployment](Reverse-Proxy-and-Subfolder-Deployment) for HTTPS setups.

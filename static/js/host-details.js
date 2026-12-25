@@ -27,6 +27,11 @@
             ? t('connection.savedKeyUnavailable', 'This saved connection has no available SSH key. Select a key before connecting.')
             : [method, key?.name].filter(Boolean).join(' · '), missing && t('connection.keyMissing', 'SSH key missing')];
     }
+    // A host that could use a key instead of its password says so here.
+    function marked(profile) {
+        const [label, method, warning] = signIn(profile);
+        return [label, root.KeySetup?.offered(profile) ? root.KeySetup.mark(profile, method) : method, warning];
+    }
     function route(profile) {
         const label = t('connection.route', 'Route');
         if (profile.jump_host_id) {
@@ -52,12 +57,16 @@
     }
     function connection(profile) {
         const mode = root.ProfileLauncherUtils?.sessionModeOf(profile) || 'shell';
-        return block('connection', 'lan', t('profiles.connectionLabel', 'Connection'), facts([
-            signIn(profile), route(profile), afterConnecting(profile),
+        const section = block('connection', 'lan', t('profiles.connectionLabel', 'Connection'), facts([
+            marked(profile), route(profile), afterConnecting(profile),
             [t('hostDetails.session', 'Session'), {shell: t('session.modeShell', 'Standard shell'), tmux: 'tmux', herdr: 'Herdr'}[mode]],
             [t('session.postQuantum', 'Post-quantum key exchange'), profile.require_post_quantum === true && t('hostDetails.required', 'Required')],
             [t('connection.legacyAlgorithms', 'Allow legacy SSH algorithms'), profile.legacy_algorithms === true && t('common.yes', 'Yes'), true],
         ]));
+        if (root.KeySetup?.offered(profile)) {
+            section.append(root.KeySetup.offer(profile));
+        }
+        return section;
     }
 
     function machine(profile) {
@@ -173,13 +182,14 @@
     /** How a host is reached, in the few words of its card. */
     function summary(profile) {
         const line = (glyph, [label, value, warning]) => {
+            if (typeof value !== 'string') return value;
             const element = node('span', warning ? 'is-warning' : '');
             element.title = `${label}: ${value}`;
             element.append(root.DetailView.icon(warning ? 'warning' : glyph), node('span', '', typeof warning === 'string' ? warning : value));
             return element;
         };
         const element = node('div', 'profile-card-facts');
-        element.append(line(profile.auth_type === 'key' ? 'key' : 'password', signIn(profile)), line('alt_route', route(profile)));
+        element.append(line(profile.auth_type === 'key' ? 'key' : 'password', marked(profile)), line('alt_route', route(profile)));
         return element;
     }
     function services(profile) {

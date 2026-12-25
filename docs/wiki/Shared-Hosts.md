@@ -37,6 +37,12 @@ A host can be shared if WebSSH can open it without asking:
 
 Hosts behind an SSH gateway and Tailscale SSH hosts cannot be shared.
 
+Prefer a key for a host you share. A recipient who has administrator rights on
+the host can read a password there while WebSSH signs in; a key never leaves
+the server. The dialog offers to
+[switch the host to a key](SSH-Connections-and-Host-Keys#switch-a-host-from-password-to-key).
+Existing shares stay and use the key from then on.
+
 ## Use a shared host
 
 Shared hosts stand under **Shared with you** below your own hosts, with the
@@ -57,7 +63,7 @@ You can remove a host from your list at any time.
 | the end date passes, or the owner's account is locked or deleted | open sessions close within 30 seconds |
 | the owner changes the address, port, user or route of the host | the share rests and open sessions close within 30 seconds; sharing the host again renews it |
 | the owner replaces the key or the password of the host | nothing; the share uses the new one |
-| the host key of the server changes | new connections are refused until the owner has checked and accepted the key |
+| the host key of the server changes | new connections are refused, and the recipient is told to inform the owner, who has to check and accept the key |
 
 ## What a share means
 

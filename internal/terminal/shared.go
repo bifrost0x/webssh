@@ -25,6 +25,11 @@ var errShareEnded = fault.Refused(fault.NotFound, "host_share_missing", reasonSh
 var errShareUntrusted = fault.Refused(fault.HostKeyNotAccepted, "host_share_untrusted",
 	"The owner has not accepted the key of this host yet. They have to connect to it once.")
 
+// errShareKeyChanged replaces a changed or revoked host key of a shared
+// host: only its owner can compare the keys and change what is trusted.
+var errShareKeyChanged = fault.Refused(fault.HostKeyChanged, "host_share_key_changed",
+	"The host presented a different key than the one its owner trusts. WebSSH blocked the connection. Tell the owner, who has to check the key.")
+
 // SharedHosts opens the hosts other accounts share with the caller
 // (internal/sharing through cmd/webssh). Every method checks the share
 // anew; what does not hold is refused.
@@ -90,11 +95,26 @@ func (o *sharedOpen) describe(info protocol.SessionInfo) protocol.SessionInfo {
 	return info
 }
 
+// explain replaces a refused host key by what the recipient can do about
+// it; the keys the owner trusts are left out.
 func (o *sharedOpen) explain(err error) error {
-	if o != nil && fault.Is(err, fault.HostKeyNotAccepted) {
+	switch {
+	case o == nil:
+		return err
+	case fault.Is(err, fault.HostKeyNotAccepted):
 		return errShareUntrusted
+	case fault.Is(err, fault.HostKeyChanged), fault.Is(err, fault.HostKeyRevoked):
+		return errShareKeyChanged
 	}
 	return err
+}
+
+// auditKV names the share in the audit log.
+func (o *sharedOpen) auditKV() []any {
+	if o == nil {
+		return nil
+	}
+	return []any{"shared_by", o.ownerName, "share_id", o.id}
 }
 
 // sharedInteraction refuses every host key the owner does not trust yet:

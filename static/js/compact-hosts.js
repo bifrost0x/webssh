@@ -261,6 +261,7 @@
             ].filter(Boolean));
             const connection = node('section', 'compact-section');
             connection.append(node('h2', '', t('profiles.connectionLabel', 'Connection')), facts);
+            if (win.KeySetup?.offered(profile)) connection.append(win.KeySetup.offer(profile));
 
             const files = button('compact-cta-side', `files:${id}`, () => openFiles(host), `${t('workspaceContext.files', 'Files')} ${host.name}`);
             files.append(icon('folder_open'));

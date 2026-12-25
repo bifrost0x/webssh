@@ -379,6 +379,8 @@ def main():
 
     ssh_users = {
         "pwuser": {"auth": ["password"], "password_file": rt.secret("ssh-pwuser")},
+        "switchuser": {"auth": ["password", "publickey"], "password_file": rt.secret("ssh-switchuser"),
+                       "note": "keys in ~/.ssh/authorized_keys, none at the start"},
         "keyuser": {"auth": ["publickey"], "keys": sorted(client_keys)},
         "kiuser": {"auth": ["keyboard-interactive"], "password_file": rt.secret("ssh-kiuser"),
                    "totp_base32_file": totp_secret(rt, "kiuser"),

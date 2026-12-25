@@ -112,12 +112,12 @@ func TestIdleScheduleTickWritesNoJobState(t *testing.T) {
 	}
 }
 
-// A workflow changed after the approval ends its schedule: the list says
-// so, and a manual run from the schedule reviews the workflow as it is now.
-func TestScheduleAfterAWorkflowChange(t *testing.T) {
-	sys, ts := openTestSystem(t, map[string]string{"AUTOMATION_ENABLED": "true"})
-	signUp(t, ts.URL, "admin1", "first-password-1")
-	enableCredentials(t, sys)
+const testSchedule = "00000000-0000-4000-8000-000000000001"
+
+// approvedSchedule stores an approved schedule of user 1 for one host that
+// signs in with a saved password.
+func approvedSchedule(t *testing.T, sys *system) (hostID, bookID string) {
+	t.Helper()
 	p := principal.Principal{UserID: 1, SessionID: "s1"}
 	ctx := principal.With(t.Context(), p)
 	must := func(err error) {
@@ -126,11 +126,11 @@ func TestScheduleAfterAWorkflowChange(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	profile, err := sys.hosts.SaveProfile(ctx, 1, protocol.HostsProfileSave{Name: jsontext.Value(`"Box"`), Host: jsontext.Value(`"box.example"`),
+	profile, err := sys.hosts.SaveProfile(ctx, 1, protocol.HostsProfileSave{Name: jsontext.Value(`"Nightly"`), Host: jsontext.Value(`"box.example"`),
 		Port: jsontext.Value(`22`), Username: jsontext.Value(`"root"`), AuthType: jsontext.Value(`"password"`)})
 	must(err)
 	id, _ := pyjson.Get(profile, "id")
-	target := map[string]any{"method": vault.MethodCreate, "resource_id": id, "name": "Box", "password": "box-secret", "confirm_target": true}
+	target := map[string]any{"method": vault.MethodCreate, "resource_id": id, "name": "Nightly", "password": "box-secret", "confirm_target": true}
 	body, _ := json.Marshal(map[string]any{"operation": "native", "mutation": target})
 	prepared, err := sys.vault.Prepare(ctx, body)
 	must(err)
@@ -154,29 +154,73 @@ func TestScheduleAfterAWorkflowChange(t *testing.T) {
 	must(err)
 	_, policy, err := schedulePolicy{sys.settings}.AutomationPolicy(ctx)
 	must(err)
-	const schedule = "00000000-0000-4000-8000-000000000001"
 	must(sys.db.Write(ctx, func(tx *store.Tx) error {
-		return automation.ImportScheduleTx(ctx, tx, automation.ImportedSchedule{ID: schedule, UserID: 1, Revision: 1, Enabled: true,
+		return automation.ImportScheduleTx(ctx, tx, automation.ImportedSchedule{ID: testSchedule, UserID: 1, Revision: 1, Enabled: true,
 			Cron: "0 7 * * 1-5", Zone: "Europe/Berlin", NextAt: 2.8e9, LastStatus: automation.StatusWaiting, Book: snap.Book,
 			Targets: snap.Targets, KeyDigests: snap.KeyDigests, Binding: binding, Account: account, Policy: policy})
 	}))
-	listed := func(member string) string {
-		t.Helper()
-		list, err := sys.schedules.List(ctx, 1)
-		must(err)
-		v, _ := pyjson.Get(list[0], member)
-		return string(v)
+	if status, reason := scheduleStatus(t, sys); status != `"waiting"` {
+		t.Fatalf("approved schedule: %s, %s", status, reason)
 	}
-	if got := listed("last_status"); got != `"waiting"` {
-		t.Fatalf("approved schedule: %s, %s", got, listed("review_reason"))
+	must(json.Unmarshal(id, &hostID))
+	return hostID, book.ID
+}
+
+func scheduleStatus(t *testing.T, sys *system) (status, reason string) {
+	t.Helper()
+	list, err := sys.schedules.List(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
 	}
-	_, err = sys.automation.SaveRunbook(ctx, 1, jsontext.Value(`{"id":"`+book.ID+`","name":"Updates für Linux","steps":[{"name":"one","command":"uptime"}]}`))
-	must(err)
-	if status, reason := listed("last_status"), listed("review_reason"); status != `"needs_review"` || reason != `"workflow_changed"` {
+	s, _ := pyjson.Get(list[0], "last_status")
+	r, _ := pyjson.Get(list[0], "review_reason")
+	return string(s), string(r)
+}
+
+// A workflow changed after the approval ends its schedule: the list says
+// so, and a manual run from the schedule reviews the workflow as it is now.
+func TestScheduleAfterAWorkflowChange(t *testing.T) {
+	sys, ts := openTestSystem(t, map[string]string{"AUTOMATION_ENABLED": "true"})
+	signUp(t, ts.URL, "admin1", "first-password-1")
+	enableCredentials(t, sys)
+	_, book := approvedSchedule(t, sys)
+	p := principal.Principal{UserID: 1, SessionID: "s1"}
+	ctx := principal.With(t.Context(), p)
+	if _, err := sys.automation.SaveRunbook(ctx, 1, jsontext.Value(`{"id":"`+book+`","name":"Updates für Linux","steps":[{"name":"one","command":"uptime"}]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if status, reason := scheduleStatus(t, sys); status != `"needs_review"` || reason != `"workflow_changed"` {
 		t.Fatalf("changed workflow: %s, %s", status, reason)
 	}
-	run, err := sys.schedules.PrepareRun(ctx, p, schedule)
+	run, err := sys.schedules.PrepareRun(ctx, p, testSchedule)
 	if err != nil || !strings.Contains(string(run), "uptime") {
 		t.Fatalf("manual run of the schedule: %s, %v", run, err)
+	}
+}
+
+// A host that moves from password to key sign-in needs a new approval of
+// its schedules, and the new review accepts the key.
+func TestScheduleAfterASwitchToAKey(t *testing.T) {
+	r := newKeySetupRig(t)
+	hostID, book := approvedSchedule(t, r.sys)
+	ctx := principal.With(t.Context(), r.user)
+	hosts := keysetupHosts{r.sys}
+	host, err := hosts.Host(ctx, 1, hostID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := keysetupKeys{r.sys.vault}.Create(ctx, "Box", false, r.grant(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unused, err := hosts.UseKey(ctx, 1, hostID, host, key.ID); err != nil || unused == "" {
+		t.Fatalf("switch: unused password %q, %v", unused, err)
+	}
+	if status, reason := scheduleStatus(t, r.sys); status != `"needs_review"` || reason != `"host_changed"` {
+		t.Fatalf("switched host: %s, %s", status, reason)
+	}
+	snap, err := r.sys.automation.Workflows().Review(ctx, r.user, jsontext.Value(`{"runbook_id":"`+book+`","profile_ids":["`+hostID+`"]}`))
+	if err != nil || len(snap.KeyDigests) != 1 {
+		t.Fatalf("new review: %d keys, %v", len(snap.KeyDigests), err)
 	}
 }

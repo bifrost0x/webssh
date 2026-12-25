@@ -386,6 +386,23 @@ column names the page event of each type.
 | `hosts.socks.save` | client | `internal/hosts` | page payload | `save_socks_proxy` |
 | `hosts.socks.delete` | client | `internal/hosts` | page payload | `delete_socks_proxy` |
 
+### Message types (switch to key sign-in)
+
+| Type | Direction | Owner | Payload | Page event |
+|---|---|---|---|---|
+| `hosts.key_setup.run` | client | `internal/keysetup` | `KeySetupRun` → `KeySetupDone` | `start_key_setup` |
+| `hosts.key_setup.cancel` | client | `internal/keysetup` | `KeySetupCancel` → `Empty` | `cancel_key_setup` |
+| `hosts.key_setup.step` | server | `internal/keysetup` | `KeySetupStep` | `key_setup_step` |
+
+One request does the whole switch and is answered when it is over. The host
+is changed last, after a connection with nothing but the key; a run that fails
+or is cancelled before that removes the line it added and the key it created.
+If the line cannot be removed, the error carries `key_left_on_host: true`.
+Without `key_id` the server creates a key, which needs a step-up grant for
+`key.upload`. An account has one run at a time. The passwords and the prompts
+(`prompt.*`) are those of `terminal.open`, with `request_id` as the request of
+the prompts.
+
 ### Message types (notes)
 
 | Type | Direction | Owner | Payload | Page event |
@@ -548,7 +565,7 @@ none and refuse any other. The account routes are under
 
 | Action | Used by |
 |---|---|
-| `key.upload` | `internal/vault` |
+| `key.upload` | `internal/vault`, also for the key created by `hosts.key_setup.run` |
 | `key.replace` | `internal/vault` |
 | `key.delete` | `internal/vault` |
 | `host_key.delete` | `internal/ssh/hostkey` |

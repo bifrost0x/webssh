@@ -18,17 +18,18 @@ fi
 
 secret() { head -n1 "/lab/secrets/$1"; }
 LAB_SSH_PWUSER="$(secret ssh-pwuser)"
+LAB_SSH_SWITCHUSER="$(secret ssh-switchuser)"
 LAB_SSH_KIUSER="$(secret ssh-kiuser)"
 LAB_SSH_MFAUSER="$(secret ssh-mfauser)"
 LAB_SSH_FIXTUREPW="$(secret ssh-fixturepw)"
-for user in pwuser keyuser kiuser mfauser fixturepw fixturekey; do
+for user in pwuser switchuser keyuser kiuser mfauser fixturepw fixturekey; do
     id -u "$user" >/dev/null 2>&1 || adduser -D -s /bin/sh "$user"
 done
 # keyuser and fixturekey have no usable password; they only accept public keys.
 usermod -p '*' keyuser
 usermod -p '*' fixturekey
-printf 'pwuser:%s\nkiuser:%s\nmfauser:%s\nfixturepw:%s\n' \
-    "$LAB_SSH_PWUSER" "$LAB_SSH_KIUSER" "$LAB_SSH_MFAUSER" "$LAB_SSH_FIXTUREPW" | chpasswd
+printf 'pwuser:%s\nswitchuser:%s\nkiuser:%s\nmfauser:%s\nfixturepw:%s\n' \
+    "$LAB_SSH_PWUSER" "$LAB_SSH_SWITCHUSER" "$LAB_SSH_KIUSER" "$LAB_SSH_MFAUSER" "$LAB_SSH_FIXTUREPW" | chpasswd
 
 for user in keyuser mfauser; do
     install -m 0644 /lab/ssh/authorized_keys /etc/ssh/authorized_keys/"$user"

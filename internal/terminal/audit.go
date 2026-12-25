@@ -58,14 +58,12 @@ func (m *Manager) auditOpened(p principal.Principal, t client.Target, s *Session
 	if info.KeyExchange != "" {
 		kv = append(kv, "kex", info.KeyExchange)
 	}
-	if s.share != nil {
-		kv = append(kv, "shared_by", s.share.ownerName, "share_id", s.share.id)
-	}
+	kv = append(kv, s.share.auditKV()...)
 	s.auditUser, s.auditIP = p.Username, p.AuditIP()
 	m.audit.Security("SSH_SESSION_OPENED", kv...)
 }
 
-func (m *Manager) auditConnectFailed(p principal.Principal, t client.Target, guest guestPlan, err error) {
+func (m *Manager) auditConnectFailed(p principal.Principal, t client.Target, guest guestPlan, share *sharedOpen, err error) {
 	if m.audit == nil {
 		return
 	}
@@ -73,6 +71,7 @@ func (m *Manager) auditConnectFailed(p principal.Principal, t client.Target, gue
 	if guest.vmid != 0 {
 		kv = append(kv, "guest", guest.vmid)
 	}
+	kv = append(kv, share.auditKV()...)
 	kv = append(kv, "error", string(fault.CodeOf(err)))
 	m.audit.SecurityWarning("SSH_CONNECT_FAILED", kv...)
 }

@@ -30,6 +30,13 @@
                 push: [['key_deleted', a => ({key_id: a.key_id})]],
                 refresh: KEYS_REFRESH,
             },
+            // key-setup.js shows the failures itself. The server ends a
+            // switch after five minutes.
+            start_key_setup: {type: 'hosts.key_setup.run', timeout: 310000},
+            cancel_key_setup: {type: 'hosts.key_setup.cancel'},
+        }),
+        events: Object.freeze({
+            'hosts.key_setup.step': p => ['key_setup_step', p],
         }),
         // The pushed list a refresh request produces.
         refresh: Object.freeze({

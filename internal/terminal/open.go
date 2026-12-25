@@ -158,7 +158,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		if m.cancelled(att) {
 			return protocol.TerminalOpened{}, errCancelled
 		}
-		m.auditConnectFailed(p, target, guest, err)
+		m.auditConnectFailed(p, target, guest, share, err)
 		return protocol.TerminalOpened{}, share.explain(err)
 	}
 	sh, tm := o.shell, o.tmux

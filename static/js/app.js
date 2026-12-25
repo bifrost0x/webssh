@@ -944,6 +944,7 @@
         const isExpectedRequest = requestId && (
             requestId === currentConnectRequestId
             || requestId.startsWith('reconnect_')
+            || window.KeySetup?.expects(requestId)
         );
         if (
             !isExpectedRequest
@@ -1414,6 +1415,7 @@
     const TRANSIENT_ID_TTL_MS = 120000;
     const MAX_TRANSIENT_IDS = 128;
     window.SSHGatewayDialog?.init(socket, (id, done) => cancelConnectionAttempt(id, done));
+    window.KeySetup?.init(socket, closeAuthBannerPrompt);
 
     function rememberTransientId(collection, value) {
         if (!value) return;
@@ -3129,7 +3131,7 @@
             if (e.target.classList.contains('modal')) {
                 if (e.target.classList.contains('primary-workspace-view')) return;
                 if (e.target.id === 'sshAuthBannerModal' || e.target.id === 'sshGatewayModal' || e.target.id === 'filePreviewModal') return;
-                if (e.target.id === 'commandFormModal' || e.target.id === 'commandWorkspaceModal') return;
+                if (e.target.id === 'commandFormModal' || e.target.id === 'commandWorkspaceModal' || e.target.id === 'keySetupModal') return;
                 if (e.target.id === 'connectionModal') {
                     dismissConnectionModal();
                     return;
@@ -3224,6 +3226,7 @@
                             || modal.id === 'sshAuthBannerModal'
                             || modal.id === 'sshGatewayModal'
                             || modal.id === 'filePreviewModal'
+                            || modal.id === 'keySetupModal'
                             || modal.classList.contains('primary-workspace-view')
                         ) return;
                         if (modal.id === 'connectionModal') {

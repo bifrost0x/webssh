@@ -10,7 +10,7 @@ test('every mapped event targets a type of the v1 catalog', () => {
         'hosts.profile.list', 'hosts.profile.save', 'hosts.profile.delete', 'hosts.profile.organize',
         'hosts.profile.move', 'hosts.jump.list', 'hosts.jump.save', 'hosts.jump.delete',
         'hosts.socks.list', 'hosts.socks.save', 'hosts.socks.delete', 'keys.list', 'keys.upload',
-        'keys.rename', 'keys.replace', 'keys.delete', 'settings.theme.set', 'settings.confirm_close.set',
+        'keys.rename', 'keys.replace', 'keys.delete', 'hosts.key_setup.run', 'hosts.key_setup.cancel', 'settings.theme.set', 'settings.confirm_close.set',
         'settings.disconnect_action.set', 'notes.get', 'notes.save',
         'prompt.respond', 'gateway.input', 'gateway.ack',
         'insights.sample', 'inventory.sample', 'herdr.snapshot',

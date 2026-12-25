@@ -5,6 +5,8 @@ import (
 	json "encoding/json/v2"
 	"maps"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -243,6 +245,12 @@ func TestSharedHostThroughTheServer(t *testing.T) {
 	}
 	r.peer = protocoltest.NewPeer(t, r.user)
 
+	// A changed host key is the owner's to check: the recipient reads
+	// neither the trusted key nor a way to change it.
+	r.host.changeKey(t)
+	if _, perr := r.connect(t, id); perr == nil || perr.Code != fault.HostKeyChanged || perr.Details["reason"] != "host_share_key_changed" || len(perr.Details) != 1 {
+		t.Fatalf("changed host key: %+v", perr)
+	}
 	// A key the owner removed cannot be accepted by the recipient.
 	keys, err := r.sys.hostkeys.List(t.Context(), 1)
 	if err != nil || len(keys) != 1 {
@@ -256,6 +264,22 @@ func TestSharedHostThroughTheServer(t *testing.T) {
 	}
 	if got := r.peer.Events(protocol.TypePromptHostKey); len(got) != 0 {
 		t.Errorf("the recipient was asked about the host key")
+	}
+	log, err := os.ReadFile(filepath.Join(r.sys.cfg.DataDir, "logs", "security_audit.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	failed := 0
+	for l := range strings.Lines(string(log)) {
+		if strings.Contains(l, "SSH_CONNECT_FAILED") {
+			failed++
+			if !strings.Contains(l, "shared_by=olivia") || !strings.Contains(l, "share_id="+id) {
+				t.Errorf("a failed connection does not name the share: %s", l)
+			}
+		}
+	}
+	if failed != 2 {
+		t.Errorf("%d failed connections in the audit log, want 2", failed)
 	}
 }
 

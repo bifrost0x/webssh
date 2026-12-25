@@ -33,6 +33,8 @@ herdr.snapshot	internal/hostops	mutates=false	rate=-	max_payload=1024
 hosts.jump.delete	internal/hosts	mutates=true	rate=connection_mutation	max_payload=4096
 hosts.jump.list	internal/hosts	mutates=false	rate=-	max_payload=4096
 hosts.jump.save	internal/hosts	mutates=true	rate=connection_mutation	max_payload=4096
+hosts.key_setup.cancel	internal/keysetup	mutates=false	rate=-	max_payload=4096
+hosts.key_setup.run	internal/keysetup	mutates=true	rate=ssh_connect	max_payload=32768
 hosts.profile.delete	internal/hosts	mutates=true	rate=connection_mutation	max_payload=4096
 hosts.profile.list	internal/hosts	mutates=false	rate=-	max_payload=4096
 hosts.profile.move	internal/hosts	mutates=true	rate=connection_mutation	max_payload=4096

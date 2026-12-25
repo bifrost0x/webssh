@@ -104,6 +104,10 @@ var v1 = []MessageType{
 	{TypeHostsSOCKSList, ClientRequest, "internal/hosts"},
 	{TypeHostsSOCKSSave, ClientRequest, "internal/hosts"},
 	{TypeHostsSOCKSDelete, ClientRequest, "internal/hosts"},
+	// Area "keysetup" (payload_keysetup.go).
+	{TypeKeySetupRun, ClientRequest, "internal/keysetup"},
+	{TypeKeySetupCancel, ClientRequest, "internal/keysetup"},
+	{TypeKeySetupStep, ServerEvent, "internal/keysetup"},
 	{TypeNotesGet, ClientRequest, "internal/hostops"},
 	{TypeNotesSave, ClientRequest, "internal/hostops"},
 
