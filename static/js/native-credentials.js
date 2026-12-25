@@ -1387,33 +1387,31 @@
     async function refreshInline(prefix, resourceId) {
         const select = document.getElementById(prefix + 'Existing');
         if (!select) return;
+        const request = (select.refreshRequest = {}),
+            enable = document.getElementById(prefix + 'SavePassword');
         select.value = '';
         select.dataset.assigned = '';
-        select.dataset.resource = resourceId || '';
-        document.getElementById(prefix + 'SavePassword').checked = false;
+        enable.checked = false;
         document.getElementById(prefix + 'Password').value = '';
         document.getElementById(prefix + 'Name').value = '';
         document.getElementById(prefix + 'Password').parentElement.parentElement.hidden = true;
-        const form = select.closest('form'),
-            snapshot = JSON.stringify(
-                Array.from(form.querySelectorAll('input,select')).map(input =>
+        const formState = () =>
+            JSON.stringify(
+                Array.from(select.closest('form').querySelectorAll('input,select')).map(input =>
                     input.type === 'checkbox' || input.type === 'radio' ? input.checked : input.value
                 )
             );
+        const snapshot = formState();
         try {
             const data = await load();
             select.closest('.native-host-credentials').hidden = !data.enabled;
-            if (
-                select.dataset.resource !== (resourceId || '') ||
-                snapshot !==
-                    JSON.stringify(
-                        Array.from(form.querySelectorAll('input,select')).map(input =>
-                            input.type === 'checkbox' || input.type === 'radio' ? input.checked : input.value
-                        )
-                    )
-            )
-                return;
+            // A newer refresh fills the list itself; a save in progress compares
+            // the form with what it submitted.
+            if (select.refreshRequest !== request || select.disabled) return;
             const resource = data.profiles.find(item => item.id === resourceId);
+            const assigned = resource?.credential_id || '';
+            const unchanged = snapshot === formState();
+            const chosen = data.credentials.some(item => item.id === select.value) ? select.value : '';
             const manual = el('option', t('credentials.manual', 'Enter manually'));
             manual.value = '';
             select.replaceChildren(manual);
@@ -1422,11 +1420,12 @@
                 option.value = item.id;
                 select.append(option);
             });
-            select.value = resource?.credential_id || '';
-            select.dataset.assigned = resource?.credential_id || '';
-            select.dataset.confirmRequired = String(
-                Boolean(resource?.credential_id && resource?.credential_status !== 'ready')
-            );
+            // What the user picked while the list was loading wins over the assignment.
+            select.value = enable.checked ? '' : chosen || assigned;
+            select.dataset.assigned = assigned;
+            select.dataset.confirmRequired = String(Boolean(assigned && resource.credential_status !== 'ready'));
+            // Input made meanwhile stays an unsaved change.
+            if (!unchanged) return;
             if (
                 prefix === 'jhCredential' &&
                 window.JumpHostManager?.editingId === (resourceId ? resourceId.slice(5) : null)

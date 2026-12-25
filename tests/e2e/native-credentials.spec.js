@@ -141,3 +141,49 @@ test('password save preserves the draft and permits retry after an HTML proxy fa
  await expect(detail.locator('[name=password]')).toHaveValue('');
  await expect(page.locator('[data-credential-list]')).toContainText('Preserved name');expect(mutations).toBe(1);
 });
+// The three dialogs with a list of saved passwords, each with an entry that
+// has password A assigned. `typed` is a field a quick user fills first.
+const passwordDialogs=[
+ {name:'jump host',prefix:'jhCredential',resource:'jump:x',typed:'#jhNameInput',save:'#saveJumpHostBtn',event:'save_jump_host',
+  open:()=>{const manager=window.JumpHostManager;manager.load=()=>{};manager.upsertJumpHost({id:'x',name:'Entry',host:'x.invalid',port:22,username:'operator',auth_type:'password'});window.openConnectionAssetManager('jump-hosts');return manager.edit('x');}},
+ {name:'SOCKS5 proxy',prefix:'spCredential',resource:'socks:x',typed:'#spNameInput',save:'#saveSocksProxyBtn',event:'save_socks_proxy',
+  open:()=>{const manager=window.SocksProxyManager;manager.load=()=>{};manager.upsertSocksProxy({id:'x',name:'Entry',host:'x.invalid',port:1080,username:'operator',auth_type:'password',remote_dns:true});window.openConnectionAssetManager('socks-proxies');return manager.edit('x');}},
+ {name:'SMB share',prefix:'smbCredential',resource:'smb:x',typed:'#smbSourceName',
+  open:()=>{const dialog=window.sftpFileManager.smbSourceDialog;dialog.enabled=true;dialog.open({pane:'left'});dialog.setSavedShares([{id:'x',name:'Entry',host:'x.invalid',share:'Data',domain:'',username:'operator'}]);dialog.selectSavedShare('x');}},
+];
+async function openWithSlowPasswords(page,dialog){
+ const state={enabled:true,legacy_vault:false,credentials:[{id:'a',name:'Password A',uses:[]},{id:'b',name:'Password B',uses:[]}],profiles:[{id:dialog.resource,credential_id:'a',credential_status:'ready'}]};
+ let hold=false;const pending=[];
+ await page.route('**/api/credentials/state',route=>{if(hold){pending.push(route);return;}return route.fulfill({json:state});});
+ await login(page,'e2e_admin',{workspace:false});
+ await expect(page.locator(`#${dialog.prefix}Existing option`)).toHaveCount(3);
+ hold=true;await page.evaluate(dialog.open);await expect.poll(()=>pending.length).toBeGreaterThan(0);
+ await expect(page.locator(dialog.typed)).toHaveValue('Entry');
+ return async()=>{hold=false;await Promise.all(pending.map(route=>route.fulfill({json:state})));};
+}
+for(const dialog of passwordDialogs){
+ test(`${dialog.name}: typing before the saved passwords arrive keeps list, assignment and input`,async({page})=>{
+  const answer=await openWithSlowPasswords(page,dialog);const list=page.locator(`#${dialog.prefix}Existing`);
+  await page.locator(dialog.typed).fill('Typed early');await answer();
+  await expect(list).toHaveValue('a');await expect(list.locator('option')).toHaveText(['Enter manually','Password A','Password B']);
+  await expect(page.locator(dialog.typed)).toHaveValue('Typed early');
+  await list.selectOption('');expect(await page.evaluate(prefix=>window.NativeCredentials.inlineDraft(prefix),dialog.prefix)).toEqual({credential_id:null});
+  if(dialog.save)expect(await page.evaluate(name=>window[name].isDirty(),dialog.prefix==='jhCredential'?'JumpHostManager':'SocksProxyManager')).toBe(true);
+ });
+ test(`${dialog.name}: a password chosen before the list arrives stays chosen`,async({page})=>{
+  const answer=await openWithSlowPasswords(page,dialog);const list=page.locator(`#${dialog.prefix}Existing`);
+  await list.evaluate(select=>{select.value='b';select.dispatchEvent(new Event('change'));});await answer();
+  await expect(list).toHaveAttribute('data-assigned','a');await expect(list).toHaveValue('b');
+ });
+}
+for(const dialog of passwordDialogs.filter(item=>item.save)){
+ test(`${dialog.name}: saving before the saved passwords arrive still completes`,async({page})=>{
+  const answer=await openWithSlowPasswords(page,dialog);
+  await page.evaluate(event=>{const original=window.socket.timeout.bind(window.socket);window.socket.timeout=ms=>({emit:(name,payload,ack)=>{if(name!==event)return original(ms).emit(name,payload,ack);window.__saved=()=>ack(null,{success:true,jump_host:{...payload,id:'x'},socks_proxy:{...payload,id:'x'}});}});},dialog.event);
+  await page.locator(dialog.typed).fill('Typed early');await page.locator(dialog.save).click();await expect.poll(()=>page.evaluate(()=>Boolean(window.__saved))).toBe(true);
+  await answer();await expect(page.locator(`#${dialog.prefix}Existing`)).toBeDisabled();
+  await page.evaluate(async()=>{await window.NativeCredentials.load();window.__saved();});
+  await expect(page.locator(dialog.typed)).toHaveValue('');
+  expect(await page.evaluate(jump=>(jump?window.JumpHostManager:window.SocksProxyManager).getById('x').name,dialog.prefix==='jhCredential')).toBe('Typed early');
+ });
+}
