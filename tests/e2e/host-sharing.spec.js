@@ -103,6 +103,12 @@ test('sharing stays out of the page until an administrator allows it, and the se
         await page.keyboard.press('Escape');
         await expect(dialog(page)).toHaveCount(0);
         await expect(page.locator('#profileDetailView [data-profile-action="share"]')).toBeFocused();
+        // A host that signs in with a password is offered the way to a key.
+        await page.evaluate(() => window.ProfileManager.showProfile(window.ProfileManager.profiles.find(profile => profile.auth_type === 'password').id));
+        await page.locator('#profileDetailView [data-profile-action="share"]').click();
+        await dialog(page).getByRole('button', {name: 'Switch to an SSH key'}).click();
+        await expect(dialog(page)).toHaveCount(0);
+        await expect(page.locator('#keySetupModal')).toHaveAttribute('data-page', 'intro');
     } finally {
         await setSharing(page, false);
     }

@@ -33,6 +33,10 @@
         const attempt = attempts.get(active);
         if (!attempt) return;
         const id = active;
+        if (attempt.cancel) {
+            attempt.cancel();
+            return;
+        }
         cancelAttempt(id, cancelled => { if (cancelled) close(id); });
     }
     function open(id) {
@@ -223,14 +227,16 @@
             }
             socket.on('disconnect', () => [...attempts.keys()].forEach(close));
         },
-        prepare(payload) {
+        // cancel replaces the cancellation of a connection for an attempt that
+        // is no terminal.
+        prepare(payload, cancelOwn = null) {
             const gateway = window.ConnectionValidation.isGateway(payload.username);
             if (!gateway && (payload.username?.includes(':') || payload.auth_type === 'tailscale')) return;
             if (gateway) payload.gateway_interaction = 1;
             else payload.ssh_interaction = 1;
             payload.client_request_id ||= 'gateway_' + window.crypto.randomUUID();
             if (!attempts.has(payload.client_request_id) && attempts.size < 8) {
-                attempts.set(payload.client_request_id, {gateway, terminal: null});
+                attempts.set(payload.client_request_id, {gateway, terminal: null, cancel: cancelOwn});
             }
         },
         has: id => attempts.has(id),

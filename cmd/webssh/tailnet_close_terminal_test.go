@@ -43,6 +43,25 @@ type sshHost struct {
 	commands []string
 	forwards []string
 	password string // of the last login
+	cfg      *ssh.ServerConfig
+}
+
+// changeKey gives the server another host key.
+func (h *sshHost) changeKey(t *testing.T) {
+	t.Helper()
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := ssh.NewSignerFromKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	cfg := *h.cfg
+	cfg.AddHostKey(signer)
+	h.cfg = &cfg
 }
 
 func startSSHHost(t *testing.T) *sshHost {
@@ -67,6 +86,7 @@ func startSSHHost(t *testing.T) *sshHost {
 		return nil, nil
 	}}
 	cfg.AddHostKey(signer)
+	h.cfg = cfg
 	var wg sync.WaitGroup
 	// The terminal may still hold sessions when the test ends.
 	t.Cleanup(func() {
@@ -88,7 +108,10 @@ func startSSHHost(t *testing.T) *sshHost {
 			h.open[conn] = true
 			h.mu.Unlock()
 			wg.Go(func() {
-				h.serve(conn, cfg)
+				h.mu.Lock()
+				current := h.cfg
+				h.mu.Unlock()
+				h.serve(conn, current)
 				h.mu.Lock()
 				delete(h.open, conn)
 				h.mu.Unlock()

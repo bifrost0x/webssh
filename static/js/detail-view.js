@@ -34,11 +34,13 @@
         section.append(heading, ...content);
         return section;
     }
-    /** Rows of [label, value, warning?]; rows without a value are left out. */
+    /** Rows of [label, text or element, warning?]; rows without a value are left out. */
     function facts(rows) {
         const list = node('dl', 'detail-facts');
         rows.filter(([, value]) => value).forEach(([label, value, warning]) => {
-            list.append(node('dt', '', label), node('dd', warning ? 'is-warning' : '', value));
+            const cell = node('dd', warning ? 'is-warning' : '');
+            cell.append(value);
+            list.append(node('dt', '', label), cell);
         });
         return list;
     }

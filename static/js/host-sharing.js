@@ -200,7 +200,19 @@
         submit.type = 'submit';
         const footer = node('div', 'modal-footer');
         footer.append(close, submit);
-        form.append(title, hint, list, fields, problem, footer);
+        form.append(title, hint);
+        if (root.KeySetup?.offered(profile)) {
+            const offer = node('div', 'host-share-key');
+            const change = node('button', 'btn btn-secondary btn-sm', t('keySetup.action', 'Switch to an SSH key'));
+            change.type = 'button';
+            change.addEventListener('click', () => {
+                dialog.close();
+                root.KeySetup.open(profile);
+            });
+            offer.append(node('span', '', t('keySetup.shareHint', 'This host signs in with a password. Whoever has administrator rights on it can read that password there when WebSSH signs in. With a key there is nothing to read.')), change);
+            form.append(offer);
+        }
+        form.append(list, fields, problem, footer);
         dialog.append(form);
         doc.body.prepend(dialog); // not last, see confirm-dialog.js
 

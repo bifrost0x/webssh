@@ -1,0 +1,121 @@
+/* The switch of a saved host from password to key sign-in (js/key-setup.js). */
+/* Held at the top: the picture must not move when a page is shorter. */
+.key-setup-modal { align-items: flex-start; padding-top: clamp(8px, 11vh, 120px); }
+.webssh-ui .key-setup-modal .modal-content { width: min(600px, calc(100vw - 28px)); max-height: calc(100dvh - 24px - clamp(8px, 11vh, 120px)); margin: 0; overflow: auto; }
+.webssh-ui .key-setup-modal .modal-header h2 { min-width: 0; overflow-wrap: anywhere; }
+.webssh-ui .key-setup-modal .modal-body { display: grid; grid-auto-rows: max-content; gap: 18px; padding: 20px 24px; }
+.webssh-ui .key-setup-modal .modal-body > * { min-width: 0; margin: 0; }
+.webssh-ui .key-setup-modal .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 24px; }
+.webssh-ui .key-setup-modal p { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+/* WebSSH on the left, the host on the right; the password and later the key
+   stand on the way between them. js/key-setup.js sets data-state. */
+.key-setup-stage {
+    --way: var(--ws2-warning);
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: start;
+    padding: 22px 18px 16px; border: 1px solid var(--ws2-border); border-radius: 12px;
+    background: color-mix(in srgb, var(--way) 7%, var(--ws2-panel)); transition: background-color 420ms var(--ui-ease);
+}
+.key-setup-stage:is([data-state="install"], [data-state="verify"], [data-state="save"], [data-state="done"]) { --way: var(--ws2-accent); }
+.key-setup-stage[data-state="failed"] { --way: var(--ws2-danger); }
+.key-setup-end { display: grid; justify-items: center; gap: 8px; min-width: 0; }
+.key-setup-node { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--ws2-border-strong); border-radius: 14px; background: var(--ws2-surface); color: var(--ws2-text); }
+.key-setup-node > svg { width: 32px; height: 32px; }
+.webssh-ui .key-setup-node > .host-platform-icon { width: 30px; height: 30px; margin: 0; font-size: 30px; line-height: 1; }
+.key-setup-name { max-width: 100%; overflow: hidden; color: var(--ws2-text-secondary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.webssh-ui .key-setup-lock { position: absolute; right: -9px; bottom: -9px; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--way); border-radius: 50%; background: var(--ws2-surface); color: var(--way); font-size: 16px; transition: color 320ms var(--ui-ease), border-color 320ms var(--ui-ease); }
+.key-setup-way { position: relative; height: 56px; margin-inline: -16px; container-type: inline-size; }
+.key-setup-track { position: absolute; inset: 27px 0 auto; height: 2px; background: repeating-linear-gradient(90deg, var(--way) 0 7px, transparent 7px 13px); opacity: .75; }
+.key-setup-track.is-key { background: var(--ws2-accent); opacity: 1; scale: 0 1; transform-origin: 0 50%; transition: scale 480ms var(--ui-ease); }
+.key-setup-stage:is([data-state="verify"], [data-state="save"], [data-state="done"]) .is-key { scale: 1; }
+.key-setup-password, .key-setup-key {
+    --at: .5;
+    position: absolute; top: 50%; left: 0;
+    translate: calc(var(--at) * (100cqw - 100%)) -50%;
+    transition: translate 480ms var(--ui-ease), scale 320ms var(--ui-ease), opacity 260ms var(--ui-ease);
+}
+.key-setup-password { display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 13px; border: 1px solid var(--way); border-radius: 999px; background: var(--ws2-surface); }
+.key-setup-password i { width: 7px; height: 7px; border-radius: 50%; background: var(--ws2-border-strong); scale: .7; transition: background-color var(--ui-motion-fast) var(--ui-ease), scale 220ms var(--ui-ease); }
+.key-setup-password i.is-on { background: var(--ws2-text); scale: 1; }
+.key-setup-key { --at: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ui-action-bg); color: var(--ui-action-fg); opacity: 0; scale: .5; }
+.webssh-ui .key-setup-key .material-icons { font-size: 24px; }
+.key-setup-stage[data-state="connect"] .key-setup-password { --at: 1; }
+.key-setup-stage:is([data-state="key"], [data-state="install"], [data-state="verify"], [data-state="save"], [data-state="done"], [data-state="manual"]) .key-setup-password { --at: 1; opacity: 0; scale: .7; }
+.key-setup-stage:is([data-state="key"], [data-state="install"], [data-state="verify"], [data-state="save"], [data-state="done"], [data-state="manual"]) .key-setup-key { opacity: 1; scale: 1; }
+.key-setup-stage[data-state="install"] .key-setup-key { --at: 1; }
+.key-setup-stage:is([data-state="verify"], [data-state="save"], [data-state="done"]) .key-setup-key { --at: .5; }
+
+.key-setup-page { display: grid; grid-auto-rows: max-content; gap: 18px; }
+.key-setup-page > * { min-width: 0; margin: 0; }
+.webssh-ui .key-setup-modal .key-setup-lead { font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.key-setup-number { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--ws2-border-strong); border-radius: 50%; font-size: 14px; font-weight: 600; }
+.webssh-ui .key-setup-number .material-icons { font-size: 18px; }
+.key-setup-steps-ahead { display: grid; gap: 14px; padding: 0; list-style: none; }
+.key-setup-steps-ahead li { display: flex; gap: 14px; }
+.key-setup-steps-ahead li > div { display: grid; gap: 2px; padding-top: 2px; font-size: 14px; line-height: 1.5; }
+.key-setup-steps-ahead strong { font-size: 15px; font-weight: 600; }
+.key-setup-steps-ahead div > span { color: var(--ws2-text-secondary); }
+.key-setup-pages { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 0; list-style: none; }
+.key-setup-pages li { display: flex; align-items: center; gap: 9px; color: var(--ws2-text-secondary); font-size: 14px; }
+.key-setup-pages li[aria-current] { color: var(--ws2-text); font-weight: 600; }
+.key-setup-pages li[aria-current] .key-setup-number { border-color: var(--ui-action-bg); background: var(--ui-action-bg); color: var(--ui-action-fg); }
+.key-setup-pages li.is-done .key-setup-number { border-color: var(--ws2-success); color: var(--ws2-success); }
+.key-setup-more { font-size: 14px; }
+.key-setup-more summary { width: fit-content; color: var(--ws2-text-secondary); cursor: pointer; }
+.key-setup-more summary:hover { color: var(--ws2-text); }
+.key-setup-more[open] summary { margin-bottom: 12px; }
+.key-setup-plan { display: grid; gap: 8px; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.key-setup-form { display: grid; gap: 14px; }
+.key-setup-form .confirm-dialog-field { margin: 0; font-size: 14px; }
+.key-setup-note { display: flex; gap: 10px; color: var(--ws2-text-secondary); }
+.key-setup-note .material-icons { flex: none; font-size: 20px; }
+.key-setup-note.is-warning .material-icons { color: var(--ws2-warning); }
+.key-setup-error { color: var(--ws2-danger); }
+.key-setup-error:empty { display: none; }
+.key-setup-steps { display: grid; gap: 4px; padding: 0; list-style: none; }
+.key-setup-steps li { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: 14px; }
+.key-setup-steps li > :first-child { flex: none; width: 22px; height: 22px; margin: 0; font-size: 22px; }
+.key-setup-steps .is-waiting { color: var(--ws2-text-secondary); }
+.key-setup-steps .is-running { font-weight: 600; }
+.key-setup-steps .is-done .material-icons { color: var(--ws2-success); }
+.key-setup-steps .is-failed .material-icons { color: var(--ws2-danger); }
+.key-setup-line { max-height: 132px; padding: 12px; border: 1px solid var(--ws2-border); border-radius: 8px; background: var(--ws2-panel); overflow: auto; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.key-setup-line + .btn { display: inline-flex; align-items: center; justify-self: start; gap: 8px; }
+.key-setup-done { display: flex; align-items: center; gap: 14px; }
+.key-setup-done .material-icons { flex: none; color: var(--ws2-success); font-size: 40px; }
+.key-setup-cleanup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--ws2-border); border-radius: 10px; font-size: 14px; }
+.key-setup-cleanup > span { flex: 1 1 200px; }
+.webssh-ui .key-setup-cleanup .btn { max-width: 100%; height: auto; white-space: normal; }
+
+/* The password sign-in of a host, marked as the way to a key. */
+.webssh-ui .key-setup-mark { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 1px 4px 1px 7px; border: 1px solid color-mix(in srgb, var(--ws2-warning) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--ws2-warning) 9%, transparent); color: var(--ws2-text); font: inherit; line-height: 1.4; cursor: pointer; transition: border-color var(--ui-motion-fast) var(--ui-ease), background-color var(--ui-motion-fast) var(--ui-ease); }
+.webssh-ui .key-setup-mark:hover { border-color: var(--ws2-warning); background: color-mix(in srgb, var(--ws2-warning) 18%, transparent); }
+.webssh-ui .key-setup-mark .material-icons, .webssh-ui #profileManagementModal #profileManagementList .key-setup-mark .material-icons { flex: none; color: var(--ws2-warning); font-size: 16px; }
+.webssh-ui #profileManagementList .profile-card-facts > .key-setup-mark { align-self: flex-start; margin-left: -8px; }
+.webssh-ui .detail-facts .key-setup-mark { margin-block: -3px; }
+.webssh-ui .key-setup-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--ws2-warning) 45%, var(--ws2-border)); border-radius: 12px; background: color-mix(in srgb, var(--ws2-warning) 6%, transparent); font-size: 14px; line-height: 1.5; }
+.webssh-ui .key-setup-offer > .material-icons { flex: none; color: var(--ws2-warning); font-size: 26px; }
+.key-setup-offer > div { flex: 1 1 200px; display: grid; gap: 2px; min-width: 0; }
+.key-setup-offer strong { font-weight: 600; }
+.key-setup-offer div > span { color: var(--ws2-text-secondary); }
+.webssh-ui .key-setup-offer .btn { display: inline-flex; align-items: center; flex-direction: row-reverse; gap: 8px; }
+.host-share-dialog .host-share-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--ws2-border); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.host-share-dialog .host-share-key > span { flex: 1 1 220px; }
+@media (prefers-reduced-motion: no-preference) {
+    /* The password arrives on its way when the wizard opens. */
+    .modal.show .key-setup-stage[data-state="ask"] .key-setup-password { animation: key-setup-arrive 620ms var(--ui-ease) 160ms backwards; }
+    .key-setup-stage[data-state="done"] .key-setup-lock { animation: key-setup-close 420ms var(--ui-ease); }
+    @keyframes key-setup-arrive { from { --at: 0; translate: 0 -50%; opacity: 0; } }
+    @keyframes key-setup-close { 40% { scale: 1.25; } }
+}
+@media (max-width: 700px) {
+    .key-setup-modal { padding-top: 8px; }
+    .webssh-ui .key-setup-modal .modal-content { max-height: calc(100dvh - 16px); }
+    .key-setup-stage { grid-template-columns: 76px minmax(0, 1fr) 76px; padding: 16px 8px 12px; }
+    .key-setup-way { margin-inline: -10px; }
+    .key-setup-password { gap: 4px; padding: 0 10px; }
+    .key-setup-password i { width: 6px; height: 6px; }
+    .webssh-ui .key-setup-mark { min-height: 32px; }
+    .key-setup-modal .btn, .key-setup-offer .btn { min-height: 44px; }
+    .webssh-ui .key-setup-modal :is(.modal-body, .modal-footer) { padding: 16px; }
+    .key-setup-modal .modal-footer > .btn { flex: 1 0 auto; }
+}

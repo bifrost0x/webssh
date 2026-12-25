@@ -362,6 +362,7 @@ const ProfileManager = {
         if (action === 'copy-address' && profile) window.HostDetails?.copyAddress(profile);
         if (action === 'duplicate') this.duplicateProfile(profileId);
         if (action === 'share' && profile) window.HostSharing?.open(profile);
+        if (action === 'key-setup' && profile) window.KeySetup?.open(profile);
         if (action === 'delete') this.deleteProfile(profileId);
     },
 
@@ -1530,6 +1531,7 @@ const ProfileManager = {
                     ['context', this.t('hostContext.title', 'Host context'), 'btn-secondary'],
                     ['edit', this.t('common.edit', 'Edit'), 'btn-secondary'],
                     ['duplicate', this.t('profiles.duplicate', 'Duplicate'), 'btn-secondary'],
+                    ...(window.KeySetup?.offered(profile) ? [['key-setup', this.t('keySetup.action', 'Switch to an SSH key'), 'btn-secondary']] : []),
                     ...(window.HostSharing ? [['share', this.t('hostSharing.share', 'Share'), 'btn-secondary']] : []),
                     ['delete', this.t('common.delete', 'Delete'), 'btn-danger'],
                 ].forEach(([action, label, style]) => {

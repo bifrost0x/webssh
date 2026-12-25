@@ -12,7 +12,7 @@ PermitRootLogin no
 PasswordAuthentication yes
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u .ssh/authorized_keys
 AllowUsers legacyuser
 AllowTcpForwarding no
 X11Forwarding no

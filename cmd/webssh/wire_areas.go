@@ -17,6 +17,7 @@ var areaExtensions = []func() extension{
 	discoveryArea,
 	hostcontextArea,
 	sharingArea,
+	keysetupArea,
 	filesArea,
 	sftpArea,
 	smbArea,

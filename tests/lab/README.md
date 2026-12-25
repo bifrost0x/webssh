@@ -83,7 +83,7 @@ Ports are defined in `lab.env` and bind to `127.0.0.1` only.
 | Service | Host port | Notes |
 |---|---|---|
 | samba | 14445 | Samba (Alpine), SMB 3.1.1 only, signing mandatory, NTLMv2. `Secure` forces encryption, `Plain` disables it, `ReadOnly`. Users `smbuser`, `smbreader` |
-| ssh-modern | 12201 | Current OpenSSH (Alpine) with PAM. `pwuser` password, `keyuser` keys (ed25519, ECDSA P-256/384/521, RSA in OpenSSH/PEM/PKCS#8, two encrypted), `kiuser` keyboard-interactive (password + TOTP), `mfauser` publickey then keyboard-interactive; the pinned `fixturepw` (password) and `fixturekey` (public key) |
+| ssh-modern | 12201 | Current OpenSSH (Alpine) with PAM. `pwuser` password, `switchuser` password or a key in its own `~/.ssh/authorized_keys` (none at the start), `keyuser` keys (ed25519, ECDSA P-256/384/521, RSA in OpenSSH/PEM/PKCS#8, two encrypted), `kiuser` keyboard-interactive (password + TOTP), `mfauser` publickey then keyboard-interactive; the pinned `fixturepw` (password) and `fixturekey` (public key) |
 | ssh-bastion | 12202 | Same accounts; only path to `ssh-inner` besides SOCKS |
 | ssh-inner | - | Internal network only, reachable via bastion or SOCKS |
 | ssh-legacy | 12203 | OpenSSH 9.2 (Debian 12) offering only `ssh-rsa`/`ssh-dss` host keys, SHA-1 KEX, CBC ciphers, `hmac-sha1`. `legacyuser` with password, RSA PEM and DSA keys (DSA material generated with the legacy image, current ssh-keygen cannot) |

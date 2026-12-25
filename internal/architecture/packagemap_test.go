@@ -71,6 +71,7 @@ var packageMap = map[string]role{
 	"internal/ssh/remotecmd":                  {kind: capability, uses: []string{"internal/ssh/client"}},
 	"internal/hosts":                          {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/remotecmd", "internal/quota", "internal/ssh/tailscale"}},
 	"internal/sharing":                        {kind: capability},
+	"internal/keysetup":                       {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/remotecmd"}},
 	"internal/hostops":                        {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/remotecmd"}},
 	"internal/files":                          {kind: capability},
 	"internal/files/sftp":                     {kind: capability, uses: []string{"internal/ssh/client", "internal/ssh/remotecmd"}},

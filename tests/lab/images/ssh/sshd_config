@@ -10,7 +10,7 @@ PasswordAuthentication yes
 KbdInteractiveAuthentication yes
 PubkeyAuthentication yes
 AuthorizedKeysFile /etc/ssh/authorized_keys/%u
-AllowUsers pwuser keyuser kiuser mfauser fixturepw fixturekey
+AllowUsers pwuser switchuser keyuser kiuser mfauser fixturepw fixturekey
 AllowTcpForwarding yes
 X11Forwarding no
 PermitTunnel no
@@ -22,6 +22,9 @@ PerSourcePenalties no
 
 Match User pwuser
     AuthenticationMethods password
+# Signs in with a password or a key it was given; may change its own keys.
+Match User switchuser
+    AuthorizedKeysFile .ssh/authorized_keys
 Match User keyuser
     AuthenticationMethods publickey
 Match User kiuser

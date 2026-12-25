@@ -111,7 +111,8 @@ OpenSSH, PEM and unencrypted PKCS#8 form, and `ssh-mldsa44-ed25519` keys
 (`ssh-keygen -t mldsa44-ed25519`, OpenSSH 10.6 or later) in OpenSSH form; the key
 manager lists them as `MLDSA44-Ed25519`. Passphrase-protected OpenSSH and PEM
 keys are decrypted once with the passphrase, which is never stored. DSA keys and
-encrypted PKCS#8 are refused. WebSSH does not generate keys. Uploading, replacing and deleting a key needs a
+encrypted PKCS#8 are refused. WebSSH
+generates a key only when you [switch a host from password to key](#switch-a-host-from-password-to-key). Uploading, replacing and deleting a key needs a
 step-up confirmation. Each user's keys belong to their account only.
 
 Private keys are stored sealed in the database with AES-256-GCM, under a key
@@ -133,6 +134,41 @@ An `ssh-mldsa44-ed25519` key signs in only to servers that accept it (OpenSSH
 default). WebSSH releases before the one that added the key type list such a
 key after a downgrade but refuse to connect with it ("The SSH key cannot be
 used"); the other keys keep working.
+
+## Switch a host from password to key
+
+WebSSH can move a saved host from password to key sign-in:
+
+1. Open **Hosts**. A host that signs in with a password shows **Password** as a
+   marked button; press it. The host details, the actions menu and the **Share**
+   dialog lead there as well. A short page explains the switch; **Let's go**
+   starts it.
+2. Enter the passwords that are not saved; they are used for this switch only.
+   WebSSH creates a new key unless you choose **Use a key you already have**.
+3. Press **Switch now** and, for a new key, confirm your identity.
+
+WebSSH signs in with the password, adds the public key to
+`~/.ssh/authorized_keys` of the account on the host and signs in once more with
+nothing but the key. Only when that works does the saved host change. If a step
+fails or you cancel, WebSSH removes the line and the new key again, and the
+host keeps signing in with the password.
+
+The new key is an Ed25519 key, or a 3072-bit RSA key for a host with **Allow
+legacy SSH algorithms**. Its line ends with a comment that starts with
+`webssh-`.
+
+- The password on the host stays valid. WebSSH does not change the settings of
+  the SSH server.
+- The private key stays on the WebSSH server and cannot be downloaded. Portable
+  backups do not contain SSH keys: after a restore, set the host to its password
+  again and repeat the switch.
+- A saved password that no other host uses can be deleted on the last page.
+- Shares of the host keep working. An Automation schedule that uses the host
+  needs a [new approval](Automation).
+- On a host without a Unix shell, such as a router or Windows, WebSSH shows the
+  line for you to add there and then tests the key.
+- A host that asks for a second factor besides the key cannot be switched this
+  way, nor can a host behind an SSH gateway or a Tailscale SSH host.
 
 ## Host-key trust
 

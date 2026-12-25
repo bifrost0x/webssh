@@ -944,6 +944,7 @@
         const isExpectedRequest = requestId && (
             requestId === currentConnectRequestId
             || requestId.startsWith('reconnect_')
+            || window.KeySetup?.expects(requestId)
         );
         if (
             !isExpectedRequest
@@ -1414,6 +1415,7 @@
     const TRANSIENT_ID_TTL_MS = 120000;
     const MAX_TRANSIENT_IDS = 128;
     window.SSHGatewayDialog?.init(socket, (id, done) => cancelConnectionAttempt(id, done));
+    window.KeySetup?.init(socket, closeAuthBannerPrompt);
 
     function rememberTransientId(collection, value) {
         if (!value) return;

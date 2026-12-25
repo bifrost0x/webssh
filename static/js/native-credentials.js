@@ -1480,6 +1480,9 @@
         confirmTargetReuse,
         refreshInline,
         confirmIdentity: (action, target) => stepUpHeader(target, () => true, action),
+        // The grant itself, for a new key made over the realtime connection.
+        keyUploadGrant: async current => Object.values(await stepUpHeader(undefined, current, 'key.upload'))[0],
+        deletePassword: id => mutate('delete', {}, id),
     };
     document.addEventListener('DOMContentLoaded', () => {
         installInlineCreate('jumpHostForm', 'jhCredential');
