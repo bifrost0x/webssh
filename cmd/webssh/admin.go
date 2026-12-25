@@ -12,6 +12,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/backup"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
+	"github.com/bifrost0x/webssh/internal/settings"
 )
 
 // adminRun runs an administrator command; prog is the program name in
@@ -83,7 +84,8 @@ func openAdmin(stderr io.Writer) admincli.Opener {
 			return nil, nil, err
 		}
 		a := &admincli.Admin{DB: g.db, Accounts: g.accounts, Passwords: g.local, Sessions: g.sessions, Audit: g.audit,
-			Restored: backup.RestoreSince(filepath.Join(g.cfg.DataDir, keyring.GoDirName))}
+			EndSharesTx: settings.EndHostSharesTx,
+			Restored:    backup.RestoreSince(filepath.Join(g.cfg.DataDir, keyring.GoDirName))}
 		return a, g.Close, nil
 	}
 }

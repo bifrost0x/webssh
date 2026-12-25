@@ -32,7 +32,9 @@ reports neither the owner's record ids nor their jump host.
 
 A share stops when it is ended, when it expires, when the switch is off, when
 the owner's account is locked or no longer admitted by its directory, and when
-the host leads elsewhere. Ending it and the switch close open sessions at once;
+the host leads elsewhere. `webssh reset-password` removes all shares of the
+account in the transaction that sets the password: whoever knew the old one may
+have given them. Ending a share and the switch close open sessions at once;
 the rest is found by a check every 30 seconds. A check that fails on storage
 keeps a session until the next one, while a new connection is refused.
 

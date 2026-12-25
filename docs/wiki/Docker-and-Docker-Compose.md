@@ -28,7 +28,7 @@ docker compose exec webssh /app/webssh version
 |---|---|---|
 | `healthcheck` | exit 0 when `/ready` answers on the local port | running |
 | `create-admin --username NAME [--password-file PATH]` | create an administrator or promote an account | running or stopped |
-| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins | running or stopped |
+| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins and host shares | running or stopped |
 | `issue-factor-bootstrap --username NAME --action passkey.enroll\|totp.enroll` | one-use code for a GitHub-only account's first factor | running or stopped |
 | `ldap-secret [--secret-dir DIR] set-password\|install-ca\|status\|remove` | manage the LDAP secret volume | – |
 | `connection-store list\|delete … --confirm-offline` | inspect or reduce an oversized connection store | running or stopped |

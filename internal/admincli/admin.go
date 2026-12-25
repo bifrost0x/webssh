@@ -47,6 +47,9 @@ type Admin struct {
 	Passwords Passwords
 	Sessions  Sessions
 	Audit     Auditor
+	// EndSharesTx ends every host share the account gave and returns how
+	// many there were (internal/settings).
+	EndSharesTx func(ctx context.Context, tx *store.Tx, userID int64) (int, error)
 	// Restored reports a restore that replaced the database since the
 	// command opened it, or is about to; a change of the command is then
 	// lost. nil means never.
@@ -180,7 +183,8 @@ func managedPromoteMessage(m accounts.Manager) string {
 
 // ResetPassword is `webssh reset-password`: it sets a new password for a
 // local account, raises its authentication generation and ends every
-// session of it in one transaction.
+// session and host share of it in one transaction. Whoever knew the old
+// password may have shared the hosts with an account of their own.
 func ResetPassword(ctx context.Context, prog string, args []string, o IO, open Opener) int {
 	c := passwordCommand(prog, "reset-password", fmt.Sprintf(resetHelp, prog))
 	return c.run(o, args, func(p parsed) error {
@@ -217,14 +221,18 @@ func (a *Admin) resetPassword(ctx context.Context, p parsed, o IO) error {
 	if err != nil {
 		return err
 	}
-	err = a.DB.Write(ctx, func(tx *store.Tx) error {
+	var shares int
+	err = a.DB.Write(ctx, func(tx *store.Tx) (err error) {
 		if err := a.Passwords.StoreTx(ctx, tx, acc.ID, hash); err != nil {
 			return err
 		}
 		if _, err := a.Accounts.PasswordChangedTx(ctx, tx, acc.ID, hash); err != nil {
 			return err
 		}
-		_, err := a.Sessions.RevokeAccountTx(ctx, tx, acc.ID, principal.ReasonPasswordChanged)
+		if shares, err = a.EndSharesTx(ctx, tx, acc.ID); err != nil {
+			return err
+		}
+		_, err = a.Sessions.RevokeAccountTx(ctx, tx, acc.ID, principal.ReasonPasswordChanged)
 		return err
 	})
 	if err != nil {
@@ -233,12 +241,19 @@ func (a *Admin) resetPassword(ctx context.Context, p parsed, o IO) error {
 	if err := a.kept(); err != nil {
 		return err
 	}
-	a.audit("PASSWORD_RESET_CLI", "user", acc.Username)
+	kv := []any{"user", acc.Username}
+	if shares > 0 {
+		kv = append(kv, "host_shares_ended", shares)
+	}
+	a.audit("PASSWORD_RESET_CLI", kv...)
 	// The running server follows the session revocation journal and ends
 	// the browser connections, terminals and SSH sessions of the account
 	// within a few seconds, as the Python release did.
 	writeLine(o.Stdout, "Password reset for "+acc.Username+". Its sign-ins are invalid. If WebSSH is running, "+
 		"its open connections, SSH sessions and persistent tmux sessions end within a few seconds.")
+	if shares > 0 {
+		writeLine(o.Stdout, fmt.Sprintf("Host shares it gave: %d, all ended. Sessions opened through them end within 30 seconds.", shares))
+	}
 	if acc.IsLocked {
 		writeLine(o.Stdout, "The account is still locked; an administrator can unlock it.")
 	}

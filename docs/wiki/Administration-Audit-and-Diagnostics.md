@@ -58,6 +58,7 @@ Sign-ins and SSH connections write these entries:
 | `SSH_HOST_KEY_REVOKED_PRESENTED` | WARNING | a host presented a revoked key; the connection was refused | as `SSH_HOST_KEY_TRUSTED` |
 | `HOST_SHARED` | INFO | an account shared a saved host | `user`, `user_id`, `ip_address`, `share_id`, `recipient`, `recipient_id`, `host`, `port`, `ssh_user`, `days` (0 for no end) |
 | `HOST_SHARE_ENDED` | INFO | the owner, the recipient or an administrator ended a share | `user`, `user_id`, `ip_address`, `share_id`, `owner_id`, `recipient_id` |
+| `PASSWORD_RESET_CLI` | INFO | `webssh reset-password` set a new password | `user`; `host_shares_ended`, when the account shared hosts |
 
 Host-key entries cover terminal, SFTP and automation connections; `hop` is
 `target` or `jump_host`.
