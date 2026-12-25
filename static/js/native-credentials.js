@@ -1327,6 +1327,7 @@
             }
         };
         existing.onchange = () => {
+            existing.picked = true;
             if (existing.value) {
                 enable.checked = false;
                 fields.hidden = true;
@@ -1390,6 +1391,7 @@
         const request = (select.refreshRequest = {}),
             enable = document.getElementById(prefix + 'SavePassword');
         select.value = '';
+        select.picked = false;
         select.dataset.assigned = '';
         enable.checked = false;
         document.getElementById(prefix + 'Password').value = '';
@@ -1411,7 +1413,8 @@
             const resource = data.profiles.find(item => item.id === resourceId);
             const assigned = resource?.credential_id || '';
             const unchanged = snapshot === formState();
-            const chosen = data.credentials.some(item => item.id === select.value) ? select.value : '';
+            const current = select.value;
+            const keep = select.picked && (!current || data.credentials.some(item => item.id === current));
             const manual = el('option', t('credentials.manual', 'Enter manually'));
             manual.value = '';
             select.replaceChildren(manual);
@@ -1420,22 +1423,25 @@
                 option.value = item.id;
                 select.append(option);
             });
-            // What the user picked while the list was loading wins over the assignment.
-            select.value = enable.checked ? '' : chosen || assigned;
+            select.value = assigned;
             select.dataset.assigned = assigned;
             select.dataset.confirmRequired = String(Boolean(assigned && resource.credential_status !== 'ready'));
-            // Input made meanwhile stays an unsaved change.
-            if (!unchanged) return;
+            // The saved state is the baseline, so input made meanwhile stays an unsaved change.
             if (
+                unchanged &&
                 prefix === 'jhCredential' &&
                 window.JumpHostManager?.editingId === (resourceId ? resourceId.slice(5) : null)
             )
                 window.JumpHostManager.baseline = window.JumpHostManager.draft();
             if (
+                unchanged &&
                 prefix === 'spCredential' &&
                 window.SocksProxyManager?.editingId === (resourceId ? resourceId.slice(6) : null)
             )
                 window.SocksProxyManager.baseline = window.SocksProxyManager.draft();
+            // What the user picked while the list was loading wins over the assignment.
+            if (enable.checked) select.value = '';
+            else if (keep) select.value = current;
         } catch {
             // The selector was already reset to manual entry above, so the form stays usable without saved passwords.
         }

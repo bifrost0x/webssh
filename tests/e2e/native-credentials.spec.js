@@ -170,10 +170,12 @@ for(const dialog of passwordDialogs){
   await list.selectOption('');expect(await page.evaluate(prefix=>window.NativeCredentials.inlineDraft(prefix),dialog.prefix)).toEqual({credential_id:null});
   if(dialog.save)expect(await page.evaluate(name=>window[name].isDirty(),dialog.prefix==='jhCredential'?'JumpHostManager':'SocksProxyManager')).toBe(true);
  });
- test(`${dialog.name}: a password chosen before the list arrives stays chosen`,async({page})=>{
+ for(const [choice,picks] of [['a password',['b']],['manual entry',['b','']]])
+ test(`${dialog.name}: ${choice} chosen before the list arrives stays chosen`,async({page})=>{
   const answer=await openWithSlowPasswords(page,dialog);const list=page.locator(`#${dialog.prefix}Existing`);
-  await list.evaluate(select=>{select.value='b';select.dispatchEvent(new Event('change'));});await answer();
-  await expect(list).toHaveAttribute('data-assigned','a');await expect(list).toHaveValue('b');
+  for(const pick of picks)await list.selectOption(pick);await answer();
+  await expect(list).toHaveAttribute('data-assigned','a');await expect(list).toHaveValue(picks.at(-1));
+  if(dialog.save)expect(await page.evaluate(name=>window[name].isDirty(),dialog.prefix==='jhCredential'?'JumpHostManager':'SocksProxyManager')).toBe(true);
  });
 }
 for(const dialog of passwordDialogs.filter(item=>item.save)){
