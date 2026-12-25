@@ -15,7 +15,7 @@
       "restart_policy": "unless-stopped",
       "repository": {
         "url": "https://github.com/bifrost0x/webssh",
-        "stackfile": "docker-compose.yml"
+        "stackfile": "portainer-compose.yml"
       },
       "env": [
         {

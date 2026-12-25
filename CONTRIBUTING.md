@@ -66,8 +66,9 @@ in the linked issue/proposal. Include the reason for the chosen approach, valida
 compatibility/security impact and remaining rollout checks in the PR. A new or changed
 setting, port or volume in `docker-compose.yml` also updates the Unraid template
 `unraid/webssh.xml` in the same PR; `tests/test_unraid_template.py` enforces this. The
-Portainer template `portainer-template.json` deploys the Compose file itself and only
-lists inputs for its `${VARIABLES}` (`tests/test_portainer_template.py`). Merging
+Portainer template `portainer-template.json` deploys `portainer-compose.yml`, a copy of
+the Compose file whose only difference is the host port
+(`tests/test_portainer_template.py`). Merging
 does not itself publish a release; see the [planning and release workflow](docs/project-planning.md).
 
 Fork the repository, branch from `main`, and open the pull request from

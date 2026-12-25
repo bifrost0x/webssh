@@ -480,8 +480,7 @@ async function overviewPage() {
     return { hostClick: html.match(/data-host-click="([a-z]+)"/)?.[1] ?? null, panels: (panels || []).map(item => item.id) };
 }
 
-// A shared host (3.6.3): the previous release does not know the switch and
-// the share, and keeps both.
+// A shared host: the previous release keeps the switch and the share.
 async function shareHost() {
     await api('/admin/api/settings', { method: 'POST', body: { host_sharing_enabled: true },
         headers: await adminStepUp('settings.update', 'global') });

@@ -60,6 +60,8 @@ You can remove a host from your list at any time.
 | What happens | Effect |
 |---|---|
 | the owner, the recipient or an administrator ends the share, or the switch is turned off | open sessions close at once |
+| an administrator sets a new password for the owner with [`webssh reset-password`](Users-and-Account-Management#forgotten-password) | all shares of the owner end for good; open sessions close within 30 seconds |
+| the owner changes their own password | nothing; the **Share** dialog of each host lists who can use it |
 | the end date passes, or the owner's account is locked or deleted | open sessions close within 30 seconds |
 | the owner changes the address, port, user or route of the host | the share rests and open sessions close within 30 seconds; sharing the host again renews it |
 | the owner replaces the key or the password of the host | nothing; the share uses the new one |

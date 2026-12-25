@@ -103,7 +103,7 @@ is empty after a restart of the container. Set the version and the
 architecture (`amd64` or `arm64`, `dpkg --print-architecture` shows it):
 
 ```bash
-VERSION=3.6.3
+VERSION=3.6.4
 ARCH=amd64
 cd /root
 curl -fLO "https://github.com/bifrost0x/webssh/releases/download/v$VERSION/webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -205,7 +205,7 @@ Read the release notes first, then take a backup (below). Keep the running
 binary for the way back:
 
 ```bash
-VERSION=3.6.3   # the new version
+VERSION=3.6.4   # the new version
 cd /root
 # download and check the archive as under Install
 tar -xzf "webssh-$VERSION-linux-$ARCH.tar.gz"
@@ -250,7 +250,8 @@ on the data of 3.5.2, 3.5.2 on the data of 3.5.3, 3.5.3 on the data of
 on the data of 3.5.7, 3.5.7 on the data of 3.5.8, 3.5.8 on the data of
 3.5.9, 3.5.9 on the data of 3.5.10, 3.5.10 on the data of 3.5.11, 3.5.11
 on the data of 3.5.12, 3.5.12 on the data of 3.6.0, 3.6.0 on the data
-of 3.6.1, 3.6.1 on the data of 3.6.2, and 3.6.2 on the data of 3.6.3.
+of 3.6.1, 3.6.1 on the data of 3.6.2, 3.6.2 on the data of 3.6.3, and
+3.6.3 on the data of 3.6.4.
 
 ### Backup
 

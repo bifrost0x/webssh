@@ -28,7 +28,7 @@ docker compose exec webssh /app/webssh version
 |---|---|---|
 | `healthcheck` | exit 0 when `/ready` answers on the local port | running |
 | `create-admin --username NAME [--password-file PATH]` | create an administrator or promote an account | running or stopped |
-| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins | running or stopped |
+| `reset-password --username NAME [--password-file PATH]` | set a new password for a local account and end its sign-ins and host shares | running or stopped |
 | `issue-factor-bootstrap --username NAME --action passkey.enroll\|totp.enroll` | one-use code for a GitHub-only account's first factor | running or stopped |
 | `ldap-secret [--secret-dir DIR] set-password\|install-ca\|status\|remove` | manage the LDAP secret volume | – |
 | `connection-store list\|delete … --confirm-offline` | inspect or reduce an oversized connection store | running or stopped |
@@ -96,9 +96,6 @@ The base file publishes `5000:5000`, sets `DEPLOYMENT_PROFILE=homelab`, allows
 wildcard CORS, uses HTTP-compatible cookies, keeps tmux available and
 persists `/app/data` and `/app/recovery`.
 
-Set `WEBSSH_PORT` to publish another host port, for example when 5000 is
-already taken: `WEBSSH_PORT=5080 docker compose up -d`.
-
 Edit the Compose file to use a specific origin whenever possible:
 
 ```yaml
@@ -110,8 +107,8 @@ environment:
 ## Portainer and Dockhand
 
 `portainer-template.json` in the repository root is a Portainer app template
-that deploys this same Compose file as a stack; its only input is the host
-port. To use it directly, add its raw URL as a template source:
+that deploys `portainer-compose.yml` as a stack: this same Compose file with the
+host port as its only input. To use it directly, add its raw URL as a template source:
 
 ```
 https://raw.githubusercontent.com/bifrost0x/webssh/main/portainer-template.json

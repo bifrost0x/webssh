@@ -308,3 +308,54 @@ func TestTargetDigestFollowsTheRouteOnly(t *testing.T) {
 		t.Error("the sign-in changes the target")
 	}
 }
+
+// reset-password beside the running server ends the shares the account
+// gave, because whoever knew the old password may have given them. What
+// others share with the account stays.
+func TestResetPasswordEndsGivenShares(t *testing.T) {
+	r := newShareRig(t)
+	r.allow(t, true)
+	if err := r.sys.hostkeys.Record(t.Context(), 1, "127.0.0.1", r.host.addr.Port, r.host.key); err != nil {
+		t.Fatal(err)
+	}
+	id := r.share(t)
+	if _, perr := r.connect(t, id); perr != nil {
+		t.Fatalf("connect: %+v", perr)
+	}
+	t.Setenv("DATA_DIR", r.sys.cfg.DataDir)
+	t.Setenv("SECRET_KEY", "system-test-secret-0123456789abcdef")
+	reset := func(username string) string {
+		t.Helper()
+		code, out, e := runIn(t, "fixture-pw2\nfixture-pw2\n", "webssh", "reset-password", "--username", username)
+		if code != 0 {
+			t.Fatalf("reset %s: %d %s", username, code, e)
+		}
+		return out
+	}
+
+	if out := reset("rene"); strings.Contains(out, "Host shares") {
+		t.Errorf("the recipient gave no share: %q", out)
+	}
+	recheckShares(t.Context(), r.sys)
+	if conns, _, _ := r.host.state(); conns != 1 {
+		t.Fatalf("%d connections after the reset of the recipient, want 1", conns)
+	}
+
+	if out := reset("olivia"); !strings.Contains(out, "Host shares it gave: 1, all ended.") {
+		t.Errorf("output: %q", out)
+	}
+	recheckShares(t.Context(), r.sys) // the periodic check
+	r.waitClosed(t, 1)
+	if _, perr := r.connect(t, id); perr == nil || perr.Code != fault.NotFound {
+		t.Fatalf("after the reset of the owner: %+v", perr)
+	}
+	log, err := os.ReadFile(filepath.Join(r.sys.cfg.DataDir, "logs", "security_audit.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"user=rene", "host_shares_ended=1 | user=olivia"} {
+		if !strings.Contains(string(log), "PASSWORD_RESET_CLI | "+want) {
+			t.Errorf("audit log lacks %q", want)
+		}
+	}
+}

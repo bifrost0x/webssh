@@ -56,3 +56,15 @@ func (s *Service) ChangeHostShares(ctx context.Context, owner int64, change func
 		return putUser(ctx, tx, owner, keyHostShares, next)
 	}))
 }
+
+// EndHostSharesTx removes every share of owner and returns how many there
+// were.
+func EndHostSharesTx(ctx context.Context, tx *store.Tx, owner int64) (int, error) {
+	var ended int
+	err := tx.QueryRowContext(ctx, `DELETE FROM settings_user WHERE user_id = ? AND key = ?
+RETURNING json_array_length(value)`, owner, keyHostShares).Scan(&ended)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return ended, storageFault(err)
+}

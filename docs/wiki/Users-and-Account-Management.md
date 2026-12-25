@@ -112,8 +112,17 @@ factors unchanged. All browser sign-ins of the account become invalid. If
 WebSSH is running, it ends the account's open connections, SSH sessions,
 persistent tmux sessions and transfers within a few seconds, as a password
 change in the browser does, and records `LIVE_ACCESS_REVOKED` in the security
-audit log. If the command cannot hand that over to the server, it says so and
-exits with an error; restart WebSSH in that case. Run it as the container's
+audit log.
+
+The command also ends every [share](Shared-Hosts) the account gave, because
+whoever knew the old password may have shared its hosts with an account of
+their own. It prints how many there were; share the hosts again where that is
+still wanted. Hosts that others share with the account stay. If someone else
+may have used the account, also check its saved hosts and SSH keys, and
+`~/.ssh/authorized_keys` on the hosts themselves.
+
+If the command cannot hand the end of the open connections over to the server,
+it says so and exits with an error; restart WebSSH in that case. Run it as the container's
 own user, as `docker compose exec` does by default: as root it refuses to run
 while the data directory belongs to another user.
 LDAP- and GitHub-managed accounts are refused, because their password lives
