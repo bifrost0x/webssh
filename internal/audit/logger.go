@@ -63,6 +63,7 @@ type Logger struct {
 	file    *os.File
 	size    int64
 	seal    *sealFile
+	sealErr error
 	opts    Options
 	lastErr error
 }
@@ -90,14 +91,14 @@ func Open(logsDir string, o Options) (*Logger, error) {
 		return nil, err
 	}
 	if o.Seal != nil {
-		var err error
-		if l.seal, err = openSeal(filepath.Join(logsDir, SealFileName), o.Seal); err != nil {
-			_ = l.file.Close()
-			return nil, err
-		}
+		l.seal, l.sealErr = openSeal(filepath.Join(logsDir, SealFileName), o.Seal)
 	}
 	return l, nil
 }
+
+// SealError says why the lines get no seal entry although Options.Seal is
+// set. The log itself works; CheckSeal reports the lines.
+func (l *Logger) SealError() error { return l.sealErr }
 
 func (l *Logger) open() error {
 	// A link or another file type in place of the log is refused, not
@@ -270,6 +271,9 @@ func (l *Logger) append(text string) []error {
 		errs, seal = append(errs, fmt.Errorf("audit: lock seal: %w", err)), nil
 	}
 	defer unlock()
+	if err := l.followRotation(); err != nil {
+		errs = append(errs, err)
+	}
 	if err := l.rolloverIfNeeded(int64(len(text)), seal); err != nil {
 		errs = append(errs, err)
 		if l.file == nil {
@@ -292,6 +296,25 @@ func (l *Logger) fail(err error) {
 	if l.opts.Console != nil {
 		_, _ = io.WriteString(l.opts.Console, l.line(Error, "AUDIT_LOG_WRITE_FAILED"))
 	}
+}
+
+// followRotation opens the log again when another process rotated it: a
+// command that waits for a password may be older than the current file, and
+// its line would end up in the middle of the rotated ones. If that fails,
+// the open file stays in use.
+func (l *Logger) followRotation() error {
+	open, err := l.file.Stat()
+	if err != nil {
+		return fmt.Errorf("audit: stat log: %w", err)
+	}
+	if current, err := os.Lstat(l.path); err == nil && os.SameFile(open, current) {
+		return nil
+	}
+	old := l.file
+	if err := l.open(); err != nil {
+		return err
+	}
+	return old.Close()
 }
 
 // rolloverIfNeeded is RotatingFileHandler.shouldRollover/doRollover: an

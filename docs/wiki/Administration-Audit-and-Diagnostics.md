@@ -111,6 +111,10 @@ What the seal shows and what it cannot:
 - A line whose entry could not be written, because the server was stopped hard
   at that moment, the disk was full or the seal file could not be locked, is
   reported as a line without an entry.
+- A seal file that WebSSH cannot open or lock does not stop the start or the
+  log. The start logs a warning with the cause, and the lines written until it
+  is fixed have no entry. A seal file that belongs to `root` after a command
+  ran with `sudo` is the usual cause; give it the owner of the log.
 
 ### Policy reports
 

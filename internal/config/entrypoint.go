@@ -77,20 +77,32 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	env, _ := lookup("SECRET_KEY")
 	file := dataDir + "/secret_key"
 	external, _ := lookup("SECRET_KEY_FILE")
-	if external != "" {
-		if !entrypointPlaceholder(env) {
-			return SecretResolution{}, nil, configError("SECRET_KEY_FILE", "SECRET_KEY and SECRET_KEY_FILE are both set; set only one of them")
-		}
-		var err error
-		if env, err = externalSecret(fsys, external); err != nil {
+	// The secret an installation already uses stays in use: releases up to
+	// 3.6.4 ignored SECRET_KEY_FILE, and its data depends on the other one.
+	inUse := ""
+	switch {
+	case external == "":
+	case !entrypointPlaceholder(env):
+		inUse = "SECRET_KEY"
+	case isRegularFile(fsys, file):
+		inUse = file
+	case isRegularFile(fsys, legacy):
+		inUse = legacy
+	default:
+		key, err := externalSecret(fsys, external)
+		if err != nil {
 			return SecretResolution{}, nil, err
 		}
+		return SecretResolution{Key: NewSecret([]byte(key)), Source: SecretFromEnvironment, File: file, external: true}, nil, nil
+	}
+	if inUse != "" {
+		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY_FILE", Message: "not used: the secret in " + inUse + " stays in use. To switch, put the same secret into the file SECRET_KEY_FILE names and remove " + inUse + " while WebSSH is stopped"})
 	}
 	if !entrypointPlaceholder(env) {
 		if conflictingSecretFile(fsys, file, env) {
 			warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "the secret in " + file + " differs from SECRET_KEY; SECRET_KEY is used, the file only once SECRET_KEY is removed. Remove the file while WebSSH is stopped if it does not belong to the data"})
 		}
-		return SecretResolution{Key: NewSecret([]byte(env)), Source: SecretFromEnvironment, File: file, external: external != ""}, warns, nil
+		return SecretResolution{Key: NewSecret([]byte(env)), Source: SecretFromEnvironment, File: file}, warns, nil
 	}
 	if env != "" {
 		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "the value is a placeholder and counts as not set; the secret in " + file + " is used"})
@@ -146,7 +158,8 @@ func fileSecret(raw []byte) []byte {
 // externalSecret reads the secret SECRET_KEY_FILE names: a file outside
 // the data directory, such as a Docker or Kubernetes secret, so that the
 // secret is neither in the environment nor next to the data it protects.
-// It takes the place of SECRET_KEY. Whatever is wrong with it stops the
+// It takes the place of SECRET_KEY when an installation has neither that
+// nor DATA_DIR/secret_key. Whatever is wrong with it stops the
 // start: falling back to a generated secret would leave the stored keys
 // and passwords unreadable.
 func externalSecret(fsys fileSystem, path string) (string, error) {

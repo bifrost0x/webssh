@@ -215,6 +215,9 @@ func openSystem(ctx context.Context, in bootInput) (sys *system, err error) {
 		return sys, fmt.Errorf("audit log: %w", err)
 	}
 	sys.closers = append(sys.closers, sys.audit.Close)
+	if err := sys.audit.SealError(); err != nil {
+		in.log.Warn("the audit log is written without its seal; `webssh audit verify` cannot vouch for these lines", "err", err)
+	}
 	auditMigration(sys.audit, sys.startup)
 	if err := sys.buildCore(ctx, in); err != nil {
 		return sys, err

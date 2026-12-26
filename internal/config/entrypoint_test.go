@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -366,7 +367,6 @@ func TestSecretFromAnExternalFile(t *testing.T) {
 	large := filepath.Join(secrets, "large")
 	writeFile(t, large, strings.Repeat("k", maxExportedSecret+1), 0o400)
 	for name, env := range map[string]map[string]string{
-		"both set":        {"SECRET_KEY_FILE": path, "SECRET_KEY": "another-secret"},
 		"relative path":   {"SECRET_KEY_FILE": "secrets/key"},
 		"missing file":    {"SECRET_KEY_FILE": filepath.Join(secrets, "none")},
 		"a directory":     {"SECRET_KEY_FILE": secrets},
@@ -378,11 +378,38 @@ func TestSecretFromAnExternalFile(t *testing.T) {
 		_, _, err := resolveSecretKey(osFS{}, created, legacy, dir, lookupMap(env))
 		if cfgErr, ok := errors.AsType[*Error](err); !ok || cfgErr.Variable != "SECRET_KEY_FILE" {
 			t.Errorf("%s: err %v, want a SECRET_KEY_FILE error", name, err)
-		} else if strings.Contains(err.Error(), "external-secret") || strings.Contains(err.Error(), "another-secret") {
+		} else if strings.Contains(err.Error(), "external-secret") {
 			t.Errorf("%s: the error reveals a secret: %v", name, err)
 		}
 	}
 	if _, err := os.Stat(filepath.Join(dir, "secret_key")); !os.IsNotExist(err) {
 		t.Fatalf("DATA_DIR/secret_key after the failed starts: %v", err)
+	}
+}
+
+// Up to 3.6.4 SECRET_KEY_FILE was ignored. An installation that has set it
+// all the same keeps the secret its data depends on, whatever the file is.
+func TestExternalSecretLeavesTheSecretInUse(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "webssh_secret_key")
+	writeFile(t, path, "external-secret-external-secret-0123\n", 0o400)
+	refuse := func(string, []byte) error { return errors.New("a secret file was created") }
+	for _, external := range []string{path, "relative", path + "-missing"} {
+		dir := t.TempDir()
+		legacy := filepath.Join(t.TempDir(), "secret_key")
+		check := func(env, want string, source SecretSource) {
+			t.Helper()
+			res, warns, err := resolveSecretKey(osFS{}, refuse, legacy, dir, lookupMap(map[string]string{"SECRET_KEY_FILE": external, "SECRET_KEY": env}))
+			if err != nil || res.Source != source || string(res.Key.Bytes()) != want {
+				t.Fatalf("SECRET_KEY_FILE %q: source %q, err %v", external, res.Source, err)
+			}
+			if !slices.ContainsFunc(warns, func(w Warning) bool {
+				return w.Variable == "SECRET_KEY_FILE" && !strings.Contains(w.Message, want)
+			}) {
+				t.Fatalf("SECRET_KEY_FILE %q: no warning about the unused setting in %v", external, warns)
+			}
+		}
+		check("secret-of-the-environment", "secret-of-the-environment", SecretFromEnvironment)
+		writeFile(t, filepath.Join(dir, "secret_key"), "secret-of-the-data-directory\n", 0o600)
+		check("", "secret-of-the-data-directory", SecretFromFile)
 	}
 }

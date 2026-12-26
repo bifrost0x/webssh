@@ -78,6 +78,13 @@ func openSeal(path string, seal *Seal) (*sealFile, error) {
 		_ = f.Close()
 		return nil, fmt.Errorf("audit: %s is not a regular file", path)
 	}
+	// A file system without locks fails here once, not at every line.
+	unlock, err := lockSeal(f.Fd())
+	if err != nil {
+		_ = f.Close()
+		return nil, fmt.Errorf("audit: lock seal: %w", err)
+	}
+	unlock()
 	return &sealFile{seal: seal, file: f, size: -1}, nil
 }
 

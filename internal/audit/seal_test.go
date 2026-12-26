@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -228,13 +227,49 @@ func TestSealDropsARecordCutShort(t *testing.T) {
 	}
 }
 
-func TestSealFileIsNotFollowed(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.Symlink(filepath.Join(dir, "elsewhere"), filepath.Join(dir, SealFileName)); err != nil {
+// A seal that cannot be used does not stop the log: the start succeeds, the
+// lines are written and the check reports them.
+func TestSealThatCannotBeOpened(t *testing.T) {
+	s := newSealedLog(t)
+	elsewhere := filepath.Join(s.dir, "elsewhere")
+	if err := os.Symlink(elsewhere, filepath.Join(s.dir, SealFileName)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Open(dir, Options{BackupCount: 1, Seal: testSeal("key")}); err == nil || !strings.Contains(err.Error(), "seal") {
-		t.Fatalf("open with a link as seal: %v", err)
+	l := s.open(Options{Seal: s.seal})
+	if l.SealError() == nil {
+		t.Fatal("a link as seal was accepted")
+	}
+	l.Event(Info, "EVENT")
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(elsewhere); !os.IsNotExist(err) {
+		t.Fatalf("the link was followed: %v", err)
+	}
+	if err := os.Remove(filepath.Join(s.dir, SealFileName)); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.check(); r.Lines != 1 || !r.Unchecked() {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+// A command opened before the server rotates the log writes afterwards.
+func TestSealWithACommandAcrossRotation(t *testing.T) {
+	s := newSealedLog(t)
+	server := s.open(Options{Seal: s.seal, MaxBytes: 2000, BackupCount: 5})
+	command := s.open(Options{Seal: s.seal, BackupCount: 5})
+	for i := range 30 {
+		server.Event(Info, "SERVER", F("n", i))
+	}
+	command.Event(Info, "COMMAND")
+	server.Event(Info, "AFTER")
+	if r := s.check(); !r.Intact() || r.Sealed != 32 {
+		t.Fatalf("report %+v", r)
+	}
+	raw, err := os.ReadFile(filepath.Join(s.dir, FileName))
+	if err != nil || !bytes.Contains(raw, []byte("COMMAND")) {
+		t.Fatalf("the line of the command is not in the current file: %q, %v", raw, err)
 	}
 }
 

@@ -9,7 +9,7 @@ Start from the repository's `.env.example`. The tables below describe the operat
 | Variable | Purpose | Default or requirement |
 |---|---|---|
 | `SECRET_KEY` | Encrypts and signs security-sensitive state | When not set, WebSSH generates it and persists it as `DATA_DIR/secret_key`. Stored secrets also depend on the key material in the data volume. |
-| `SECRET_KEY_FILE` | Absolute path of a file that holds the secret, in place of `SECRET_KEY`: a Docker or Kubernetes secret, or a file only the service user reads. The secret then is neither in the environment nor in the data directory | Not set. Set either this or `SECRET_KEY`; a file that is missing, empty or unreadable stops the start |
+| `SECRET_KEY_FILE` | Absolute path of a file that holds the secret, in place of `SECRET_KEY`: a Docker or Kubernetes secret, or a file only the service user reads. The secret then is neither in the environment nor in the data directory | Not set. Used only while neither `SECRET_KEY` nor `DATA_DIR/secret_key` exists; a file that is missing, empty or unreadable then stops the start |
 | `DATA_DIR` | Canonical SQLite, key, log, and generated-secret root | `/app/data`; the value must be an absolute path, a relative one stops the start. In the container it must also be on a mounted volume, because the rest of `/app` is read-only |
 | `DEPLOYMENT_PROFILE` | Selects deployment safeguards | `homelab`; use `production` for Internet-facing deployments |
 | `DEBUG` | Development mode: a missing `SECRET_KEY` is replaced by a temporary one | `False`; never enable in production |
@@ -33,6 +33,8 @@ secrets:
   webssh_secret_key:
     file: ./webssh_secret_key
 ```
+
+An installation that already has a secret keeps it: while `SECRET_KEY` is set or `DATA_DIR/secret_key` exists, `SECRET_KEY_FILE` is not read and the start logs a warning that says so. Releases up to 3.6.4 ignored the setting, so an installation that has it set already does not change its secret with the upgrade.
 
 Compose mounts the file with the owner and mode it has on the host, so the user of the container (uid 1000 unless changed) must be able to read it. To move an existing installation, put the current secret into the file (the value of `SECRET_KEY`, or the content of `DATA_DIR/secret_key`), then remove `SECRET_KEY` from the environment or delete `DATA_DIR/secret_key` while WebSSH is stopped.
 
