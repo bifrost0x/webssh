@@ -61,12 +61,8 @@ func setSecurityHeaders(h http.Header, cfg config.Config) {
 	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Permissions-Policy", permissionsPolicy)
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
-	// A site that opens WebSSH in a new window keeps no handle on it.
-	// Browsers accept the header over HTTPS only and report it as an error
-	// elsewhere, so it follows the Secure cookies.
-	if cfg.Cookies.Secure {
-		h.Set("Cross-Origin-Opener-Policy", "same-origin")
-	}
+	// No Cross-Origin-Opener-Policy: the confirmation through an identity
+	// provider runs in a window of its own, and the page would lose it.
 	if !cfg.Debug {
 		h.Set("Strict-Transport-Security", hstsValue(cfg.Cookies))
 	}

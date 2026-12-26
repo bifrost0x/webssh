@@ -55,13 +55,13 @@ func TestNoHSTSInDebug(t *testing.T) {
 	}
 }
 
-func TestOpenerPolicyFollowsSecureCookies(t *testing.T) {
-	for _, secure := range []bool{true, false} {
-		e := newEdge(t, withConfig(func(c *config.Config) { c.Cookies.Secure = secure }))
-		want := map[bool]string{true: "same-origin", false: ""}[secure]
-		if got := e.do(req{target: "/health"}).Header().Get("Cross-Origin-Opener-Policy"); got != want {
-			t.Errorf("Secure cookies %v: Cross-Origin-Opener-Policy %q, want %q", secure, got, want)
-		}
+// The confirmation through an identity provider runs in a window the page
+// opened. With an opener policy the browser reports that window as closed
+// as soon as it shows the provider, and the page gives up.
+func TestNoOpenerPolicy(t *testing.T) {
+	e := newEdge(t, withConfig(func(c *config.Config) { c.Cookies.Secure = true }))
+	if got := e.do(req{target: "/health"}).Header().Get("Cross-Origin-Opener-Policy"); got != "" {
+		t.Errorf("Cross-Origin-Opener-Policy %q", got)
 	}
 }
 
