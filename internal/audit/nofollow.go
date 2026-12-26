@@ -26,7 +26,7 @@ func lockFileShared(fd uintptr) (unlock func(), err error) {
 
 // lockWait is the longest wait for another holder. A line and its entry
 // take microseconds and shortening the seal reads the rotated files once.
-const lockWait = 5 * time.Second
+const lockWait = 2 * time.Second
 
 var errLocked = errors.New("another program holds the lock")
 

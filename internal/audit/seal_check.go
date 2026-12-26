@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // SealReport is what CheckSeal found.
@@ -20,6 +21,9 @@ type SealReport struct {
 	// number of lines before it: the log from before the seal existed.
 	Since   string
 	Earlier int
+	// Older records have no line: they are older than the oldest sealed
+	// line, which rotated out or was removed.
+	Older int
 	// Unsealed lines come after the oldest sealed one and have no record:
 	// added or changed afterwards, or written by a release without a seal.
 	Unsealed int
@@ -29,6 +33,10 @@ type SealReport struct {
 	// Missing records are of this secret and later than the oldest sealed
 	// line, but their lines are gone.
 	Missing int
+	// Foreign lines lie between sealed ones where the seal has records of
+	// another secret. A restore that brings an earlier secret back leaves
+	// them, and so does somebody who rewrites lines and invents the records.
+	Foreign int
 	// First is the place of the first finding: "<file>:<line>", or where
 	// in the log sealed lines are gone.
 	First string
@@ -37,14 +45,14 @@ type SealReport struct {
 }
 
 // Intact reports that nothing speaks for a change of the sealed lines.
-func (r SealReport) Intact() bool { return r.Unsealed+r.Changed+r.Missing == 0 }
+func (r SealReport) Intact() bool { return r.Unsealed+r.Changed+r.Missing+r.Foreign == 0 }
 
-// sealRecords is the seal file as read, with the records of this secret
-// findable by their tag. It costs about 70 bytes a line of the log.
 // Unchecked reports a log of which no line is sealed: the seal is missing,
 // empty or of another secret, and the check says nothing about the log.
 func (r SealReport) Unchecked() bool { return r.Lines > 0 && r.Sealed == 0 }
 
+// sealRecords is the seal file as read, with the records of this secret
+// findable by their tag. It costs about 70 bytes a line of the log.
 type sealRecords struct {
 	raw   []byte
 	key   string
@@ -88,6 +96,15 @@ func (s *sealRecords) find(tag string, last int) int {
 		at = s.next[at]
 	}
 	return at
+}
+
+// foreign counts the records of another secret between the newest own one
+// before at, but not before from, and at.
+func (s *sealRecords) foreign(from, at int) (n int) {
+	for i := at - 1; i >= from && !s.own(i); i-- {
+		n++
+	}
+	return n
 }
 
 // owned counts the records of this secret in [from, to).
@@ -161,6 +178,11 @@ func openSnapshot(logsDir string) (_ *logSnapshot, err error) {
 	}
 	slices.Reverse(paths)
 	for _, path := range paths {
+		// A copy or a compressed file beside the log is not part of it.
+		suffix := strings.TrimPrefix(filepath.Base(path), FileName)
+		if strings.Trim(suffix, ".0123456789") != "" {
+			continue
+		}
 		f, size, err := openRegular(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -194,14 +216,23 @@ func (s *logSnapshot) check(seal *Seal) (SealReport, error) {
 	var r SealReport
 	records := newSealRecords(s.records, seal.key)
 	r.OtherKey = records.len() - records.owned(0, records.len())
-	gone := func(n int, place string) {
-		if r.Missing += n; n > 0 && r.First == "" {
+	found := func(count *int, n int, place string) {
+		if *count += n; n > 0 && r.First == "" {
 			r.First = place
 		}
 	}
 	// first is the oldest record with a line; started says that it is the
 	// first record the seal ever had.
 	last, first, started := -1, -1, false
+	// Lines without a record since the last one that has one, and where
+	// they begin.
+	pending, pendingAt := 0, ""
+	unsealed := func(at int) {
+		foreign := min(pending, records.foreign(last+1, at))
+		found(&r.Foreign, foreign, pendingAt)
+		found(&r.Unsealed, pending-foreign, pendingAt)
+		pending = 0
+	}
 	for _, f := range s.files {
 		in := bufio.NewReaderSize(io.LimitReader(f.file, f.size), 64<<10)
 		for number := 1; ; number++ {
@@ -215,50 +246,48 @@ func (s *logSnapshot) check(seal *Seal) (SealReport, error) {
 			place := fmt.Sprintf("%s:%d", f.name, number)
 			r.Lines++
 			at := records.find(seal.tag(line), last)
-			switch {
-			case at < 0 && last < 0:
-				r.Earlier++
-				continue
-			case at < 0:
-				if r.Unsealed++; r.First == "" {
-					r.First = place
+			if at < 0 {
+				if pending++; pending == 1 {
+					pendingAt = place
 				}
 				continue
-			}
-			if last < 0 {
-				first, r.Since = at, timestampOf(line)
-			} else {
-				gone(records.owned(last+1, at), "before "+place)
 			}
 			prev := ""
 			if at > 0 {
 				prev = string(records.text(at - 1))
 			}
-			switch fits := seal.chain(prev, line) == records.chain(at); {
-			case fits:
-				started = started || at == 0
-				r.Sealed++
-			case at == 0:
-				// The records before it rotated out; nothing to compare with.
-				r.Sealed++
-			default:
-				if r.Changed++; r.First == "" {
-					r.First = place
+			fits := seal.chain(prev, line) == records.chain(at)
+			if last < 0 {
+				first, started, r.Since = at, fits && at == 0, timestampOf(line)
+				r.Older = records.owned(0, first)
+				// Lines older than the seal exist only while it still starts
+				// with its first record, or with records of an earlier
+				// secret. Otherwise they took the place of sealed lines.
+				if r.Older == 0 && (first > 0 || started) {
+					r.Earlier, pending = pending, 0
 				}
+			}
+			unsealed(at)
+			if last >= 0 {
+				found(&r.Missing, records.owned(last+1, at), "before "+place)
+			}
+			// The records before the first one rotated out; there is nothing
+			// to compare it with.
+			if fits || at == 0 {
+				r.Sealed++
+			} else {
+				found(&r.Changed, 1, place)
 			}
 			last = at
 		}
 	}
-	// Records before the oldest sealed line belong to lines that rotated
-	// out; without any sealed line, every record has lost its line.
-	gone(records.owned(last+1, records.len()), "the end of the log")
-	// Lines older than the seal exist only while the seal still starts with
-	// its first record, or with records of an earlier secret. Otherwise
-	// they took the place of sealed lines.
-	if r.Earlier > 0 && first >= 0 && (records.owned(0, first) > 0 || (first == 0 && !started)) {
-		r.Unsealed, r.Earlier = r.Unsealed+r.Earlier, 0
-		r.First = s.files[0].name + ":1"
+	if last < 0 {
+		r.Earlier = pending
+	} else {
+		unsealed(records.len())
 	}
+	// Without any sealed line, every record has lost its line.
+	found(&r.Missing, records.owned(last+1, records.len()), "the end of the log")
 	return r, nil
 }
 

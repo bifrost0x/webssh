@@ -73,6 +73,9 @@ func sealSummary(r audit.SealReport) string {
 	if r.OtherKey > 0 {
 		fmt.Fprintf(&b, "%d seal entries were made with another SECRET_KEY and cannot be checked.\n", r.OtherKey)
 	}
+	if r.Older > 0 {
+		fmt.Fprintf(&b, "%d seal entries are older than the oldest sealed line: their lines rotated out or were removed.\n", r.Older)
+	}
 	if r.Unchecked() {
 		b.WriteString("No line is sealed, so nothing was checked: the seal is missing or empty, or no line was written since the upgrade or the change of SECRET_KEY.\n")
 	}
@@ -87,6 +90,7 @@ func sealSummary(r audit.SealReport) string {
 		text string
 	}{
 		{r.Unsealed, "without a seal entry: added or changed afterwards, or written by a release without the seal"},
+		{r.Foreign, "between sealed ones that have entries of another SECRET_KEY: written before a restore brought the present one back, or rewritten afterwards"},
 		{r.Changed, "that do not follow the line sealed before them: lines were removed or reordered"},
 		{r.Missing, "that were sealed and are missing"},
 	} {

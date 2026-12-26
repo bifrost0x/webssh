@@ -105,7 +105,7 @@ func TestSealShowsChanges(t *testing.T) {
 		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, Missing: 1, First: FileName + ":3"}},
 		{"the oldest line changed", func(s sealedLog) {
 			s.edit(FileName, func(raw []byte) []byte { return bytes.Replace(raw, []byte("n=0"), []byte("n=9"), 1) })
-		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, First: FileName + ":1"}},
+		}, SealReport{Lines: 5, Sealed: 4, Older: 1, Unsealed: 1, First: FileName + ":1"}},
 		{"the oldest line changed and its record removed", func(s sealedLog) {
 			s.edit(FileName, func(raw []byte) []byte { return bytes.Replace(raw, []byte("n=0"), []byte("n=9"), 1) })
 			s.edit(SealFileName, dropLine(0))
@@ -170,7 +170,7 @@ func TestSealNeedsTheSecret(t *testing.T) {
 	// Records made with another secret do not vouch for anything.
 	forger := sealedLog{t: t, dir: s.dir, seal: testSeal("guess")}
 	forger.write(2)
-	if r := s.check(); r.Intact() || r.Sealed != 3 || r.Unsealed != 2 || r.OtherKey != 2 {
+	if r := s.check(); r.Intact() || r.Sealed != 3 || r.Foreign != 2 || r.OtherKey != 2 {
 		t.Fatalf("report %+v", r)
 	}
 	// After SECRET_KEY changed, the older lines count as the time before.
@@ -340,8 +340,8 @@ func TestSealWithoutTheLock(t *testing.T) {
 	lockSeal = func(uintptr, time.Duration) (func(), error) { return func() {}, os.ErrPermission }
 	t.Cleanup(func() { lockSeal = lockFile })
 	l.Event(Info, "UNLOCKED")
-	if l.lastErr == nil {
-		t.Fatal("the failed lock was not reported")
+	if l.SealError() == nil || l.lastErr != nil {
+		t.Fatalf("seal error %v, log error %v", l.SealError(), l.lastErr)
 	}
 	lockSeal = lockFile
 	l.Event(Info, "LAST")
@@ -377,6 +377,10 @@ func TestSealWhileTheLockIsHeld(t *testing.T) {
 	}
 	release()
 	l.Event(Info, "FREE")
+	// The lines are in the log, so a command does not fail over its seal.
+	if err := l.Close(); err != nil || l.SealError() != nil {
+		t.Fatalf("close: %v, seal: %v", err, l.SealError())
+	}
 	if r := s.check(); r.Lines != 7 || r.Sealed != 2 || r.Unsealed != 5 || r.Changed+r.Missing != 0 {
 		t.Fatalf("report %+v", r)
 	}

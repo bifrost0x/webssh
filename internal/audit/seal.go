@@ -65,9 +65,7 @@ func (s *Seal) chain(prev string, line []byte) string {
 type sealFile struct {
 	seal *Seal
 	file *os.File
-	size int64  // after this process's last append
-	prev string // the record that ends at size
-	busy bool   // the last lock was not free in time
+	busy bool // the last lock was not free in time
 }
 
 func openSeal(path string, seal *Seal) (*sealFile, error) {
@@ -86,7 +84,7 @@ func openSeal(path string, seal *Seal) (*sealFile, error) {
 		return nil, fmt.Errorf("audit: lock seal: %w", err)
 	}
 	unlock()
-	return &sealFile{seal: seal, file: f, size: -1}, nil
+	return &sealFile{seal: seal, file: f}, nil
 }
 
 // lock is taken before the line is written and released after its record.
@@ -125,17 +123,15 @@ func (s *sealFile) add(line string) error {
 			return fmt.Errorf("audit: seal: %w", err)
 		}
 	}
-	if size != s.size {
-		if s.prev, err = lastRecord(s.file, size); err != nil {
-			return fmt.Errorf("audit: seal: %w", err)
-		}
-	}
-	record := s.seal.key + " " + s.seal.tag([]byte(line)) + " " + s.seal.chain(s.prev, []byte(line))
-	if _, err := io.WriteString(s.file, record+"\n"); err != nil {
-		s.size = -1
+	// Read every time: another process may have appended or shortened.
+	prev, err := lastRecord(s.file, size)
+	if err != nil {
 		return fmt.Errorf("audit: seal: %w", err)
 	}
-	s.size, s.prev = size+sealRecord, record
+	record := s.seal.key + " " + s.seal.tag([]byte(line)) + " " + s.seal.chain(prev, []byte(line))
+	if _, err := io.WriteString(s.file, record+"\n"); err != nil {
+		return fmt.Errorf("audit: seal: %w", err)
+	}
 	return nil
 }
 
@@ -174,7 +170,6 @@ func (s *sealFile) keep(records int64) error {
 		return err
 	}
 	_, err = s.file.Write(tail)
-	s.size = -1
 	return err
 }
 

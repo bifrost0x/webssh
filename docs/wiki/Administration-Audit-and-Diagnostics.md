@@ -83,8 +83,10 @@ The sealed lines are unchanged.
 ```
 
 Exit status 1 and a finding with its place mean that a sealed line was
-changed or removed, that lines were reordered, or that a line without an entry
-was added. Lines from before the upgrade are counted but cannot be checked.
+changed or, unless it was among the oldest, removed, that lines were
+reordered, or that a line without an entry was added. The check reads the log
+and its numbered files; copies with another ending are not part of it. Lines
+from before the upgrade are counted but cannot be checked.
 While the log has lines and none of them is sealed, the command says so and
 also exits with 1; that is the state after the upgrade until the first event.
 
@@ -99,21 +101,32 @@ What the seal shows and what it cannot:
 - Removing the newest lines together with their entries, or putting back older
   copies of both files, leaves a log that fits its seal. Forward the log to a
   second system if that matters.
-- Whoever removes or empties the seal file turns every line written until then
-  into a line from before the seal. Once the next line is sealed, only the
-  time after `sealed since` shows it: it is then later than the upgrade.
+- Whoever removes, empties or replaces the seal file turns every line written
+  until then into a line from before the seal. Once the next line is sealed,
+  only the time after `sealed since` shows it: it is then later than the
+  upgrade.
 - The oldest lines leave with the rotation of the log, and their entries with
-  them.
-- After `rotate-secret-key` or a restore that brings another `SECRET_KEY`, the
-  older lines count as from before the seal.
+  them. If entries are left whose lines are gone, the command says how many,
+  and that is no finding: fewer rotated files or a rotation by an older
+  release cause it. On a log that never rotated it means that somebody removed
+  the oldest lines.
+- Lines sealed with another `SECRET_KEY` cannot be checked. After
+  `rotate-secret-key` the older lines count as from before the seal. After a
+  restore that brings an earlier secret back, the lines written in between
+  stay a finding until they rotate out, because whoever rewrites lines and
+  invents entries for them leaves the same picture. If the secret never
+  changed, the message about entries of another `SECRET_KEY` alone means that
+  somebody wrote to the seal.
 - Lines an older release writes after a downgrade have no entry and are
   reported as findings once the newer release runs again.
 - A line whose entry could not be written, because the server was stopped hard
   at that moment, the disk was full or the seal file could not be locked, is
-  reported as a line without an entry.
+  reported as a line without an entry. After a power failure the newest entry
+  can also be on the disk without its line, which is then reported as missing.
 - A seal file that WebSSH cannot open or lock does not stop the start or the
   log. The start logs a warning with the cause, and the lines written until it
-  is fixed have no entry. A seal file that belongs to `root` after a command
+  is fixed have no entry. If it fails later, standard output shows
+  `AUDIT_LOG_SEAL_FAILED` once. A seal file that belongs to `root` after a command
   ran with `sudo` is the usual cause; give it the owner of the log.
 
 ### Policy reports
@@ -132,8 +145,9 @@ injected script, a proxy or a browser extension that rewrites pages, or a
 defect in WebSSH. Entries with `mode=report` are worth an issue, since they
 would become errors once the policy is enforced. Requests of browser extensions
 are left out, a page sends each cause once and at most five, and an account
-can add ten entries an hour. Pages without a signed-in user report nothing,
-so nobody without an account can fill the log.
+can add ten entries an hour. Addresses are recorded without their query. The
+server refuses reports without a signed-in user, so nobody without an account
+can fill the log; that includes the page for an unknown address.
 
 ## Security check
 
