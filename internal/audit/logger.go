@@ -47,6 +47,9 @@ type Options struct {
 	// Console receives a copy of every line, as the Python release writes
 	// its audit lines to standard output too. Nil writes no copy.
 	Console io.Writer
+	// Seal makes the records of SealFileName for every line; nil writes
+	// no seal.
+	Seal *Seal
 	// Now replaces the clock in tests.
 	Now func() time.Time
 }
@@ -59,6 +62,7 @@ type Logger struct {
 	path    string
 	file    *os.File
 	size    int64
+	seal    *sealFile
 	opts    Options
 	lastErr error
 }
@@ -84,6 +88,13 @@ func Open(logsDir string, o Options) (*Logger, error) {
 	}
 	if err := l.open(); err != nil {
 		return nil, err
+	}
+	if o.Seal != nil {
+		var err error
+		if l.seal, err = openSeal(filepath.Join(logsDir, SealFileName), o.Seal); err != nil {
+			_ = l.file.Close()
+			return nil, err
+		}
 	}
 	return l, nil
 }
@@ -251,6 +262,11 @@ func (l *Logger) append(text string) []error {
 		return nil
 	}
 	var errs []error
+	unlock, err := l.seal.lock()
+	if err != nil {
+		errs = append(errs, fmt.Errorf("audit: lock seal: %w", err))
+	}
+	defer unlock()
 	if err := l.rolloverIfNeeded(int64(len(text))); err != nil {
 		errs = append(errs, err)
 		if l.file == nil {
@@ -260,7 +276,10 @@ func (l *Logger) append(text string) []error {
 	n, err := io.WriteString(l.file, text)
 	l.size += int64(n)
 	if err != nil {
-		errs = append(errs, fmt.Errorf("audit: write: %w", err))
+		return append(errs, fmt.Errorf("audit: write: %w", err))
+	}
+	if err := l.seal.add(text); err != nil {
+		errs = append(errs, err)
 	}
 	return errs
 }
@@ -295,7 +314,19 @@ func (l *Logger) rolloverIfNeeded(n int64) error {
 	if err := os.Rename(l.path, l.path+".1"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return errors.Join(fmt.Errorf("audit: rotate: %w", err), l.open())
 	}
-	return l.open()
+	if err := l.open(); err != nil || l.seal == nil {
+		return err
+	}
+	// The current file is empty now; the seal keeps a record for every
+	// line of the rotated ones.
+	lines, err := countLines(l.path, l.opts.BackupCount)
+	if err == nil {
+		err = l.seal.keep(lines)
+	}
+	if err != nil {
+		return fmt.Errorf("audit: shorten seal: %w", err)
+	}
+	return nil
 }
 
 // Close closes the file and reports the last write failure, if any.
@@ -306,6 +337,10 @@ func (l *Logger) Close() error {
 	if l.file != nil {
 		err = l.file.Close()
 		l.file = nil
+	}
+	if l.seal != nil {
+		err = errors.Join(err, l.seal.close())
+		l.seal = nil
 	}
 	return errors.Join(l.lastErr, err)
 }

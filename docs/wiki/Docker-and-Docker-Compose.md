@@ -39,6 +39,7 @@ docker compose exec webssh /app/webssh version
 | `backup verify ARCHIVE` | check an archive | – |
 | `backup restore ARCHIVE --confirm-offline [--recovery-snapshot]` | restore an archive | stopped |
 | `rotate-secret-key --confirm-offline` | rotate the generated `SECRET_KEY` and reseal stored secrets | stopped |
+| `audit verify` | check that the [sealed lines of the audit log](Administration-Audit-and-Diagnostics#seal) are unchanged | running or stopped |
 
 `--password-file` must name a regular file; without it the command asks
 twice on the terminal (`docker compose exec -it …`).

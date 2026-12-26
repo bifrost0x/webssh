@@ -1,0 +1,279 @@
+package audit
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func testSeal(key string) *Seal {
+	return NewSeal(func(msg []byte) []byte {
+		m := hmac.New(sha256.New, []byte(key))
+		m.Write(msg)
+		return m.Sum(nil)
+	})
+}
+
+type sealedLog struct {
+	t    *testing.T
+	dir  string
+	seal *Seal
+}
+
+func newSealedLog(t *testing.T) sealedLog {
+	return sealedLog{t: t, dir: t.TempDir(), seal: testSeal("key")}
+}
+
+func (s sealedLog) open(o Options) *Logger {
+	s.t.Helper()
+	if o.BackupCount == 0 {
+		o.BackupCount = 2
+	}
+	l, err := Open(s.dir, o)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	s.t.Cleanup(func() { _ = l.Close() })
+	return l
+}
+
+// write appends n events through a logger with the seal.
+func (s sealedLog) write(n int) {
+	s.t.Helper()
+	l := s.open(Options{Seal: s.seal})
+	for i := range n {
+		l.Event(Info, "EVENT", F("n", i))
+	}
+	if err := l.Close(); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func (s sealedLog) check() SealReport {
+	s.t.Helper()
+	r, err := CheckSeal(s.dir, s.seal)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return r
+}
+
+// edit rewrites a file of the log directory.
+func (s sealedLog) edit(name string, change func([]byte) []byte) {
+	s.t.Helper()
+	path := filepath.Join(s.dir, name)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, change(raw), 0o600); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func dropLine(n int) func([]byte) []byte {
+	return func(raw []byte) []byte {
+		lines := bytes.SplitAfter(raw, []byte("\n"))
+		return bytes.Join(append(lines[:n:n], lines[n+1:]...), nil)
+	}
+}
+
+func TestSealCoversEveryLine(t *testing.T) {
+	s := newSealedLog(t)
+	// Lines from before the seal existed stay unsealed and are no finding.
+	old := s.open(Options{})
+	old.Event(Info, "OLD")
+	_ = old.Close()
+	s.write(5)
+	if r := s.check(); !r.Intact() || r.Lines != 6 || r.Sealed != 5 || r.Earlier != 1 || r.Since == "" {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestSealShowsChanges(t *testing.T) {
+	tests := []struct {
+		name   string
+		tamper func(s sealedLog)
+		want   SealReport
+	}{
+		{"a changed line", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte { return bytes.Replace(raw, []byte("n=2"), []byte("n=7"), 1) })
+		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, Missing: 1, First: FileName + ":3"}},
+		{"the oldest line changed", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte { return bytes.Replace(raw, []byte("n=0"), []byte("n=9"), 1) })
+		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, First: FileName + ":1"}},
+		{"the oldest line changed and its record removed", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte { return bytes.Replace(raw, []byte("n=0"), []byte("n=9"), 1) })
+			s.edit(SealFileName, dropLine(0))
+		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, First: FileName + ":1"}},
+		{"an added line", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte { return append(raw, "{\"forged\": true}\n"...) })
+		}, SealReport{Lines: 6, Sealed: 5, Unsealed: 1, First: FileName + ":6"}},
+		{"a removed line", func(s sealedLog) { s.edit(FileName, dropLine(2)) },
+			SealReport{Lines: 4, Sealed: 4, Missing: 1, First: "before " + FileName + ":3"}},
+		{"a removed line and its record", func(s sealedLog) {
+			s.edit(FileName, dropLine(2))
+			s.edit(SealFileName, dropLine(2))
+		}, SealReport{Lines: 4, Sealed: 3, Changed: 1, First: FileName + ":3"}},
+		{"swapped lines", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte {
+				l := bytes.SplitAfter(raw, []byte("\n"))
+				l[1], l[2] = l[2], l[1]
+				return bytes.Join(l, nil)
+			})
+		}, SealReport{Lines: 5, Sealed: 4, Unsealed: 1, Missing: 1, First: "before " + FileName + ":2"}},
+		{"removed newest lines", func(s sealedLog) {
+			s.edit(FileName, func(raw []byte) []byte { return dropLine(3)(dropLine(3)(raw)) })
+		}, SealReport{Lines: 3, Sealed: 3, Missing: 2, First: "the end of the log"}},
+		{"an emptied log", func(s sealedLog) { s.edit(FileName, func([]byte) []byte { return nil }) },
+			SealReport{Missing: 5, First: "the end of the log"}},
+		{"a line written without the seal", func(s sealedLog) {
+			l := s.open(Options{})
+			l.Event(Info, "OTHER RELEASE")
+			_ = l.Close()
+			s.write(1)
+		}, SealReport{Lines: 7, Sealed: 6, Unsealed: 1, First: FileName + ":6"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newSealedLog(t)
+			s.write(5)
+			tt.tamper(s)
+			got := s.check()
+			tt.want.Since, got.Since = "", ""
+			if got != tt.want || got.Intact() {
+				t.Fatalf("report %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+// Documented limits: without a copy elsewhere, cutting the newest lines
+// together with their records leaves a log that fits its seal.
+func TestSealDoesNotShowACutOfBothFiles(t *testing.T) {
+	s := newSealedLog(t)
+	s.write(5)
+	s.edit(FileName, dropLine(4))
+	s.edit(SealFileName, dropLine(4))
+	if r := s.check(); !r.Intact() || r.Sealed != 4 {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestSealNeedsTheSecret(t *testing.T) {
+	s := newSealedLog(t)
+	s.write(3)
+	// Records made with another secret do not vouch for anything.
+	forger := sealedLog{t: t, dir: s.dir, seal: testSeal("guess")}
+	forger.write(2)
+	if r := s.check(); r.Intact() || r.Sealed != 3 || r.Unsealed != 2 || r.OtherKey != 2 {
+		t.Fatalf("report %+v", r)
+	}
+	// After SECRET_KEY changed, the older lines count as the time before.
+	if r := forger.check(); !r.Intact() || r.Sealed != 2 || r.Earlier != 3 || r.OtherKey != 3 {
+		t.Fatalf("report with the new secret %+v", r)
+	}
+}
+
+func TestSealFollowsRotation(t *testing.T) {
+	s := newSealedLog(t)
+	l := s.open(Options{Seal: s.seal, MaxBytes: 2000, BackupCount: 2})
+	for i := range 200 {
+		l.Event(Info, "EVENT", F("n", i))
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	r := s.check()
+	if !r.Intact() || r.Sealed != r.Lines || r.Lines == 0 || r.Lines >= 200 {
+		t.Fatalf("report %+v", r)
+	}
+	st, err := os.Stat(filepath.Join(s.dir, SealFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The seal is shortened at each rotation; it holds the records of the
+	// rotated files and of the current one.
+	if st.Size()%sealRecord != 0 || st.Size() != int64(r.Lines)*sealRecord {
+		t.Fatalf("seal of %d bytes for %d lines", st.Size(), r.Lines)
+	}
+}
+
+// A command beside the server appends through its own Logger.
+func TestSealWithTwoWriters(t *testing.T) {
+	s := newSealedLog(t)
+	server, command := s.open(Options{Seal: s.seal}), s.open(Options{Seal: s.seal})
+	for i := range 6 {
+		server.Event(Info, "SERVER", F("n", i))
+		if i%2 == 0 {
+			command.Event(Info, "COMMAND", F("n", i))
+		}
+	}
+	if r := s.check(); !r.Intact() || r.Sealed != 9 {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestSealDropsARecordCutShort(t *testing.T) {
+	s := newSealedLog(t)
+	s.write(2)
+	s.edit(SealFileName, func(raw []byte) []byte { return append(raw, "half a rec"...) })
+	s.write(2)
+	if r := s.check(); !r.Intact() || r.Sealed != 4 {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestSealFileIsNotFollowed(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Symlink(filepath.Join(dir, "elsewhere"), filepath.Join(dir, SealFileName)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(dir, Options{BackupCount: 1, Seal: testSeal("key")}); err == nil || !strings.Contains(err.Error(), "seal") {
+		t.Fatalf("open with a link as seal: %v", err)
+	}
+}
+
+// The check works on the log as it was at its start: what the server
+// writes and rotates meanwhile is neither missing nor unsealed.
+func TestSealCheckBesideAWriter(t *testing.T) {
+	s := newSealedLog(t)
+	l := s.open(Options{Seal: s.seal, MaxBytes: 2000, BackupCount: 2})
+	for i := range 30 {
+		l.Event(Info, "EVENT", F("n", i))
+	}
+	want := s.check()
+	snap, err := openSnapshot(s.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.close()
+	for i := range 200 {
+		l.Event(Info, "LATER", F("n", i))
+	}
+	if got, err := snap.check(s.seal); err != nil || got != want || !got.Intact() || got.Lines == 0 {
+		t.Fatalf("report %+v (%v), want %+v", got, err, want)
+	}
+}
+
+func TestSealCheckReadsRegularFilesOnly(t *testing.T) {
+	for _, name := range []string{SealFileName, FileName, FileName + ".1"} {
+		s := newSealedLog(t)
+		s.write(2)
+		path := filepath.Join(s.dir, name)
+		_ = os.Remove(path)
+		if err := os.Symlink(filepath.Join(s.dir, "elsewhere"), path); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(s.dir, "elsewhere"), []byte("{}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := CheckSeal(s.dir, s.seal); err == nil {
+			t.Fatalf("a link as %s was read", name)
+		}
+	}
+}

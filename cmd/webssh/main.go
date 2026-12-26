@@ -50,6 +50,7 @@ func commands() []command {
 		{name: "migrate", summary: "--dry-run or --replace the migration of the Python data", run: runMigrate},
 		{name: "legacy", summary: "purge: remove the Python data after the migration", run: runLegacy},
 		{name: "backup", summary: "create, verify or restore a backup (offline)", run: runBackup},
+		{name: "audit", summary: "verify: check that the sealed lines of the audit log are unchanged", run: runAudit},
 		{name: "version", summary: "print the version and source revision", run: runVersion},
 		{name: "help", summary: "show this help", run: runHelp},
 	}

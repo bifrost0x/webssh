@@ -101,7 +101,7 @@ func newAEAD(key []byte) (cipher.AEAD, error) {
 // key.
 var (
 	sealPurposes = []Purpose{SSHKey, TOTP, WebAuthnChallenge, Credential, GitHubClientSecret}
-	macPurposes  = []Purpose{SessionToken, CSRF, StepUpGrant, FeatureApproval, FactorBootstrap, BackupDownload}
+	macPurposes  = []Purpose{SessionToken, CSRF, StepUpGrant, FeatureApproval, FactorBootstrap, BackupDownload, AuditSeal}
 )
 
 // Open derives the ring from SECRET_KEY (as the bytes of the configured

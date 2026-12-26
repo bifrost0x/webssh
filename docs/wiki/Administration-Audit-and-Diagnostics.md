@@ -65,6 +65,47 @@ Host-key entries cover terminal, SFTP and automation connections; `hop` is
 
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 
+### Seal
+
+Next to the log, `DATA_DIR/logs/security_audit.seal` holds one short entry per
+line: a checksum of the line and of the entry before it, made with a key
+derived from `SECRET_KEY`. The log itself keeps its format. `webssh audit
+verify` compares the two and changes nothing, so it also runs beside the
+server:
+
+```bash
+docker compose exec webssh /app/webssh audit verify
+```
+
+```text
+Audit log: 1842 lines, 1710 sealed since 2026-12-27T08:14:02.118420Z, 132 from before the seal.
+The sealed lines are unchanged.
+```
+
+Exit status 1 and a finding with its place mean that a sealed line was
+changed or removed, that lines were reordered, or that a line without an entry
+was added. Lines from before the upgrade are counted but cannot be checked.
+
+What the seal shows and what it cannot:
+
+- It needs `SECRET_KEY` to make an entry. It therefore says something about
+  everyone who can write the log directory without knowing the secret: other
+  software on the volume, a copy that came back from somewhere else, an account
+  that reached the directory through a file source. If the secret lies in
+  `DATA_DIR/secret_key`, whoever reads the data directory has it; set
+  `SECRET_KEY` in the environment to keep the two apart.
+- Removing the newest lines together with their entries, or putting back older
+  copies of both files, leaves a log that fits its seal. Forward the log to a
+  second system if that matters.
+- The oldest lines leave with the rotation of the log, and their entries with
+  them.
+- After `rotate-secret-key` or a restore that brings another `SECRET_KEY`, the
+  older lines count as from before the seal.
+- Lines an older release writes after a downgrade have no entry and are
+  reported as findings once the newer release runs again.
+- A line whose entry could not be written, because the server was stopped hard
+  at that moment or the disk was full, is reported as a line without an entry.
+
 ### Policy reports
 
 Every page carries a Content Security Policy and, in report-only mode, a

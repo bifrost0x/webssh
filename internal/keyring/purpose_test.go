@@ -32,7 +32,7 @@ func TestAADBytes(t *testing.T) {
 			t.Errorf("%s: err %v", name, err)
 		}
 	}
-	if len(Purposes()) != 12 || !CSRF.Known() {
+	if len(Purposes()) != 13 || !CSRF.Known() {
 		t.Error("purpose list changed")
 	}
 }
