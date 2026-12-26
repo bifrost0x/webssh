@@ -265,8 +265,8 @@ func timestampOf(line []byte) string {
 		return ""
 	}
 	rest := line[len(prefix):]
-	if end := bytes.IndexByte(rest, '"'); end >= 0 {
-		return string(rest[:end])
+	if before, _, ok := bytes.Cut(rest, []byte{'"'}); ok {
+		return string(before)
 	}
 	return ""
 }
