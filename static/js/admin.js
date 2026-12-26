@@ -971,7 +971,7 @@
     function renderUsers(users) {
         renderedUsers = users;
         const body = document.getElementById('adminUsersBody');
-        body.innerHTML = '';
+        body.replaceChildren();
         users.forEach(u => {
             const tr = document.createElement('tr');
             tr.dataset.userId = u.id;
@@ -986,13 +986,13 @@
                 ? `<span class="admin-badge locked">${escapeHtml(t('admin.statusLocked', 'Locked'))}</span>`
                 : `<span class="admin-badge">${escapeHtml(t('admin.statusActive', 'Active'))}</span>`;
             tr.innerHTML =
-                `<td>${u.id}</td>` +
+                trustedHTML(`<td>${u.id}</td>` +
                 `<td>${escapeHtml(u.username)}${u.ldap_managed ? ' <span class="admin-muted">(LDAP)</span>' : ''}${u.github_managed ? ' <span class="admin-muted">(GitHub)</span>' : ''}${u.admin_managed_by_config ? ' <span class="admin-muted">(' + escapeHtml(t('admin.configManagedAdmin', 'set by ADMIN_USERS')) + ')</span>' : ''}${u.username === CURRENT_USER ? ' <span class="admin-muted">(' + escapeHtml(t('admin.you', 'you')) + ')</span>' : ''}</td>` +
                 `<td>${role}</td>` +
                 `<td>${status}</td>` +
                 `<td>${escapeHtml(fmtDate(u.created_at))}</td>` +
                 `<td>${escapeHtml(fmtDate(u.last_login))}</td>` +
-                `<td>${userActionsHtml(u)}</td>`;
+                `<td>${userActionsHtml(u)}</td>`);
             body.appendChild(tr);
         });
         labelResponsiveTableRows(document.getElementById('adminUsersTable'));
@@ -1269,7 +1269,7 @@
                 list.textContent = t('admin.oidcNone', 'No linked OIDC identities');
                 return;
             }
-            list.innerHTML = identities.map(identity => (
+            list.innerHTML = trustedHTML(identities.map(identity => (
                 `<div class="admin-oidc-identity">` +
                     `<div class="admin-oidc-identity-details">` +
                         `<code>${escapeHtml(identity.subject)}</code>` +
@@ -1279,7 +1279,7 @@
                         `${escapeHtml(t('admin.oidcUnlink', 'Unlink'))}` +
                     `</button>` +
                 `</div>`
-            )).join('');
+            )).join(''));
             setSecurityActionPending(securityRequests.isPending('action'));
         } catch (e) {
             if (!securityRequests.isCurrent(requestState)) { return; }
@@ -1618,19 +1618,19 @@
 
     function renderAudit(items) {
         const body = document.getElementById('adminAuditBody');
-        body.innerHTML = '';
+        body.replaceChildren();
         if (!items.length) {
-            body.innerHTML = `<tr><td colspan="4" class="admin-muted ui-empty-table">${escapeHtml(t('admin.noLogs', 'No log entries'))}</td></tr>`;
+            body.innerHTML = trustedHTML(`<tr><td colspan="4" class="admin-muted ui-empty-table">${escapeHtml(t('admin.noLogs', 'No log entries'))}</td></tr>`);
             return;
         }
         items.forEach(e => {
             const tr = document.createElement('tr');
             const level = e.level || '';
             tr.innerHTML =
-                `<td>${escapeHtml(fmtDate(e.timestamp))}</td>` +
+                trustedHTML(`<td>${escapeHtml(fmtDate(e.timestamp))}</td>` +
                 `<td><span class="admin-badge level-${escapeHtml(level)}">${escapeHtml(level)}</span></td>` +
                 `<td>${escapeHtml(e.logger || '')}</td>` +
-                `<td class="admin-message">${auditMessageHtml(e.message || '')}</td>`;
+                `<td class="admin-message">${auditMessageHtml(e.message || '')}</td>`);
             body.appendChild(tr);
         });
         labelResponsiveTableRows(document.getElementById('adminAuditTable'));
@@ -2624,13 +2624,13 @@
         if (!body) { return; }
         try {
             const data = await api('/admin/api/host-keys');
-            body.innerHTML = '';
+            body.replaceChildren();
             const entries = data.entries || [];
             if (entries.length === 0) {
                 const row = document.createElement('tr');
-                row.innerHTML = `<td colspan="5" class="admin-muted ui-empty-table">${escapeHtml(
+                row.innerHTML = trustedHTML(`<td colspan="5" class="admin-muted ui-empty-table">${escapeHtml(
                     t('admin.noHostKeys', 'No global host keys stored.')
-                )}</td>`;
+                )}</td>`);
                 body.appendChild(row);
                 return;
             }
@@ -2640,11 +2640,11 @@
                     .map(item => `${item.host}:${item.port || ''}`).join(', ');
                 const presentation = window.WebSSHSecurityUI.describeHostKey(entry, t);
                 row.innerHTML =
-                    `<td>${escapeHtml(hostLabel)}</td>` +
+                    trustedHTML(`<td>${escapeHtml(hostLabel)}</td>` +
                     `<td>${escapeHtml(presentation.status)}</td>` +
                     `<td>${escapeHtml(entry.algorithm)}</td>` +
                     `<td>${escapeHtml(entry.fingerprint)}</td>` +
-                    '<td></td>';
+                    '<td></td>');
                 const button = document.createElement('button');
                 button.className = 'btn btn-danger';
                 button.textContent = presentation.action;

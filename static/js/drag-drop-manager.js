@@ -28,7 +28,7 @@ class DragDropManager {
   createOverlay() {
     this.overlay = document.createElement('div');
     this.overlay.className = 'drag-drop-overlay';
-    this.overlay.innerHTML = `
+    this.overlay.innerHTML = trustedHTML(`
       <div class="drag-drop-overlay__content">
         <div class="drag-drop-overlay__icon">
           <span class="material-icons">cloud_upload</span>
@@ -38,7 +38,7 @@ class DragDropManager {
           Files will be uploaded to the current directory
         </div>
       </div>
-    `;
+    `);
 
     this.overlay.style.cssText = `
       position: fixed;

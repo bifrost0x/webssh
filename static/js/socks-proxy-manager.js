@@ -155,7 +155,7 @@ window.SocksProxyManager = {
             return;
         }
         const current = select.value;
-        select.innerHTML = '';
+        select.replaceChildren();
         const none = document.createElement('option');
         none.value = '';
         none.textContent = window.i18n ? i18n.t('connection.socksProxyNone') : 'None';
@@ -202,7 +202,7 @@ window.SocksProxyManager = {
             container.replaceChildren(empty);
             return;
         }
-        container.innerHTML = '';
+        container.replaceChildren();
         this.socksProxies.forEach(j => {
             const item = document.createElement('div');
             item.className = 'key-item';

@@ -65,6 +65,25 @@ Host-key entries cover terminal, SFTP and automation connections; `hop` is
 
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 
+### Policy reports
+
+Every page carries a Content Security Policy and, in report-only mode, a
+Trusted Types policy. When the browser of a signed-in user refuses something
+under the first or notices a place that bypasses the second, the page reports
+it and WebSSH writes:
+
+| Event | Level | When | Fields |
+|---|---|---|---|
+| `CSP_VIOLATION` | WARNING | a page loaded or did something its policy does not allow | `user`, `user_id`, `ip`, `mode` (`enforce`: the browser blocked it; `report`: it was only noticed), `directive`, `blocked`, `source`, `line`, `page` |
+
+An entry means that a page tried something WebSSH does not do by itself: an
+injected script, a proxy or a browser extension that rewrites pages, or a
+defect in WebSSH. Entries with `mode=report` are worth an issue, since they
+would become errors once the policy is enforced. Requests of browser extensions
+are left out, a page sends each cause once and at most five, and an account
+can add ten entries an hour. Pages without a signed-in user report nothing,
+so nobody without an account can fill the log.
+
 ## Security check
 
 **Instance status** has a read-only **Security check** card. It states how the

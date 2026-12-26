@@ -25,13 +25,13 @@
             this.dialog = document.createElement('dialog');
             this.dialog.className = 'fm-permission-job-dialog';
             this.dialog.setAttribute('aria-labelledby', 'fmPermissionJobTitle');
-            this.dialog.innerHTML = `<form novalidate><header><h3 id="fmPermissionJobTitle"></h3><p class="fm-job-target"></p></header>
+            this.dialog.innerHTML = trustedHTML(`<form novalidate><header><h3 id="fmPermissionJobTitle"></h3><p class="fm-job-target"></p></header>
                 <div class="fm-job-modes"></div>
                 <label class="fm-job-recursion"><input name="recursive" type="checkbox"><span></span></label>
                 <p class="fm-job-hint"></p><section class="fm-job-preview" hidden><h4></h4><p class="fm-job-counts"></p><p class="fm-job-plan"></p><p class="fm-job-current"></p></section>
                 <label class="fm-job-ack" hidden><input name="acknowledge" type="checkbox"><span></span></label>
                 <p class="fm-job-status" role="status" aria-live="polite"></p><progress hidden></progress>
-                <p class="fm-job-partial"></p><footer><button type="button" class="btn btn-secondary" data-close></button><button type="button" class="btn btn-secondary" data-stop hidden></button><button type="button" class="btn btn-secondary" data-edit hidden></button><button type="submit" class="btn btn-primary"></button></footer></form>`;
+                <p class="fm-job-partial"></p><footer><button type="button" class="btn btn-secondary" data-close></button><button type="button" class="btn btn-secondary" data-stop hidden></button><button type="button" class="btn btn-secondary" data-edit hidden></button><button type="submit" class="btn btn-primary"></button></footer></form>`);
             this.text('h3', 'fm.permissions', 'Permissions');
             this.dialog.querySelector('.fm-job-target').textContent = `${state.source?.label || this.target.sourceId}\n${window.VisibleText?.mark(state.path) ?? state.path}\n${files.length} ${this.t('fm.selectedItems', 'selected items')}`;
             this.text('.fm-job-recursion span', 'fm.jobRecursive', 'Include contents of selected folders (recursive)');

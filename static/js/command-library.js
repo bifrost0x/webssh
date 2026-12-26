@@ -398,7 +398,7 @@ const CommandLibrary = {
         window.CommandDetails?.show(panel, 'command', shown, () => this.closeDetails());
 
         if (this.filteredCommands.length === 0) {
-            container.innerHTML = '';
+            container.replaceChildren();
             const empty = document.createElement('p');
             empty.className = 'no-items';
             empty.textContent = window.i18n?.t('commands.noCommands') || 'No commands found';
@@ -406,7 +406,7 @@ const CommandLibrary = {
             return;
         }
 
-        container.innerHTML = '';
+        container.replaceChildren();
         this.renderCursor = 0;
         container.scrollTop = 0;
         this.attachCommandListeners(container);
@@ -469,7 +469,7 @@ const CommandLibrary = {
 
             const system = cmd.isSystem && names.get(cmd.name) > 1 ? window.CommandGuide.labelOf(cmd) : '';
             const clipboard = window.SessionCommandLauncher.t('preview.copy', 'Copy to clipboard');
-            row.innerHTML = `
+            row.innerHTML = trustedHTML(`
                 <div class="library-entry-copy">
                     <button type="button" class="command-inspect-button library-entry-name" data-cmd-id="${this.escapeHtml(cmd.id)}" aria-controls="commandLibraryDetails"${selected ? ' aria-current="true"' : ''}>${this.escapeHtml(cmd.name)}${system ? ` <small class="library-entry-system">${this.escapeHtml(system)}</small>` : ''}</button>
                     <code>${this.escapeHtml(cmd.command + (cmd.parameters ? ` ${cmd.parameters}` : ''))}</code>
@@ -481,7 +481,7 @@ const CommandLibrary = {
                         <button type="button" class="btn btn-secondary cmd-delete" data-cmd-id="${this.escapeHtml(cmd.id)}">${this.escapeHtml(window.i18n?.t('commands.delete') || 'Delete')}</button>
                     </div></details>`}
                 </div>
-            `;
+            `);
             if (window.CommandDetails) row.prepend(window.CommandDetails.impactIcon(cmd));
             const favorite = window.CommandWorkspace?.favoriteButton?.('command', cmd.id);
             if (favorite) row.querySelector('.library-entry-actions button')?.after(favorite);

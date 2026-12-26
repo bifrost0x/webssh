@@ -28,6 +28,7 @@ module.exports = {
     reporter: [
         ['line'],
         ['./tests/e2e/no-skipped-reporter.js'],
+        ['./tests/e2e/policy-violations.js'],
         ['./tests/e2e/timing-reporter.js', { outputFile: timingOutput }],
     ],
     use: {

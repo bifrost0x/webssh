@@ -59,7 +59,7 @@
             this.dialog = document.createElement('dialog');
             this.dialog.className = 'fm-mutation-dialog';
             this.dialog.setAttribute('aria-labelledby', 'fmMutationTitle');
-            this.dialog.innerHTML = `<form novalidate>
+            this.dialog.innerHTML = trustedHTML(`<form novalidate>
                 <h3 id="fmMutationTitle"></h3><p class="fm-mutation-target"></p>
                 <p class="fm-mutation-scope" hidden></p>
                 <label class="fm-mutation-name"><span></span><input name="filename" autocomplete="off" required aria-describedby="fmMutationNameError"></label>
@@ -70,7 +70,7 @@
                 </fieldset><p class="fm-mutation-hint"></p><p class="fm-mutation-status" role="status" aria-live="polite"></p>
                 <ul class="fm-mutation-results" hidden></ul>
                 <div class="fm-mutation-actions"><button type="button" class="btn btn-secondary" data-close></button><button type="submit" class="btn btn-primary"></button></div>
-            </form>`;
+            </form>`);
             const text = (selector, key, fallback) => { this.dialog.querySelector(selector).textContent = manager.t(key, fallback); };
             text('h3', this.permissions ? 'fm.permissions' : this.createDirectory ? 'fm.newFolder' : 'fm.newFile', this.permissions ? 'Permissions' : this.createDirectory ? 'New Folder' : 'New file');
             this.dialog.querySelector('.fm-mutation-target').textContent = `${state.source?.label || this.target.sourceId}\n${visible(this.target.path || this.target.parent)}`;

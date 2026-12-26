@@ -229,7 +229,7 @@ test('renderPane resumes live output and repaints without rebuilding the parser'
         repaintVisibleTerminal: sessionId => calls.repaint.push(sessionId),
     });
     wrappers.set('term-s1', {classList: {remove() {}}});
-    panes.set(0, {innerHTML: '', appendChild() {}});
+    panes.set(0, {replaceChildren() {}, appendChild() {}});
     manager.sessions = {s1: {id: 's1', terminalId: 'term-s1'}};
     manager.paneAssignments = ['s1'];
 

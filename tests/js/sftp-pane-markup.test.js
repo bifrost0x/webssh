@@ -4,6 +4,7 @@ const { loadEscapeHtml } = require('./support/escape-html');
 
 global.window = { escapeHtml: loadEscapeHtml() };
 global.document = {};
+global.trustedHTML = String;
 require('../../static/js/file-directory-requests.js');
 require('../../static/js/file-connections.js');
 require('../../static/js/sftp-file-manager.js');

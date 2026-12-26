@@ -26,7 +26,7 @@ function setup() {
     fields.editorReviewDiff.replaceChildren = fragment => { fields.editorReviewDiff.children = fragment.children; };
     fields.editorContent = { value: 'one', classList: classes() };
     const events = [];
-    const context = { setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { ByteSize: require('../../static/js/byte-size'), WebSSHConfirm: { ask: async () => true }, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
+    const context = { trustedHTML: String, setTimeout: fn => { context.timeout = fn; return 1; }, clearTimeout() {}, window: { ByteSize: require('../../static/js/byte-size'), WebSSHConfirm: { ask: async () => true }, removeEventListener() {}, addEventListener() {}, ModalManager: { open() {} } }, document: { getElementById: id => fields[id] || null }, socket: { connected: true, emit: (event, data) => events.push({event, data}) }, showNotification() {}, console };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../static/js/file-edit-diff.js'), 'utf8'), context);
     vm.runInNewContext(part + '\nglobalThis.preview = FilePreview;', context);
     const preview = context.preview;

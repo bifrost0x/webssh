@@ -114,13 +114,13 @@ func runE2E(args []string, _, stderr io.Writer) int {
 	return 0
 }
 
-// wireE2E builds the system on the harness's scratch tree and
-// configuration. The seed's outbound_ssh_guard replaces the network dialer
-// of the SSH client, so no browser case reaches the network.
+// wireE2E builds the system on the harness's scratch tree and configuration;
+// the seed's outbound_ssh_guard replaces the SSH client's dialer, so no case
+// reaches the network. Standard output carries the audit copy for the suite.
 func wireE2E(ctx context.Context, env e2eseed.Env) (*e2eseed.Backend, error) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	var stopping atomic.Bool
-	in := bootInput{lookup: env.Lookup, log: log, stopping: stopping.Load, fastHashing: env.FastHashing}
+	in := bootInput{lookup: env.Lookup, log: log, console: os.Stdout, stopping: stopping.Load, fastHashing: env.FastHashing}
 	if env.Dialer != nil {
 		in.network = func(p *netpolicy.Policy) client.Network { return guardedNetwork{Policy: p, guard: env.Dialer} }
 	}

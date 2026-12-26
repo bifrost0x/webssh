@@ -1,6 +1,6 @@
 package httpapi
 
-// Routes of the area "operations": audit, instance operations, application settings and the support report.
+// Routes of the area "operations": audit, instance operations, application settings, the support report and the browser's policy reports.
 
 var operationsBuilt = []route{
 	{"GET /admin/api/audit", AccessAdmin},
@@ -14,5 +14,6 @@ var operationsBuilt = []route{
 	{"GET /admin/api/security-check", AccessAdmin},
 	{"GET /admin/api/settings", AccessAdmin},
 	{"POST /admin/api/settings", AccessAdmin},
+	{"POST /api/account/policy-violations", AccessRepair},
 	{"POST /api/account/support-report", AccessUser},
 }

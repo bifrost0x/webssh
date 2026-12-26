@@ -189,13 +189,13 @@
         }
 
         renderPendingPane(container) {
-            container.innerHTML = `
+            container.innerHTML = trustedHTML(`
                 <div class="fm-loading" role="status">
                     <div class="fm-loading-spinner"></div>
                     <strong>${this.escapeHtml(this.pendingConnection.label)}</strong>
                     ${this.escapeHtml(this.t('fm.connecting', 'Connecting...'))}
                     <button type="button" class="btn btn-secondary btn-sm">${this.escapeHtml(this.t('common.cancel', 'Cancel'))}</button>
-                </div>`;
+                </div>`);
             container.querySelector('button')?.addEventListener('click', () => this.cancelPendingConnection());
         }
 

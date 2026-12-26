@@ -35,6 +35,9 @@ var syscallAllowed = map[string]bool{
 	// EROFS for the hint of an unwritable data directory; os has no name
 	// for a read-only file system.
 	"internal/platform/datadir_owner.go": true,
+	// prctl(PR_SET_DUMPABLE) keeps the server's memory from other programs
+	// of the same user; os has no call for it.
+	"internal/platform/memory.go": true,
 }
 
 // exceptions are the reviewed exception lists the import rules consult.

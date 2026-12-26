@@ -104,6 +104,7 @@ POST /api/account/github/link/start	user
 POST /api/account/mfa/disable	user
 POST /api/account/notices/acknowledge	user
 POST /api/account/oidc/link/start	user
+POST /api/account/policy-violations	repair
 POST /api/account/preferences	user
 POST /api/account/recovery-check	user
 POST /api/account/session/extend	user

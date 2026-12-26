@@ -14,6 +14,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/files"
+	"github.com/bifrost0x/webssh/internal/platform"
 )
 
 func TestWriteNewReplaceAndConflicts(t *testing.T) {
@@ -207,6 +208,9 @@ func TestChmodWithoutReadPermission(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
 	}
+	// The server hides its memory, which hands its /proc entries to root;
+	// the path through /proc/self/fd has to work in that state as well.
+	must(t, platform.HideMemory())
 	f := newFixture(t, false)
 	b := f.open(t)
 	ctx := context.Background()
