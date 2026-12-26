@@ -85,6 +85,8 @@ The sealed lines are unchanged.
 Exit status 1 and a finding with its place mean that a sealed line was
 changed or removed, that lines were reordered, or that a line without an entry
 was added. Lines from before the upgrade are counted but cannot be checked.
+While the log has lines and none of them is sealed, the command says so and
+also exits with 1; that is the state after the upgrade until the first event.
 
 What the seal shows and what it cannot:
 
@@ -97,6 +99,9 @@ What the seal shows and what it cannot:
 - Removing the newest lines together with their entries, or putting back older
   copies of both files, leaves a log that fits its seal. Forward the log to a
   second system if that matters.
+- Whoever removes or empties the seal file turns every line written until then
+  into a line from before the seal. Once the next line is sealed, only the
+  time after `sealed since` shows it: it is then later than the upgrade.
 - The oldest lines leave with the rotation of the log, and their entries with
   them.
 - After `rotate-secret-key` or a restore that brings another `SECRET_KEY`, the
@@ -104,7 +109,8 @@ What the seal shows and what it cannot:
 - Lines an older release writes after a downgrade have no entry and are
   reported as findings once the newer release runs again.
 - A line whose entry could not be written, because the server was stopped hard
-  at that moment or the disk was full, is reported as a line without an entry.
+  at that moment, the disk was full or the seal file could not be locked, is
+  reported as a line without an entry.
 
 ### Policy reports
 

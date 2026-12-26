@@ -277,3 +277,39 @@ func TestSealCheckReadsRegularFilesOnly(t *testing.T) {
 		}
 	}
 }
+
+// Lowering the number of kept files removes the oldest ones at once; their
+// records stay until the next rotation and are no finding.
+func TestSealAfterPruning(t *testing.T) {
+	s := newSealedLog(t)
+	l := s.open(Options{Seal: s.seal, MaxBytes: 2000, BackupCount: 4})
+	for i := range 200 {
+		l.Event(Info, "EVENT", F("n", i))
+	}
+	before := s.check()
+	if err := l.SetBackupCount(1); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.check(); !r.Intact() || r.Sealed != r.Lines || r.Lines == 0 || r.Lines >= before.Lines {
+		t.Fatalf("report %+v after pruning, %+v before", r, before)
+	}
+}
+
+// Without the lock another writer may be between a line and its record:
+// the line is still written, but gets no record.
+func TestSealWithoutTheLock(t *testing.T) {
+	s := newSealedLog(t)
+	l := s.open(Options{Seal: s.seal})
+	l.Event(Info, "FIRST")
+	lockSeal = func(uintptr) (func(), error) { return func() {}, os.ErrPermission }
+	t.Cleanup(func() { lockSeal = lockFile })
+	l.Event(Info, "UNLOCKED")
+	if l.lastErr == nil {
+		t.Fatal("the failed lock was not reported")
+	}
+	lockSeal = lockFile
+	l.Event(Info, "LAST")
+	if r := s.check(); r.Lines != 3 || r.Sealed != 2 || r.Unsealed != 1 || r.Changed+r.Missing != 0 {
+		t.Fatalf("report %+v", r)
+	}
+}

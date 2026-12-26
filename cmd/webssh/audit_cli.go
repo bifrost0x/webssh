@@ -32,7 +32,8 @@ func commandSeal(cfg config.Config) (*audit.Seal, error) {
 
 // runAudit is `webssh audit verify`: it compares the audit log with its
 // seal and changes nothing, so it can run beside the server. Exit status 1
-// means that sealed lines were changed, removed or joined by others.
+// means that sealed lines were changed, removed or joined by others, or that
+// the log has lines and none of them is sealed.
 func runAudit(_ context.Context, args []string, s streams) int {
 	if len(args) != 1 || args[0] != "verify" {
 		return usageError(s.stderr, "usage: webssh audit verify")
@@ -53,7 +54,7 @@ func runAudit(_ context.Context, args []string, s streams) int {
 		return fail(s, err)
 	}
 	write(s.stdout, sealSummary(r))
-	if !r.Intact() {
+	if !r.Intact() || r.Unchecked() {
 		return 1
 	}
 	return 0
@@ -71,6 +72,9 @@ func sealSummary(r audit.SealReport) string {
 	b.WriteString(".\n")
 	if r.OtherKey > 0 {
 		fmt.Fprintf(&b, "%d seal entries were made with another SECRET_KEY and cannot be checked.\n", r.OtherKey)
+	}
+	if r.Unchecked() {
+		b.WriteString("No line is sealed, so nothing was checked: the seal is missing or empty, or no line was written since the upgrade or the change of SECRET_KEY.\n")
 	}
 	if r.Intact() {
 		if r.Sealed > 0 {

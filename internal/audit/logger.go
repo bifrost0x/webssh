@@ -262,12 +262,15 @@ func (l *Logger) append(text string) []error {
 		return nil
 	}
 	var errs []error
-	unlock, err := l.seal.lock()
+	seal := l.seal
+	unlock, err := seal.lock()
 	if err != nil {
-		errs = append(errs, fmt.Errorf("audit: lock seal: %w", err))
+		// Another writer may be between a line and its record: the line is
+		// written without one and the check reports it.
+		errs, seal = append(errs, fmt.Errorf("audit: lock seal: %w", err)), nil
 	}
 	defer unlock()
-	if err := l.rolloverIfNeeded(int64(len(text))); err != nil {
+	if err := l.rolloverIfNeeded(int64(len(text)), seal); err != nil {
 		errs = append(errs, err)
 		if l.file == nil {
 			return errs
@@ -278,7 +281,7 @@ func (l *Logger) append(text string) []error {
 	if err != nil {
 		return append(errs, fmt.Errorf("audit: write: %w", err))
 	}
-	if err := l.seal.add(text); err != nil {
+	if err := seal.add(text); err != nil {
 		errs = append(errs, err)
 	}
 	return errs
@@ -294,7 +297,7 @@ func (l *Logger) fail(err error) {
 // rolloverIfNeeded is RotatingFileHandler.shouldRollover/doRollover: an
 // empty file is never rotated; otherwise the file rotates when the new
 // line would reach MaxBytes.
-func (l *Logger) rolloverIfNeeded(n int64) error {
+func (l *Logger) rolloverIfNeeded(n int64, seal *sealFile) error {
 	if l.opts.MaxBytes <= 0 || l.size == 0 || l.size+n < l.opts.MaxBytes {
 		return nil
 	}
@@ -314,14 +317,14 @@ func (l *Logger) rolloverIfNeeded(n int64) error {
 	if err := os.Rename(l.path, l.path+".1"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return errors.Join(fmt.Errorf("audit: rotate: %w", err), l.open())
 	}
-	if err := l.open(); err != nil || l.seal == nil {
+	if err := l.open(); err != nil || seal == nil {
 		return err
 	}
 	// The current file is empty now; the seal keeps a record for every
 	// line of the rotated ones.
 	lines, err := countLines(l.path, l.opts.BackupCount)
 	if err == nil {
-		err = l.seal.keep(lines)
+		err = seal.keep(lines)
 	}
 	if err != nil {
 		return fmt.Errorf("audit: shorten seal: %w", err)

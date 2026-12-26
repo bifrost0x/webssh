@@ -41,6 +41,10 @@ func (r SealReport) Intact() bool { return r.Unsealed+r.Changed+r.Missing == 0 }
 
 // sealRecords is the seal file as read, with the records of this secret
 // findable by their tag. It costs about 70 bytes a line of the log.
+// Unchecked reports a log of which no line is sealed: the seal is missing,
+// empty or of another secret, and the check says nothing about the log.
+func (r SealReport) Unchecked() bool { return r.Lines > 0 && r.Sealed == 0 }
+
 type sealRecords struct {
 	raw   []byte
 	key   string

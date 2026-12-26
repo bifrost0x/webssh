@@ -34,6 +34,14 @@ func TestAuditVerify(t *testing.T) {
 	if out.Code != 1 || !strings.Contains(out.Stdout, "Lines without a seal entry") || !strings.Contains(out.Stdout, "First finding: "+audit.FileName+":") {
 		t.Fatalf("verify of a changed log: %+v", out)
 	}
+	// Without the seal nothing vouches for the lines; that is not a pass.
+	if err := os.Remove(filepath.Join(dir, "logs", audit.SealFileName)); err != nil {
+		t.Fatal(err)
+	}
+	out = runCLI(t, "audit", "verify")
+	if out.Code != 1 || !strings.Contains(out.Stdout, "No line is sealed") {
+		t.Fatalf("verify without the seal: %+v", out)
+	}
 	if out := runCLI(t, "audit"); out.Code != 2 {
 		t.Fatalf("audit without a subcommand: %+v", out)
 	}

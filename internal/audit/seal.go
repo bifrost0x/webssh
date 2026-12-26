@@ -86,8 +86,11 @@ func (s *sealFile) lock() (func(), error) {
 	if s == nil {
 		return func() {}, nil
 	}
-	return lockFile(s.file.Fd())
+	return lockSeal(s.file.Fd())
 }
+
+// lockSeal is replaced by the test of a lock that cannot be taken.
+var lockSeal = lockFile
 
 // add appends the record of line; the caller holds the lock.
 func (s *sealFile) add(line string) error {
