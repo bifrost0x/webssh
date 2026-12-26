@@ -9,6 +9,7 @@ Start from the repository's `.env.example`. The tables below describe the operat
 | Variable | Purpose | Default or requirement |
 |---|---|---|
 | `SECRET_KEY` | Encrypts and signs security-sensitive state | When not set, WebSSH generates it and persists it as `DATA_DIR/secret_key`. Stored secrets also depend on the key material in the data volume. |
+| `SECRET_KEY_FILE` | Absolute path of a file that holds the secret, in place of `SECRET_KEY`: a Docker or Kubernetes secret, or a file only the service user reads. The secret then is neither in the environment nor in the data directory | Not set. Set either this or `SECRET_KEY`; a file that is missing, empty or unreadable stops the start |
 | `DATA_DIR` | Canonical SQLite, key, log, and generated-secret root | `/app/data`; the value must be an absolute path, a relative one stops the start. In the container it must also be on a mounted volume, because the rest of `/app` is read-only |
 | `DEPLOYMENT_PROFILE` | Selects deployment safeguards | `homelab`; use `production` for Internet-facing deployments |
 | `DEBUG` | Development mode: a missing `SECRET_KEY` is replaced by a temporary one | `False`; never enable in production |
@@ -18,6 +19,24 @@ Start from the repository's `.env.example`. The tables below describe the operat
 | `TZ` | Time zone for schedules and log times; an IANA name such as `Europe/Berlin`. POSIX rules such as `CET-1CEST,M3.5.0,M10.5.0/3` are not supported; an unknown value logs a warning and uses UTC | UTC |
 
 Treat `SECRET_KEY` as long-lived installation state. Replacing it without the supported rotation workflow invalidates encrypted SSH keys and signed state. See [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation).
+
+`SECRET_KEY_FILE` counts as a secret from the environment everywhere else: `rotate-secret-key` and a restore that brings another secret refuse to run, and trailing line feeds in the file are not part of the secret. With Docker Compose:
+
+```yaml
+services:
+  webssh:
+    environment:
+      SECRET_KEY_FILE: /run/secrets/webssh_secret_key
+    secrets:
+      - webssh_secret_key
+secrets:
+  webssh_secret_key:
+    file: ./webssh_secret_key
+```
+
+Compose mounts the file with the owner and mode it has on the host, so the user of the container (uid 1000 unless changed) must be able to read it. To move an existing installation, put the current secret into the file (the value of `SECRET_KEY`, or the content of `DATA_DIR/secret_key`), then remove `SECRET_KEY` from the environment or delete `DATA_DIR/secret_key` while WebSSH is stopped.
+
+Releases that do not know the setting (3.6.4 and older) ignore it. Before going back to one, set `SECRET_KEY` again or put the secret back into `DATA_DIR/secret_key`; otherwise the older release generates a new secret and cannot open the stored keys and passwords.
 
 ## Browser origin, proxy, and cookies
 

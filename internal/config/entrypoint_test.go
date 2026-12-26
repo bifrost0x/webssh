@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -329,5 +330,59 @@ func TestSecretFromEnvironmentWarnsAboutADifferentFile(t *testing.T) {
 	_, warns, _ = resolveSecretKey(osFS{}, createSecretFile, legacy, dir, lookupMap(map[string]string{"SECRET_KEY": "file-secret"}))
 	if conflict(warns) {
 		t.Fatalf("same secret warned: %v", warns)
+	}
+}
+
+// SECRET_KEY_FILE names a secret outside the data directory. It takes the
+// place of SECRET_KEY; nothing is generated or written when it is wrong.
+func TestSecretFromAnExternalFile(t *testing.T) {
+	secrets, dir := t.TempDir(), t.TempDir()
+	path := filepath.Join(secrets, "webssh_secret_key")
+	writeFile(t, path, "external-secret-external-secret-0123\n", 0o400)
+	// Kubernetes mounts secrets as links.
+	link := filepath.Join(secrets, "link")
+	if err := os.Symlink(path, link); err != nil {
+		t.Fatal(err)
+	}
+	legacy := filepath.Join(t.TempDir(), "secret_key")
+	created := func(string, []byte) error {
+		t.Error("a secret file was created")
+		return nil
+	}
+	for _, name := range []string{path, link} {
+		lookup := lookupMap(map[string]string{"SECRET_KEY_FILE": name, "SECRET_KEY": "Change Me"})
+		res, _, err := resolveSecretKey(osFS{}, created, legacy, dir, lookup)
+		if err != nil || res.Source != SecretFromEnvironment || string(res.Key.Bytes()) != "external-secret-external-secret-0123" {
+			t.Fatalf("%s: source %q, err %v", name, res.Source, err)
+		}
+		// The configuration reads the secret like a SECRET_KEY that was set.
+		if got, ok := res.Overlay(dir, lookup)("SECRET_KEY"); !ok || got != "external-secret-external-secret-0123" {
+			t.Fatalf("%s: SECRET_KEY for the configuration is %q", name, got)
+		}
+	}
+
+	empty := filepath.Join(secrets, "empty")
+	writeFile(t, empty, "\n", 0o400)
+	large := filepath.Join(secrets, "large")
+	writeFile(t, large, strings.Repeat("k", maxExportedSecret+1), 0o400)
+	for name, env := range map[string]map[string]string{
+		"both set":        {"SECRET_KEY_FILE": path, "SECRET_KEY": "another-secret"},
+		"relative path":   {"SECRET_KEY_FILE": "secrets/key"},
+		"missing file":    {"SECRET_KEY_FILE": filepath.Join(secrets, "none")},
+		"a directory":     {"SECRET_KEY_FILE": secrets},
+		"an empty file":   {"SECRET_KEY_FILE": empty},
+		"too large":       {"SECRET_KEY_FILE": large},
+		"dangling link":   {"SECRET_KEY_FILE": filepath.Join(secrets, "dangling")},
+		"no secret in it": {"SECRET_KEY_FILE": empty, "SECRET_KEY": ""},
+	} {
+		_, _, err := resolveSecretKey(osFS{}, created, legacy, dir, lookupMap(env))
+		if cfgErr, ok := errors.AsType[*Error](err); !ok || cfgErr.Variable != "SECRET_KEY_FILE" {
+			t.Errorf("%s: err %v, want a SECRET_KEY_FILE error", name, err)
+		} else if strings.Contains(err.Error(), "external-secret") || strings.Contains(err.Error(), "another-secret") {
+			t.Errorf("%s: the error reveals a secret: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "secret_key")); !os.IsNotExist(err) {
+		t.Fatalf("DATA_DIR/secret_key after the failed starts: %v", err)
 	}
 }
