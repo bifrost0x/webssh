@@ -78,7 +78,7 @@ docker compose exec webssh /app/webssh audit verify
 ```
 
 ```text
-Audit log: 1842 lines, 1710 sealed since 2026-12-27T08:14:02.118420Z, 132 from before the seal.
+Audit log: 1842 lines, 1710 sealed since 2026-12-27T08:14:02.118420Z, 132 before that, which cannot be checked.
 The sealed lines are unchanged.
 ```
 
@@ -88,7 +88,8 @@ reordered, or that a line without an entry was added. The check reads the log
 and its numbered files; copies with another ending are not part of it. Lines
 from before the upgrade are counted but cannot be checked.
 While the log has lines and none of them is sealed, the command says so and
-also exits with 1; that is the state after the upgrade until the first event.
+also exits with 1; that is the state after the upgrade and after
+`rotate-secret-key` until the first event.
 
 What the seal shows and what it cannot:
 
@@ -103,20 +104,27 @@ What the seal shows and what it cannot:
   second system if that matters.
 - Whoever removes, empties or replaces the seal file turns every line written
   until then into a line from before the seal. Once the next line is sealed,
-  only the time after `sealed since` shows it: it is then later than the
-  upgrade.
+  only the number of lines that cannot be checked shows it, or the time after
+  `sealed since` on a log that has not rotated since the upgrade.
+- Lines before the oldest sealed one are not checked at all. Whoever can write
+  the log directory can add, change or move lines there, or remove the oldest
+  lines with their entries. A new installation has no such lines, and their
+  number grows only when the secret changes, a backup is restored or somebody
+  tampers.
 - The oldest lines leave with the rotation of the log, and their entries with
   them. If entries are left whose lines are gone, the command says how many,
   and that is no finding: fewer rotated files or a rotation by an older
   release cause it. On a log that never rotated it means that somebody removed
   the oldest lines.
-- Lines sealed with another `SECRET_KEY` cannot be checked. After
+- Entries belong to `SECRET_KEY` and the keyring of the installation. Lines
+  sealed with others cannot be checked. After
   `rotate-secret-key` the older lines count as from before the seal. After a
-  restore that brings an earlier secret back, the lines written in between
+  restore of an archive from another host they do too. After a restore that
+  brings an earlier state of the secret back, the lines written in between
   stay a finding until they rotate out, because whoever rewrites lines and
   invents entries for them leaves the same picture. If the secret never
-  changed, the message about entries of another `SECRET_KEY` alone means that
-  somebody wrote to the seal.
+  changed and nothing was restored, the message about entries of another secret
+  alone means that somebody wrote to the seal.
 - Lines an older release writes after a downgrade have no entry and are
   reported as findings once the newer release runs again.
 - A line whose entry could not be written, because the server was stopped hard
