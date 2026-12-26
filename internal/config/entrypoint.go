@@ -79,7 +79,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	external, _ := lookup("SECRET_KEY_FILE")
 	// The secret an installation already uses stays in use: releases up to
 	// 3.6.4 ignored SECRET_KEY_FILE, and its data depends on the other one.
-	inUse := ""
+	inUse, used := "", []byte(nil)
 	switch {
 	case external == "":
 	case !entrypointPlaceholder(env):
@@ -96,7 +96,17 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 		return SecretResolution{Key: NewSecret([]byte(key)), Source: SecretFromEnvironment, File: file, external: true}, nil, nil
 	}
 	if inUse != "" {
-		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY_FILE", Message: "not used: the secret in " + inUse + " stays in use. To switch, put the same secret into the file SECRET_KEY_FILE names and remove " + inUse + " while WebSSH is stopped"})
+		if inUse != "SECRET_KEY" {
+			raw, _ := readSecretFile(fsys, inUse)
+			used = fileSecret(raw)
+		}
+		msg := "not used: the secret in " + inUse + " stays in use. "
+		if used != nil && conflictingSecretFile(fsys, external, string(used)) {
+			msg += "The file SECRET_KEY_FILE names holds another one. If the start stops because the secret does not match the database, " + inUse + " is the wrong one, for example created while SECRET_KEY_FILE was not set: remove it while WebSSH is stopped"
+		} else {
+			msg += "To switch, put the same secret into the file SECRET_KEY_FILE names and remove " + inUse + " while WebSSH is stopped"
+		}
+		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY_FILE", Message: msg})
 	}
 	if !entrypointPlaceholder(env) {
 		if conflictingSecretFile(fsys, file, env) {
@@ -143,7 +153,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	res.Key = NewSecret([]byte(key))
 	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file.", Routine: RoutineInfo})
 	if existing := existingData(fsys, dataDir); existing != "" {
-		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})
+		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read. If the start stops, set SECRET_KEY or SECRET_KEY_FILE as before and remove " + file})
 	}
 	return res, warns, nil
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func testSeal(key string) *Seal {
@@ -336,7 +337,7 @@ func TestSealWithoutTheLock(t *testing.T) {
 	s := newSealedLog(t)
 	l := s.open(Options{Seal: s.seal})
 	l.Event(Info, "FIRST")
-	lockSeal = func(uintptr) (func(), error) { return func() {}, os.ErrPermission }
+	lockSeal = func(uintptr, time.Duration) (func(), error) { return func() {}, os.ErrPermission }
 	t.Cleanup(func() { lockSeal = lockFile })
 	l.Event(Info, "UNLOCKED")
 	if l.lastErr == nil {
@@ -345,6 +346,38 @@ func TestSealWithoutTheLock(t *testing.T) {
 	lockSeal = lockFile
 	l.Event(Info, "LAST")
 	if r := s.check(); r.Lines != 3 || r.Sealed != 2 || r.Unsealed != 1 || r.Changed+r.Missing != 0 {
+		t.Fatalf("report %+v", r)
+	}
+}
+
+// Another program that keeps the lock delays one line, not the start and
+// not every sign-in; once it lets go, lines are sealed again.
+func TestSealWhileTheLockIsHeld(t *testing.T) {
+	s := newSealedLog(t)
+	s.write(1)
+	f, err := os.Open(filepath.Join(s.dir, SealFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	release, err := lockFile(f.Fd(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	l := s.open(Options{Seal: s.seal})
+	if l.SealError() != nil || time.Since(started) > lockWait/2 {
+		t.Fatalf("open took %v: %v", time.Since(started), l.SealError())
+	}
+	for range 5 {
+		l.Event(Info, "HELD")
+	}
+	if took := time.Since(started); took < lockWait || took > 2*lockWait {
+		t.Fatalf("five lines took %v", took)
+	}
+	release()
+	l.Event(Info, "FREE")
+	if r := s.check(); r.Lines != 7 || r.Sealed != 2 || r.Unsealed != 5 || r.Changed+r.Missing != 0 {
 		t.Fatalf("report %+v", r)
 	}
 }

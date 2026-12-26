@@ -36,6 +36,8 @@ secrets:
 
 An installation that already has a secret keeps it: while `SECRET_KEY` is set or `DATA_DIR/secret_key` exists, `SECRET_KEY_FILE` is not read and the start logs a warning that says so. Releases up to 3.6.4 ignored the setting, so an installation that has it set already does not change its secret with the upgrade.
 
+If WebSSH was once started without the setting, it created a new `DATA_DIR/secret_key` that does not match the data, and the start stops with `keyring_material`. Stop WebSSH, remove that file and set `SECRET_KEY_FILE` again; the data itself is unchanged.
+
 Compose mounts the file with the owner and mode it has on the host, so the user of the container (uid 1000 unless changed) must be able to read it. To move an existing installation, put the current secret into the file (the value of `SECRET_KEY`, or the content of `DATA_DIR/secret_key`), then remove `SECRET_KEY` from the environment or delete `DATA_DIR/secret_key` while WebSSH is stopped.
 
 Releases that do not know the setting (3.6.4 and older) ignore it. Before going back to one, set `SECRET_KEY` again or put the secret back into `DATA_DIR/secret_key`; otherwise the older release generates a new secret and cannot open the stored keys and passwords.

@@ -403,7 +403,8 @@ func TestExternalSecretLeavesTheSecretInUse(t *testing.T) {
 				t.Fatalf("SECRET_KEY_FILE %q: source %q, err %v", external, res.Source, err)
 			}
 			if !slices.ContainsFunc(warns, func(w Warning) bool {
-				return w.Variable == "SECRET_KEY_FILE" && !strings.Contains(w.Message, want)
+				return w.Variable == "SECRET_KEY_FILE" && !strings.Contains(w.Message, want) &&
+					strings.Contains(w.Message, "is the wrong one") == (external == path && source == SecretFromFile)
 			}) {
 				t.Fatalf("SECRET_KEY_FILE %q: no warning about the unused setting in %v", external, warns)
 			}

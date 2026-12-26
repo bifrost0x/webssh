@@ -67,6 +67,7 @@ type sealFile struct {
 	file *os.File
 	size int64  // after this process's last append
 	prev string // the record that ends at size
+	busy bool   // the last lock was not free in time
 }
 
 func openSeal(path string, seal *Seal) (*sealFile, error) {
@@ -79,8 +80,8 @@ func openSeal(path string, seal *Seal) (*sealFile, error) {
 		return nil, fmt.Errorf("audit: %s is not a regular file", path)
 	}
 	// A file system without locks fails here once, not at every line.
-	unlock, err := lockSeal(f.Fd())
-	if err != nil {
+	unlock, err := lockSeal(f.Fd(), 0)
+	if err != nil && !errors.Is(err, errLocked) {
 		_ = f.Close()
 		return nil, fmt.Errorf("audit: lock seal: %w", err)
 	}
@@ -89,11 +90,19 @@ func openSeal(path string, seal *Seal) (*sealFile, error) {
 }
 
 // lock is taken before the line is written and released after its record.
+// Every sign-in writes a line, so only the first one waits for a program
+// that keeps the lock.
 func (s *sealFile) lock() (func(), error) {
 	if s == nil {
 		return func() {}, nil
 	}
-	return lockSeal(s.file.Fd())
+	wait := lockWait
+	if s.busy {
+		wait = 0
+	}
+	unlock, err := lockSeal(s.file.Fd(), wait)
+	s.busy = errors.Is(err, errLocked)
+	return unlock, err
 }
 
 // lockSeal is replaced by the test of a lock that cannot be taken.
