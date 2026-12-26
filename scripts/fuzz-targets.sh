@@ -15,7 +15,9 @@ failed=""
 
 for module in . third_party/go-smb2; do
 	cd "$root/$module"
-	targets="$(go test -list '^Fuzz' ./... | awk '/^Fuzz/ {names[++n] = $1} /^ok/ {for (i = 1; i <= n; i++) print $2, names[i]; n = 0}')"
+	# On its own, so a package that does not compile ends the run.
+	list="$(go test -list '^Fuzz' ./...)"
+	targets="$(printf '%s\n' "$list" | awk '/^Fuzz/ {names[++n] = $1} /^ok/ {for (i = 1; i <= n; i++) print $2, names[i]; n = 0}')"
 	[ -n "$targets" ] || { echo "no fuzz targets found in $module" >&2; exit 1; }
 	while read -r package name; do
 		echo "fuzzing $package $name"

@@ -15,6 +15,7 @@ import (
 
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/config"
+	"github.com/bifrost0x/webssh/internal/platform"
 )
 
 // streams are the standard streams of one command run.
@@ -76,6 +77,11 @@ func usage() string {
 
 func main() {
 	s := streams{stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr}
+	// Every command, not only serve: the health check of the container has
+	// SECRET_KEY in its environment too.
+	if err := platform.HideMemory(); err != nil {
+		write(s.stderr, "webssh: process memory stays readable for programs of the same user: "+err.Error()+"\n")
+	}
 	path, err := config.DotenvFile()
 	if err != nil {
 		write(s.stderr, "webssh: "+err.Error()+"\n")

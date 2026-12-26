@@ -26,7 +26,7 @@ WebSSH includes:
 - `HttpOnly`, `SameSite=Lax` session cookies and `Secure` cookies in production;
 - Content Security Policy, HSTS (in every profile unless `DEBUG=true`; see `HSTS_MAX_AGE`), frame denial, MIME sniffing prevention, a referrer policy that names WebSSH to no other site, a permissions policy that turns off unused browser features, and a same-origin resource policy;
 - one named Trusted Types policy for every place where a page turns text into markup or loads a script. Browsers that support Trusted Types check it in report-only mode: nothing is blocked, and a place that bypasses the policy is written to the audit log (see [policy reports](Administration-Audit-and-Diagnostics#policy-reports));
-- a server process whose memory and environment other programs of the same user cannot read and that writes no core dump;
+- processes whose memory and environment other programs of the same user cannot read and that write no core dump: the server, the health check and every other `webssh` command;
 - per-user ownership checks for sessions, transfers, files, profiles, keys, and host-key data;
 - bounded connection, transfer, temporary-storage, and background-work quotas;
 - login, reauthentication, connection, backup, and default rate limits; second

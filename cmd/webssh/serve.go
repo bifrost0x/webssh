@@ -181,9 +181,6 @@ func runServe(ctx context.Context, args []string, s streams) int {
 		return usageError(s.stderr, "serve: "+err.Error())
 	}
 	logger := slog.New(slog.NewTextHandler(s.stderr, nil))
-	if err := platform.HideMemory(); err != nil {
-		logger.Warn("process memory stays readable for programs of the same user", "err", err)
-	}
 	sigCtx, force, stop := withShutdownSignals(ctx)
 	defer stop()
 	if err := serve(sigCtx, opts, logger, buildSystem(s.stdout), force, nil); err != nil {
