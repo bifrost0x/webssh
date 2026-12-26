@@ -12,7 +12,7 @@ test('a refused resource is reported once with its cause', async ({page}) => {
     });
     const answered = page.waitForResponse(response => response.url().endsWith('/api/account/policy-violations'));
     await page.evaluate(host => {
-        for (let attempt = 0; attempt < 3; attempt++) new Image().src = `https://${host}/pixel.png`;
+        for (let attempt = 0; attempt < 3; attempt++) new Image().src = `https://${host}/pixel.png?token=secret#part`;
     }, deliberate);
     expect((await answered).status()).toBe(204);
     await page.waitForTimeout(300);
@@ -29,15 +29,37 @@ test('markup written past the page policy is reported, a browser extension is no
         return route.fulfill({status: 204});
     });
     await page.evaluate(() => {
-        document.dispatchEvent(new SecurityPolicyViolationEvent('securitypolicyviolation', {
-            disposition: 'enforce', effectiveDirective: 'script-src-elem', blockedURI: 'chrome-extension://abc/inject.js',
-        }));
+        // Chromium names an extension by its scheme alone, others in full.
+        for (const blockedURI of ['chrome-extension', 'moz-extension://abc/inject.js']) {
+            document.dispatchEvent(new SecurityPolicyViolationEvent('securitypolicyviolation', {
+                disposition: 'enforce', effectiveDirective: 'script-src-elem', blockedURI,
+            }));
+        }
         const probe = document.createElement('div');
         probe.innerHTML = '<b>unchecked</b>';
     });
     await expect.poll(() => reports.length).toBe(1);
     expect(reports[0]).toMatchObject({mode: 'report', directive: 'require-trusted-types-for'});
 });
+
+// Injected markup is refused while the page still loads, before the script
+// that sends the report has run.
+// An ordinary user gets the error page at /admin.
+for (const [path, user] of [['/', 'e2e_admin'], ['/security', 'e2e_admin'], ['/change-password', 'e2e_admin'], ['/admin', 'e2e_user']]) {
+    test(`a refusal while ${path} loads is reported`, async ({page}) => {
+        await login(page, user, {workspace: false});
+        await page.route(url => url.pathname === path, async route => {
+            const response = await route.fetch();
+            const body = await response.text();
+            await route.fulfill({response, body: body.replace('</head>', `</head><img src="https://${deliberate}/early.png">`)});
+        });
+        const answered = page.waitForResponse(response => response.url().endsWith('/api/account/policy-violations'));
+        await page.goto(path);
+        const response = await answered;
+        expect(response.status()).toBe(204);
+        expect(response.request().postDataJSON()).toMatchObject({mode: 'enforce', blocked: `https://${deliberate}/early.png`, page: path});
+    });
+}
 
 test('the sign-in page loads the policy and stays silent', async ({page}) => {
     const reports = [];

@@ -21,23 +21,28 @@
     window.trustedScriptURL = url => policy.createScriptURL(String(url));
 
     // Browser extensions run into the policy too; their attempts say nothing
-    // about WebSSH.
-    const foreign = /^(chrome|moz|safari|safari-web)-extension:|^webkit-masked-url:/;
+    // about WebSSH. Browsers name some of them by the scheme alone.
+    const foreign = /^((chrome|moz|safari|safari-web)-extension|webkit-masked-url)(:|$)/;
+    // An address without its query and fragment, which can hold secrets.
+    const place = address => String(address || '').split(/[?#]/)[0].slice(0, 200);
     const maxReports = 5;
     const seen = new Set();
     document.addEventListener('securitypolicyviolation', event => {
         const report = {
             mode: event.disposition === 'report' ? 'report' : 'enforce',
             directive: String(event.effectiveDirective || ''),
-            blocked: String(event.blockedURI || '').slice(0, 200),
-            source: String(event.sourceFile || '').slice(0, 200),
+            blocked: place(event.blockedURI),
+            source: place(event.sourceFile),
             line: Number(event.lineNumber) || 0,
-            page: location.pathname.slice(0, 200),
+            page: place(location.pathname),
         };
         const key = JSON.stringify(report);
         if (foreign.test(report.blocked) || foreign.test(report.source) || seen.has(key) || seen.size >= maxReports) return;
         seen.add(key);
-        // Only a signed-in page is recorded; the answer does not matter here.
-        window.WebSSHHttp?.send('/api/account/policy-violations', {body: report, keepalive: true}).catch(() => {});
+        // The server records it for a signed-in user and refuses it otherwise.
+        const send = () => window.WebSSHHttp?.send('/api/account/policy-violations', {body: report, keepalive: true}).catch(() => {});
+        // While the page loads, http-client.js may still be missing.
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', send, {once: true});
+        else send();
     });
 })();
