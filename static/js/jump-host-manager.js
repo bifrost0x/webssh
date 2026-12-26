@@ -132,7 +132,7 @@ window.JumpHostManager = {
             return;
         }
         const current = select.value;
-        select.innerHTML = '';
+        select.replaceChildren();
         const none = document.createElement('option');
         none.value = '';
         none.textContent = window.i18n ? i18n.t('connection.noJumpHost') : 'None (direct connection)';
@@ -177,7 +177,7 @@ window.JumpHostManager = {
             container.replaceChildren(empty);
             return;
         }
-        container.innerHTML = '';
+        container.replaceChildren();
         this.jumpHosts.forEach(j => {
             const item = document.createElement('div');
             item.className = 'key-item';

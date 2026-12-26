@@ -502,7 +502,7 @@
             ));
 
             const lineCount = display === '' ? 1 : display.split('\n').length;
-            lineNumbersEl.innerHTML = Array.from({ length: lineCount }, (_, i) => i + 1).join('<br>');
+            lineNumbersEl.innerHTML = trustedHTML(Array.from({ length: lineCount }, (_, i) => i + 1).join('<br>'));
 
             if (truncated) {
                 document.getElementById('previewTruncatedSize').textContent = this.formatFileSize(readSize);

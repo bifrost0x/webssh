@@ -15,7 +15,7 @@ function setup(profiles) {
 }
 
 function element() {
-    return {children: [], innerHTML: '', title: '', appendChild(child) { this.children.push(child); }};
+    return {children: [], title: '', replaceChildren() { this.children = []; }, appendChild(child) { this.children.push(child); }};
 }
 
 test('a saved host names the tab instead of its address', () => {

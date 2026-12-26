@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/audit"
+	"github.com/bifrost0x/webssh/internal/auth"
 	"github.com/bifrost0x/webssh/internal/auth/stepup"
 	"github.com/bifrost0x/webssh/internal/buildinfo"
 	"github.com/bifrost0x/webssh/internal/httpapi"
@@ -55,6 +57,10 @@ func wireOperations(sys *system) error {
 	(&operations.SecurityCheckHTTP{InstanceHTTP: instanceHTTP, Facts: securityFacts{sys}, HTTPS: httpapi.ReachedOverHTTPS}).Register(mux)
 	(&audit.HTTP{Logger: sys.audit, Retention: sys.settings, StepUp: sys.stepup, Enabled: sys.cfg.Audit.ExportEnabled,
 		Log: sys.log}).Register(mux)
+	(&audit.Violations{Logger: sys.audit, Allow: func(userID int64) bool {
+		ok, _ := sys.limiter.AllowAccount("policy-violation:user:"+strconv.FormatInt(userID, 10), auth.Rule{Limit: 10, Window: time.Hour})
+		return ok
+	}}).Register(mux)
 	(&operations.SupportHTTP{Facts: supportFacts{sys}, HTTPS: httpapi.ReachedOverHTTPS}).Register(mux)
 	return nil
 }

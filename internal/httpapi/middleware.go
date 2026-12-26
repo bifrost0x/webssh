@@ -36,6 +36,11 @@ const contentSecurityPolicy = "default-src 'self'; " +
 	"object-src 'none'; " +
 	"frame-ancestors 'none';"
 
+// trustedTypesPolicy is sent as report-only for now: the browser reports
+// markup and script sinks that bypass the pages' one policy
+// (static/js/page-security.js) without refusing them.
+const trustedTypesPolicy = "require-trusted-types-for 'script'; trusted-types webssh"
+
 // permissionsPolicy turns off browser features WebSSH never uses, so a
 // script that got in cannot reach them either. Clipboard stays allowed:
 // copy and paste are core terminal actions.
@@ -49,12 +54,15 @@ const permissionsPolicy = "accelerometer=(), camera=(), display-capture=(), geol
 // embedding answers, static files included.
 func setSecurityHeaders(h http.Header, cfg config.Config) {
 	h.Set("Content-Security-Policy", contentSecurityPolicy)
+	h.Set("Content-Security-Policy-Report-Only", trustedTypesPolicy)
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-XSS-Protection", "0")
-	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Permissions-Policy", permissionsPolicy)
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	// No Cross-Origin-Opener-Policy: the confirmation through an identity
+	// provider runs in a window of its own, and the page would lose it.
 	if !cfg.Debug {
 		h.Set("Strict-Transport-Security", hstsValue(cfg.Cookies))
 	}

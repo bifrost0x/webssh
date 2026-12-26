@@ -47,6 +47,9 @@ type Options struct {
 	// Console receives a copy of every line, as the Python release writes
 	// its audit lines to standard output too. Nil writes no copy.
 	Console io.Writer
+	// Seal makes the records of SealFileName for every line; nil writes
+	// no seal.
+	Seal *Seal
 	// Now replaces the clock in tests.
 	Now func() time.Time
 }
@@ -59,6 +62,8 @@ type Logger struct {
 	path    string
 	file    *os.File
 	size    int64
+	seal    *sealFile
+	sealErr error
 	opts    Options
 	lastErr error
 }
@@ -85,7 +90,28 @@ func Open(logsDir string, o Options) (*Logger, error) {
 	if err := l.open(); err != nil {
 		return nil, err
 	}
+	if o.Seal != nil {
+		l.seal, l.sealErr = openSeal(filepath.Join(logsDir, SealFileName), o.Seal)
+	}
 	return l, nil
+}
+
+// SealError says why the last line got no seal entry although Options.Seal
+// is set. It is no failure of the log: the line is written, and CheckSeal
+// reports it.
+func (l *Logger) SealError() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.sealErr
+}
+
+// sealed notes the outcome of sealing a line; the console names a failure
+// once, not for every line.
+func (l *Logger) sealed(err error) {
+	if err != nil && l.sealErr == nil && l.opts.Console != nil {
+		_, _ = io.WriteString(l.opts.Console, l.line(Warning, "AUDIT_LOG_SEAL_FAILED | error="+sanitize(err.Error())))
+	}
+	l.sealErr = err
 }
 
 func (l *Logger) open() error {
@@ -251,18 +277,48 @@ func (l *Logger) append(text string) []error {
 		return nil
 	}
 	var errs []error
-	if err := l.rolloverIfNeeded(int64(len(text))); err != nil {
+	seal := l.seal
+	unlock, err := seal.lock()
+	if err != nil {
+		// Another writer may be between a line and its record: the line is
+		// written without one and the check reports it.
+		l.sealed(fmt.Errorf("audit: lock seal: %w", err))
+		seal = nil
+	}
+	defer unlock()
+	if err := l.followRotation(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := l.rolloverIfNeeded(int64(len(text)), seal); err != nil {
 		errs = append(errs, err)
 		if l.file == nil {
 			return errs
 		}
 	}
-	n, err := io.WriteString(l.file, text)
+	n, err := io.WriteString(l.file, l.lineEnd()+text)
 	l.size += int64(n)
 	if err != nil {
-		errs = append(errs, fmt.Errorf("audit: write: %w", err))
+		return append(errs, fmt.Errorf("audit: write: %w", err))
+	}
+	if seal != nil {
+		l.sealed(seal.add(text))
 	}
 	return errs
+}
+
+// lineEnd ends a line that a full disk or a crash cut short, so the next
+// one does not become part of it.
+func (l *Logger) lineEnd() string {
+	f, size, err := openRegular(l.path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	last := make([]byte, 1)
+	if _, err := f.ReadAt(last, size-1); err != nil || last[0] == '\n' {
+		return ""
+	}
+	return "\n"
 }
 
 func (l *Logger) fail(err error) {
@@ -270,32 +326,6 @@ func (l *Logger) fail(err error) {
 	if l.opts.Console != nil {
 		_, _ = io.WriteString(l.opts.Console, l.line(Error, "AUDIT_LOG_WRITE_FAILED"))
 	}
-}
-
-// rolloverIfNeeded is RotatingFileHandler.shouldRollover/doRollover: an
-// empty file is never rotated; otherwise the file rotates when the new
-// line would reach MaxBytes.
-func (l *Logger) rolloverIfNeeded(n int64) error {
-	if l.opts.MaxBytes <= 0 || l.size == 0 || l.size+n < l.opts.MaxBytes {
-		return nil
-	}
-	if err := l.file.Close(); err != nil {
-		l.file = nil
-		return fmt.Errorf("audit: close for rotation: %w", err)
-	}
-	l.file = nil
-	for i := l.opts.BackupCount - 1; i >= 1; i-- {
-		src := l.path + "." + strconv.Itoa(i)
-		if _, err := os.Stat(src); err == nil {
-			if err := os.Rename(src, l.path+"."+strconv.Itoa(i+1)); err != nil {
-				return errors.Join(fmt.Errorf("audit: rotate: %w", err), l.open())
-			}
-		}
-	}
-	if err := os.Rename(l.path, l.path+".1"); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return errors.Join(fmt.Errorf("audit: rotate: %w", err), l.open())
-	}
-	return l.open()
 }
 
 // Close closes the file and reports the last write failure, if any.
@@ -306,6 +336,10 @@ func (l *Logger) Close() error {
 	if l.file != nil {
 		err = l.file.Close()
 		l.file = nil
+	}
+	if l.seal != nil {
+		_ = l.seal.close()
+		l.seal = nil
 	}
 	return errors.Join(l.lastErr, err)
 }

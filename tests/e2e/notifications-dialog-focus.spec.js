@@ -166,7 +166,7 @@ async function addDialog(page, id) {
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-hidden', 'true');
-        modal.innerHTML = `<div class="modal-content"><div class="modal-body">
+        modal.innerHTML = trustedHTML(`<div class="modal-content"><div class="modal-body">
             <input id="${dialogId}-first" aria-label="first">
             <button type="button" id="${dialogId}-middle">Middle</button>
             <input id="${dialogId}-last" aria-label="last">
@@ -175,7 +175,7 @@ async function addDialog(page, id) {
             <button type="button" style="display:none">Not displayed</button>
             <button type="button" tabindex="-1">Skipped</button>
             <button type="submit" id="${dialogId}-submit" disabled>Disabled submit</button>
-        </div></div>`;
+        </div></div>`);
         document.body.appendChild(modal);
     }, id);
 }

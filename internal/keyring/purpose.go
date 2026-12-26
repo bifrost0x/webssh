@@ -39,10 +39,11 @@ const (
 	GitHubClientSecret Purpose = "github_client_secret" // #nosec G101 -- a key purpose name; seals the GitHub client secret (Seal)
 	FactorBootstrap    Purpose = "factor_bootstrap"     // stored form of one-time factor bootstrap codes (MAC)
 	BackupDownload     Purpose = "backup_download"      // one-time download tokens of online backups (MAC)
+	AuditSeal          Purpose = "audit_seal"           // checksums of the audit log's lines (MAC)
 )
 
 var purposes = []Purpose{SSHKey, TOTP, SessionToken, CSRF, StepUpGrant, WebAuthnChallenge, BrowserScope, FeatureApproval,
-	Credential, GitHubClientSecret, FactorBootstrap, BackupDownload}
+	Credential, GitHubClientSecret, FactorBootstrap, BackupDownload, AuditSeal}
 
 // Purposes returns the closed list.
 func Purposes() []Purpose { return slices.Clone(purposes) }

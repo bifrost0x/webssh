@@ -314,7 +314,7 @@ class SFTPFileManager extends window.FileConnections {
             dialog.setAttribute('aria-modal', 'true');
             dialog.setAttribute('aria-labelledby', 'fmConflictTitle');
             dialog.setAttribute('aria-describedby', 'fmConflictMessage');
-            dialog.innerHTML = `
+            dialog.innerHTML = trustedHTML(`
                 <div class="fm-conflict-content">
                     <div class="fm-conflict-title" id="fmConflictTitle">
                         <span class="material-icons fm-conflict-title-icon" aria-hidden="true">warning</span>
@@ -334,7 +334,7 @@ class SFTPFileManager extends window.FileConnections {
                         <button type="button" class="btn btn-secondary" data-conflict-action="skip">${this.escapeHtml(this.t('fm.skip', 'Skip'))}</button>
                         ${allowReplace ? `<button type="button" class="btn btn-primary" data-conflict-action="replace">${this.escapeHtml(this.t('fm.overwrite', 'Overwrite'))}</button>` : ''}
                     </div>
-                </div>`;
+                </div>`);
             const previousFocus = document.activeElement;
             const buttons = Array.from(dialog.querySelectorAll('[data-conflict-action]'));
             const applyAll = dialog.querySelector('[data-conflict-apply-all]');
@@ -972,7 +972,7 @@ class SFTPFileManager extends window.FileConnections {
                 <div class="fm-source-group-items">${rows}</div>
             </section>` };
         }).filter(Boolean);
-        container.innerHTML = renderedGroups.length > 0
+        container.innerHTML = trustedHTML(renderedGroups.length > 0
             ? `<div class="fm-source-primary-groups">${renderedGroups.map(group => group.html).join('')}</div>`
             : hasAvailableSources
                 ? `<div class="fm-source-no-results">${this.escapeHtml(this.t('fm.workspace.noSources', 'No matching sources'))}</div>`
@@ -980,7 +980,7 @@ class SFTPFileManager extends window.FileConnections {
                     <span class="material-icons" aria-hidden="true">link_off</span>
                     <strong>${this.escapeHtml(this.t('fm.workspace.noAvailableSources', 'No sources available'))}</strong>
                     <span>${this.escapeHtml(this.t('fm.workspace.noAvailableSourcesHint', 'Open an SSH session or create a new SFTP connection below.'))}</span>
-                </div>`;
+                </div>`);
     }
 
     sourceLauncherStatus(source) {
@@ -1034,7 +1034,7 @@ class SFTPFileManager extends window.FileConnections {
         const container = document.getElementById(`fm${this.capitalize(pane)}Tabs`);
         if (!container) return;
         const activeTab = this.workspace.getActiveTab(pane);
-        container.innerHTML = this.workspace.getTabs(pane).map(tab => `
+        container.innerHTML = trustedHTML(this.workspace.getTabs(pane).map(tab => `
             <div class="fm-source-tab${activeTab?.id === tab.id ? ' active' : ''}${tab.paneState.lost ? ' lost' : ''}" role="tab" aria-selected="${activeTab?.id === tab.id}">
                 <button type="button" class="fm-source-tab-activate" data-tab-id="${this.escapeHtml(tab.id)}">
                     <span class="fm-connection-dot" aria-hidden="true"></span>
@@ -1044,7 +1044,7 @@ class SFTPFileManager extends window.FileConnections {
                 <button type="button" class="fm-source-tab-close" data-close-tab="${this.escapeHtml(tab.id)}" aria-label="${this.escapeHtml(this.t('fm.workspace.closeSource', 'Close source'))}">
                     <span class="material-icons" aria-hidden="true">close</span>
                 </button>
-            </div>`).join('') + this.pendingTabMarkup(pane);
+            </div>`).join('') + this.pendingTabMarkup(pane));
         this.revealActiveSourceTab(pane);
     }
 
@@ -1069,23 +1069,23 @@ class SFTPFileManager extends window.FileConnections {
             ? `<span class="fm-pane-label">${this.escapeHtml(paneLabel)}</span>`
             : '';
         if (!tab) {
-            container.innerHTML = `
+            container.innerHTML = trustedHTML(`
                 ${paneBadge}
-                <span class="fm-source-identity-empty">${this.escapeHtml(this.t('fm.selectSourceAbove', 'Select a source above'))}</span>`;
+                <span class="fm-source-identity-empty">${this.escapeHtml(this.t('fm.selectSourceAbove', 'Select a source above'))}</span>`);
             return;
         }
         if (tab.paneState.lost) {
-            container.innerHTML = paneBadge;
+            container.innerHTML = trustedHTML(paneBadge);
             return;
         }
-        container.innerHTML = `
+        container.innerHTML = trustedHTML(`
             ${paneBadge}
             <span class="fm-source-identity-name">${this.escapeHtml(tab.source.label || '')}</span>
             <span class="fm-protocol-badge">${this.escapeHtml(this.protocolBadge(tab.source))}</span>
             <span class="fm-source-identity-endpoint">${this.escapeHtml(tab.source.endpoint || '')}</span>
             <span class="fm-source-identity-security"><span class="material-icons" aria-hidden="true">verified_user</span>${this.escapeHtml(this.sourceSecurityLabel(tab.source))}</span>
             ${this.sourceAccessLabel(tab.source) ? `<span class="fm-source-identity-access" data-state="${this.escapeHtml(this.sourceAccessState(tab.source))}"><span class="material-icons" aria-hidden="true">${this.sourceAccessState(tab.source) === 'readonly' ? 'lock' : this.sourceAccessState(tab.source) === 'write' ? 'edit' : 'help_outline'}</span>${this.escapeHtml(this.sourceAccessLabel(tab.source))}</span>` : ''}
-            ${this.sourceNotice(tab.source) ? `<span class="fm-source-identity-access fm-source-identity-notice" data-state="notice"><span class="material-icons" aria-hidden="true">info</span>${this.escapeHtml(this.sourceNotice(tab.source))}</span>` : ''}`;
+            ${this.sourceNotice(tab.source) ? `<span class="fm-source-identity-access fm-source-identity-notice" data-state="notice"><span class="material-icons" aria-hidden="true">info</span>${this.escapeHtml(this.sourceNotice(tab.source))}</span>` : ''}`);
     }
 
     activateSourceTab(pane, tabId) {
@@ -1467,7 +1467,7 @@ class SFTPFileManager extends window.FileConnections {
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'fmModalTitle');
         modal.setAttribute('aria-hidden', 'true');
-        modal.innerHTML = `
+        modal.innerHTML = trustedHTML(`
             <div class="modal-content fm-modal-fullwidth">
                 <div class="modal-header fm-workspace-header">
                     <h2 id="fmModalTitle">
@@ -1678,7 +1678,7 @@ class SFTPFileManager extends window.FileConnections {
                     </button>
                 </div>
             </div>
-        `;
+        `);
 
         document.body.appendChild(modal);
         this.modal = modal;
@@ -2867,7 +2867,7 @@ class SFTPFileManager extends window.FileConnections {
 
         ['Left', 'Right'].forEach(side => {
             const group = document.getElementById(`fm${side}Sessions`);
-            group.innerHTML = '';
+            group.replaceChildren();
 
             this.availableSessions.forEach(session => {
                 const source = this.sourceDescriptorForSession(session);
@@ -3211,18 +3211,18 @@ class SFTPFileManager extends window.FileConnections {
         }
 
         if (state.loading) {
-            container.innerHTML = `
+            container.innerHTML = trustedHTML(`
                 <div class="fm-loading" role="status">
                     <div class="fm-loading-spinner"></div>
                     ${this.escapeHtml(this.t('fm.loading', 'Loading...'))}
                 </div>
-            `;
+            `);
             this.updatePaneStatus(pane);
             return;
         }
 
         if (state.error) {
-            container.innerHTML = `
+            container.innerHTML = trustedHTML(`
                 <div class="fm-error" role="alert">
                     <span class="material-icons fm-error-icon">error_outline</span>
                     <div class="fm-error-text">${this.escapeHtml(state.error)}</div>
@@ -3231,7 +3231,7 @@ class SFTPFileManager extends window.FileConnections {
                         ${this.escapeHtml(state.lost ? this.t('session.reconnect', 'Reconnect') : this.t('fm.retry', 'Retry'))}
                     </button>
                 </div>
-            `;
+            `);
             container.querySelector('.fm-error-retry')?.addEventListener('click', () => {
                 if (state.lost) {
                     this.reconnectSource(pane);
@@ -3263,7 +3263,7 @@ class SFTPFileManager extends window.FileConnections {
                         <span class="material-icons" aria-hidden="true">terminal</span>
                         <span>${this.escapeHtml(openLabel.replace('{label}', () => source.label || source.endpoint || ''))}</span>
                     </button>`).join('');
-            container.innerHTML = `
+            container.innerHTML = trustedHTML(`
                 <div class="fm-empty fm-source-empty-state">
                     <strong>${this.escapeHtml(this.t('fm.workspace.emptyTitle', 'Choose a connection to browse files'))}</strong>
                     <p>${this.escapeHtml(this.t('fm.workspace.sourceHint', 'Choose an active SSH session or a saved host.'))}</p>
@@ -3273,7 +3273,7 @@ class SFTPFileManager extends window.FileConnections {
                         <span>${this.escapeHtml(openSourceLabel)}</span>
                     </button>
                 </div>
-            `;
+            `);
             container.querySelector('.fm-empty-source-cta')?.addEventListener('click', () => this.openSourceLauncher(pane));
             container.querySelectorAll('[data-session-source]').forEach(button => button.addEventListener('click', () => {
                 const source = this.activeSessionSources().find(item => item.sourceId === button.dataset.sessionSource);
@@ -3370,7 +3370,7 @@ class SFTPFileManager extends window.FileConnections {
             `;
         }
 
-        container.innerHTML = html;
+        container.innerHTML = trustedHTML(html);
         container.setAttribute?.('role', 'listbox');
         container.setAttribute?.('aria-multiselectable', 'true');
         container.setAttribute?.('aria-label', [state.source?.label, state.path].filter(Boolean).join(': '));
@@ -4118,7 +4118,7 @@ class SFTPFileManager extends window.FileConnections {
         const selectedSummary = additionalCount > 0
             ? `${selectedNames} +${additionalCount}`
             : selectedNames;
-        dialog.innerHTML = `
+        dialog.innerHTML = trustedHTML(`
             <div class="fm-move-picker-content">
                 <header class="fm-move-picker-header">
                     <div>
@@ -4150,7 +4150,7 @@ class SFTPFileManager extends window.FileConnections {
                         ${this.escapeHtml(this.t('fm.movePickerMoveHere', 'Move here'))}
                     </button>
                 </footer>
-            </div>`;
+            </div>`);
         dialog.querySelectorAll('[data-move-picker-close]').forEach(button => {
             button.addEventListener('click', () => this.closeMovePicker());
         });
@@ -4574,7 +4574,7 @@ class SFTPFileManager extends window.FileConnections {
         if (list) {
             list.setAttribute('aria-busy', String(picker.loading));
             if (!preserveList) {
-                list.innerHTML = picker.loading && !picker.loadingMore
+                list.innerHTML = trustedHTML(picker.loading && !picker.loadingMore
                     ? `<div class="fm-move-picker-empty"><span class="spinner" aria-hidden="true"></span>${this.escapeHtml(this.t('fm.loading', 'Loading...'))}</div>`
                     : picker.error
                         ? `<div class="fm-move-picker-empty is-error"><span class="material-icons" aria-hidden="true">folder_off</span>${this.escapeHtml(this.t('fm.movePickerListFailed', 'The destination folder could not be opened.'))}</div>`
@@ -4590,7 +4590,7 @@ class SFTPFileManager extends window.FileConnections {
                                     this.isDirectoryContinuationCursor(picker.nextCursor)
                                         ? `<button type="button" class="btn btn-secondary btn-sm fm-load-more" data-move-picker-more>${this.escapeHtml(this.t('fm.loadMore', 'Load more'))}</button>`
                                         : ''
-                                );
+                                ));
             }
             const loadMore = list.querySelector?.('[data-move-picker-more]') || null;
             if (loadMore) {
@@ -6122,7 +6122,7 @@ class SFTPFileManager extends window.FileConnections {
         badge.style.display = summary.total > 0 ? 'inline' : 'none';
 
         if (page.entries.length === 0) {
-            container.innerHTML = `<div class="fm-empty" style="padding: 20px;">${this.escapeHtml(this.t('fm.noTransfers', 'No transfers'))}</div>`;
+            container.innerHTML = trustedHTML(`<div class="fm-empty" style="padding: 20px;">${this.escapeHtml(this.t('fm.noTransfers', 'No transfers'))}</div>`);
             return;
         }
 
@@ -6130,7 +6130,7 @@ class SFTPFileManager extends window.FileConnections {
         const focusedId = focused?.transferCancel || focused?.transferRecover;
         const drawn = this.drawnTransfers(container);
         const openDetails = new Set(Array.from(container.querySelectorAll?.('details[open]') || [], node => node.closest('[data-transfer-id]')?.dataset.transferId));
-        container.innerHTML = page.entries.map(t => {
+        container.innerHTML = trustedHTML(page.entries.map(t => {
             const endpoints = this.describeTransferEndpoints(t);
             const reason = t.status === 'error'
                 ? this.escapeHtml(t.error || this.transferFailureMessage(t.errorCode))
@@ -6175,7 +6175,7 @@ class SFTPFileManager extends window.FileConnections {
                 ` : ''}
             </div>
         `;
-        }).join('');
+        }).join(''));
         container.scrollTop = previousScrollTop;
         for (const row of container.querySelectorAll?.('[data-transfer-id]') || []) {
             if (openDetails.has(row.dataset.transferId)) row.querySelector('details')?.setAttribute('open', '');
@@ -6262,7 +6262,7 @@ class SFTPFileManager extends window.FileConnections {
 
         const items = this.getContextMenuItems(file, state, pane);
 
-        menu.innerHTML = items.map(item => {
+        menu.innerHTML = trustedHTML(items.map(item => {
             if (item.divider) {
                 return '<div class="fm-context-divider"></div>';
             }
@@ -6271,7 +6271,7 @@ class SFTPFileManager extends window.FileConnections {
                     <span class="fm-context-icon material-icons" aria-hidden="true">${this.escapeHtml(item.icon)}</span> ${this.escapeHtml(item.text)}
                 </div>
             `;
-        }).join('');
+        }).join(''));
 
         document.body.appendChild(menu);
         this.contextMenu = menu;
@@ -6599,7 +6599,7 @@ class SFTPFileManager extends window.FileConnections {
         if (!this.uploadProgressNotification) {
             this.uploadProgressNotification = document.createElement('div');
             this.uploadProgressNotification.className = 'upload-progress-notification';
-            this.uploadProgressNotification.innerHTML = `
+            this.uploadProgressNotification.innerHTML = trustedHTML(`
                 <div class="upload-progress-content">
                     <div class="upload-progress-icon">
                         <span class="material-icons spinning">cloud_upload</span>
@@ -6615,7 +6615,7 @@ class SFTPFileManager extends window.FileConnections {
                         </div>
                     </div>
                 </div>
-            `;
+            `);
 
             if (!document.getElementById('upload-progress-styles')) {
                 const style = document.createElement('style');
@@ -6776,7 +6776,7 @@ class SFTPFileManager extends window.FileConnections {
         const presentation = this.uploadBatchPresentation(batch);
         this.uploadProgressNotification.classList.remove('success', 'warning', 'error');
         this.uploadProgressNotification.classList.add(presentation.state);
-        this.uploadProgressNotification.innerHTML = `
+        this.uploadProgressNotification.innerHTML = trustedHTML(`
             <div class="upload-progress-content">
                 <div class="upload-progress-icon ${this.escapeHtml(presentation.state)}">
                     <span class="material-icons">${this.escapeHtml(presentation.icon)}</span>
@@ -6789,7 +6789,7 @@ class SFTPFileManager extends window.FileConnections {
                     ${presentation.cause ? `<div class="upload-progress-cause">${this.escapeHtml(presentation.cause)}</div>` : ''}
                 </div>
             </div>
-        `;
+        `);
 
         // A failure stays longer: its cause is meant to be read.
         setTimeout(() => {

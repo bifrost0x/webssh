@@ -34,6 +34,8 @@ function page({stored = null, urls = URLS, readyState = 'loading'} = {}) {
         window,
         document,
         URL,
+        trustedHTML: String,
+        trustedScriptURL: String,
         setTimeout(fn, delay) { timers.push({fn, delay}); return timers.length; },
         clearTimeout(id) { if (timers[id - 1]) timers[id - 1].cleared = true; },
         CustomEvent: class CustomEvent {

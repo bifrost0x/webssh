@@ -12,7 +12,7 @@
         pending = new Promise(resolve => {
             const script = document.createElement('script');
             script.dataset.previewHighlight = '';
-            script.src = source;
+            script.src = trustedScriptURL(source);
             script.async = true;
             let timer;
             const finish = value => {
@@ -56,7 +56,12 @@
             if (!highlighter || generations.get(element) !== generation
                     || element.textContent !== content || !isCurrent()) return;
             try {
-                highlighter.highlightElement(element);
+                if (!highlighter.getLanguage(language)) return;
+                // highlightElement would write its markup past the page's policy.
+                const result = highlighter.highlight(content, {language, ignoreIllegals: true});
+                element.innerHTML = trustedHTML(result.value);
+                element.classList.add('hljs', `language-${result.language}`);
+                element.dataset.highlighted = 'yes';
             } catch {
                 // Syntax colors are optional; copying and editing use plain text.
                 element.textContent = content;

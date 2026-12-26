@@ -124,9 +124,11 @@ var errNotMigrated = errors.New("the legacy data has not been migrated yet; star
 // openCommandAudit opens the audit log for a command that runs beside the
 // server or before it starts. It never rotates the file: the server keeps
 // it open, and a rename here would leave the server appending to the
-// rotated copy. The server rotates it on its own writes.
+// rotated copy. The server rotates it on its own writes. A keyring that
+// cannot be read leaves the lines unsealed, which `audit verify` reports.
 func openCommandAudit(cfg config.Config) (*audit.Logger, error) {
-	return audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName), audit.Options{BackupCount: cfg.Audit.BackupCount})
+	seal, _ := commandSeal(cfg)
+	return audit.Open(filepath.Join(cfg.DataDir, keyring.LogsDirName), audit.Options{BackupCount: cfg.Audit.BackupCount, Seal: seal})
 }
 
 // openGoData opens the Go database for an administrator command. When no

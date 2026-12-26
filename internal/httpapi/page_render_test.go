@@ -330,6 +330,23 @@ func TestRecoverySessionHidesAdministration(t *testing.T) {
 	}
 }
 
+// Every page can report what the browser refused: the client that sends the
+// report and the token it needs are part of each one.
+func TestEveryPageCanReportViolations(t *testing.T) {
+	r := testRenderer(t)
+	for _, p := range []Page{PageWorkspace, PageSettings, PageLogin, PageRegister, PageChangePassword, PageError} {
+		var buf bytes.Buffer
+		if err := r.Render(&buf, p, PageData{CSRFToken: "token-value", Kind: "forbidden"}); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"js/page-security.js", "js/http-client.js", `<meta name="csrf-token" content="token-value">`} {
+			if !strings.Contains(buf.String(), want) {
+				t.Errorf("page %s lacks %s", p, want)
+			}
+		}
+	}
+}
+
 func TestErrorPageFallsBackToHome(t *testing.T) {
 	var buf bytes.Buffer
 	if err := testRenderer(t).Render(&buf, PageError, PageData{BasePath: "/w", Kind: "not_found"}); err != nil {

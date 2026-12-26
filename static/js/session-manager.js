@@ -995,7 +995,7 @@ const SessionManager = {
 
     renderTabLabelContent(labelEl, sessionId) {
         const session = this.sessions[sessionId];
-        labelEl.innerHTML = '';
+        labelEl.replaceChildren();
         if (!session) return;
         if (session.displayName) {
             const nameSpan = document.createElement('span');
@@ -1116,7 +1116,7 @@ const SessionManager = {
         input.value = currentName;
         input.placeholder = defaultName;
 
-        labelElement.innerHTML = '';
+        labelElement.replaceChildren();
         labelElement.appendChild(input);
         input.focus();
         input.select();
@@ -1456,7 +1456,7 @@ const SessionManager = {
         this.parkTerminalWrappers();
 
         grid.className = `terminal-grid split-${layout}`;
-        grid.innerHTML = '';
+        grid.replaceChildren();
 
         for (let i = 0; i < layout; i++) {
             const pane = document.createElement('div');
@@ -1535,7 +1535,7 @@ const SessionManager = {
                 container.appendChild(child);
             }
         });
-        pane.innerHTML = '';
+        pane.replaceChildren();
 
         const sessionId = this.paneAssignments[paneIndex];
         const launcherSessionId = this.connectionLauncherSessions.get(paneIndex);
@@ -2427,7 +2427,7 @@ const SessionManager = {
         this.parkTerminalWrappers();
 
         grid.className = `terminal-grid split-${layout}`;
-        grid.innerHTML = '';
+        grid.replaceChildren();
 
         for (let i = 0; i < layout; i++) {
             const pane = document.createElement('div');
@@ -2594,7 +2594,7 @@ const SessionManager = {
         this.layout = 'windows';
         this.paneAssignments = sessionIds.length ? sessionIds.slice() : [null];
         grid.className = 'terminal-grid window-mode';
-        grid.innerHTML = '';
+        grid.replaceChildren();
         this.windowDesktop = TerminalWindows.createDesktop(grid, this.windowDesktopCallbacks());
 
         const fresh = [];
@@ -2655,7 +2655,7 @@ const SessionManager = {
         this.activePaneIndex = 0;
         const grid = this.ensureTerminalGrid();
         if (grid) {
-            grid.innerHTML = '';
+            grid.replaceChildren();
             grid.className = 'terminal-grid';
         }
         this.updateWindowTabState();

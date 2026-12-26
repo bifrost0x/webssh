@@ -43,7 +43,13 @@ test('custom backgrounds persist per theme and account in this browser, never on
     await reviewScreenshot(page, {path: test.info().outputPath('custom-background.png')});
     // A different authenticated namespace must not inherit this image.
     await page.evaluate(() => document.querySelector('meta[name="background-scope"]').content = 'a'.repeat(64));
-    await page.addScriptTag({url: '/static/js/theme-background.js'});
+    await page.evaluate(() => new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = window.trustedScriptURL('/static/js/theme-background.js');
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+    }));
     await expect(page.locator('body')).not.toHaveAttribute('data-custom-background');
     await expect(page.locator('body')).toHaveCSS('--theme-scene-image', /paper-pavilion.webp/);
     await settings(page);

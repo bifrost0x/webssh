@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,6 +47,8 @@ type SecretResolution struct {
 	Source SecretSource
 	// File is DATA_DIR/secret_key.
 	File string
+	// external says that the key was read from SECRET_KEY_FILE.
+	external bool
 }
 
 // entrypointPlaceholder is the placeholder test of entrypoint.sh: lower
@@ -73,6 +76,38 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	var warns []Warning
 	env, _ := lookup("SECRET_KEY")
 	file := dataDir + "/secret_key"
+	external, _ := lookup("SECRET_KEY_FILE")
+	// The secret an installation already uses stays in use: releases up to
+	// 3.6.4 ignored SECRET_KEY_FILE, and its data depends on the other one.
+	inUse, used := "", []byte(nil)
+	switch {
+	case external == "":
+	case !entrypointPlaceholder(env):
+		inUse = "SECRET_KEY"
+	case isRegularFile(fsys, file):
+		inUse = file
+	case isRegularFile(fsys, legacy):
+		inUse = legacy
+	default:
+		key, err := externalSecret(fsys, external)
+		if err != nil {
+			return SecretResolution{}, nil, err
+		}
+		return SecretResolution{Key: NewSecret([]byte(key)), Source: SecretFromEnvironment, File: file, external: true}, nil, nil
+	}
+	if inUse != "" {
+		if inUse != "SECRET_KEY" {
+			raw, _ := readSecretFile(fsys, inUse)
+			used = fileSecret(raw)
+		}
+		msg := "not used: the secret in " + inUse + " stays in use. "
+		if used != nil && conflictingSecretFile(fsys, external, string(used)) {
+			msg += "The file SECRET_KEY_FILE names holds another one. If the start stops because the secret does not match the database, " + inUse + " is the wrong one, for example created while SECRET_KEY_FILE was not set: remove it while WebSSH is stopped"
+		} else {
+			msg += "To switch, put the same secret into the file SECRET_KEY_FILE names and remove " + inUse + " while WebSSH is stopped"
+		}
+		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY_FILE", Message: msg})
+	}
 	if !entrypointPlaceholder(env) {
 		if conflictingSecretFile(fsys, file, env) {
 			warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "the secret in " + file + " differs from SECRET_KEY; SECRET_KEY is used, the file only once SECRET_KEY is removed. Remove the file while WebSSH is stopped if it does not belong to the data"})
@@ -118,7 +153,7 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 	res.Key = NewSecret([]byte(key))
 	warns = append(warns, Warning{Kind: WarnSecret, Message: "Generated a new SECRET_KEY and persisted it to " + file + ". Keep " + dataDir + " persistent (a volume under Docker) and in every backup; the stored keys and passwords need this file.", Routine: RoutineInfo})
 	if existing := existingData(fsys, dataDir); existing != "" {
-		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read"})
+		warns = append(warns, Warning{Kind: WarnSecret, Variable: "SECRET_KEY", Message: "a new secret was generated although " + existing + " exists; data encrypted with the previous secret cannot be read. If the start stops, set SECRET_KEY or SECRET_KEY_FILE as before and remove " + file})
 	}
 	return res, warns, nil
 }
@@ -128,6 +163,44 @@ func resolveSecretKey(fsys fileSystem, create func(path string, data []byte) err
 // secret.
 func fileSecret(raw []byte) []byte {
 	return bytes.TrimRight(bytes.ReplaceAll(raw, []byte{0}, nil), "\n")
+}
+
+// externalSecret reads the secret SECRET_KEY_FILE names: a file outside
+// the data directory, such as a Docker or Kubernetes secret, so that the
+// secret is neither in the environment nor next to the data it protects.
+// It takes the place of SECRET_KEY when an installation has neither that
+// nor DATA_DIR/secret_key. Whatever is wrong with it stops the
+// start: falling back to a generated secret would leave the stored keys
+// and passwords unreadable.
+func externalSecret(fsys fileSystem, path string) (string, error) {
+	if !strings.HasPrefix(path, "/") {
+		return "", configError("SECRET_KEY_FILE", "SECRET_KEY_FILE must be an absolute path.")
+	}
+	unreadable := func(err error) error {
+		// The path is named once, not again by the error of the call.
+		if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+			err = pathErr.Err
+		}
+		return configError("SECRET_KEY_FILE", fmt.Sprintf("could not read %s: %v", path, err))
+	}
+	info, err := fsys.Stat(path)
+	switch {
+	case err != nil:
+		return "", unreadable(err)
+	case !info.Mode().IsRegular():
+		return "", configError("SECRET_KEY_FILE", path+" is not a regular file")
+	case info.Size() > int64(maxExportedSecret):
+		return "", configError("SECRET_KEY_FILE", path+" is too large to be used as SECRET_KEY")
+	}
+	raw, err := readSecretFile(fsys, path)
+	if err != nil {
+		return "", unreadable(err)
+	}
+	key := string(fileSecret(raw))
+	if entrypointPlaceholder(key) {
+		return "", configError("SECRET_KEY_FILE", path+" holds no secret")
+	}
+	return key, nil
 }
 
 // conflictingSecretFile reports a readable secret file that holds another
@@ -212,7 +285,7 @@ func (r SecretResolution) Overlay(dataDir string, lookup LookupFunc) LookupFunc 
 		case secretSourceVariable:
 			return string(r.Source), true
 		case "SECRET_KEY":
-			if r.Source == SecretFromFile {
+			if r.Source == SecretFromFile || r.external {
 				return string(r.Key.value), true
 			}
 		}

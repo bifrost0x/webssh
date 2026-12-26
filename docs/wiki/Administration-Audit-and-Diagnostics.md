@@ -65,6 +65,98 @@ Host-key entries cover terminal, SFTP and automation connections; `hop` is
 
 Audit records are intended for investigation and accountability. They do not contain passwords, authentication tokens, private-key material, or file contents. Protect the log directory because event metadata can still reveal usernames, hosts, IP addresses, and administrative activity.
 
+### Seal
+
+Next to the log, `DATA_DIR/logs/security_audit.seal` holds one short entry per
+line: a checksum of the line and of the entry before it, made with a key
+derived from `SECRET_KEY`. The log itself keeps its format. `webssh audit
+verify` compares the two and changes nothing, so it also runs beside the
+server:
+
+```bash
+docker compose exec webssh /app/webssh audit verify
+```
+
+```text
+Audit log: 1842 lines, 1710 sealed since 2026-12-27T08:14:02.118420Z, 132 before that, which cannot be checked.
+The sealed lines are unchanged.
+```
+
+Exit status 1 and a finding with its place mean that a sealed line was
+changed or, unless it was among the oldest, removed, that lines were
+reordered, or that a line without an entry was added. The check reads the log
+and its numbered files; copies with another ending are not part of it. Lines
+from before the upgrade are counted but cannot be checked.
+While the log has lines and none of them is sealed, the command says so and
+also exits with 1; that is the state after the upgrade and after
+`rotate-secret-key` until the first event.
+
+What the seal shows and what it cannot:
+
+- It needs `SECRET_KEY` to make an entry. It therefore says something about
+  everyone who can write the log directory without knowing the secret: other
+  software on the volume, a copy that came back from somewhere else, an account
+  that reached the directory through a file source. If the secret lies in
+  `DATA_DIR/secret_key`, whoever reads the data directory has it; set
+  `SECRET_KEY` in the environment to keep the two apart.
+- Removing the newest lines together with their entries, or putting back older
+  copies of both files, leaves a log that fits its seal. Forward the log to a
+  second system if that matters.
+- Whoever removes, empties or replaces the seal file turns every line written
+  until then into a line from before the seal. Once the next line is sealed,
+  only the number of lines that cannot be checked shows it, or the time after
+  `sealed since` on a log that has not rotated since the upgrade.
+- Lines before the oldest sealed one are not checked at all. Whoever can write
+  the log directory can add, change or move lines there, or remove the oldest
+  lines with their entries. A new installation has no such lines, and their
+  number grows only when the secret changes, a backup is restored or somebody
+  tampers.
+- The oldest lines leave with the rotation of the log, and their entries with
+  them. If entries are left whose lines are gone, the command says how many,
+  and that is no finding: fewer rotated files or a rotation by an older
+  release cause it. On a log that never rotated it means that somebody removed
+  the oldest lines.
+- Entries belong to `SECRET_KEY` and the keyring of the installation. Lines
+  sealed with others cannot be checked. After
+  `rotate-secret-key` the older lines count as from before the seal. After a
+  restore of an archive from another host they do too. After a restore that
+  brings an earlier state of the secret back, the lines written in between
+  stay a finding until they rotate out, because whoever rewrites lines and
+  invents entries for them leaves the same picture. If the secret never
+  changed and nothing was restored, the message about entries of another secret
+  alone means that somebody wrote to the seal.
+- Lines an older release writes after a downgrade have no entry and are
+  reported as findings once the newer release runs again.
+- A line whose entry could not be written, because the server was stopped hard
+  at that moment, the disk was full or the seal file could not be locked, is
+  reported as a line without an entry. After a power failure the newest entry
+  can also be on the disk without its line, which is then reported as missing.
+- A seal file that WebSSH cannot open or lock does not stop the start or the
+  log. The start logs a warning with the cause, and the lines written until it
+  is fixed have no entry. If it fails later, standard output shows
+  `AUDIT_LOG_SEAL_FAILED` once. A seal file that belongs to `root` after a command
+  ran with `sudo` is the usual cause; give it the owner of the log.
+
+### Policy reports
+
+Every page carries a Content Security Policy and, in report-only mode, a
+Trusted Types policy. When the browser of a signed-in user refuses something
+under the first or notices a place that bypasses the second, the page reports
+it and WebSSH writes:
+
+| Event | Level | When | Fields |
+|---|---|---|---|
+| `CSP_VIOLATION` | WARNING | a page loaded or did something its policy does not allow | `user`, `user_id`, `ip`, `mode` (`enforce`: the browser blocked it; `report`: it was only noticed), `directive`, `blocked`, `source`, `line`, `page` |
+
+An entry means that a page tried something WebSSH does not do by itself: an
+injected script, a proxy or a browser extension that rewrites pages, or a
+defect in WebSSH. Entries with `mode=report` are worth an issue, since they
+would become errors once the policy is enforced. Requests of browser extensions
+are left out, a page sends each cause once and at most five, and an account
+can add ten entries an hour. Addresses are recorded without their query. The
+server refuses reports without a signed-in user, so nobody without an account
+can fill the log; that includes the page for an unknown address.
+
 ## Security check
 
 **Instance status** has a read-only **Security check** card. It states how the

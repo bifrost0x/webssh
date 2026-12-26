@@ -34,8 +34,9 @@ func TestSecurityHeadersOnEveryResponse(t *testing.T) {
 		}
 		for name, want := range map[string]string{
 			"X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "0",
-			"Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": permissionsPolicy,
-			"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+			"Referrer-Policy": "same-origin", "Permissions-Policy": permissionsPolicy,
+			"Strict-Transport-Security":           "max-age=31536000; includeSubDomains",
+			"Content-Security-Policy-Report-Only": "require-trusted-types-for 'script'; trusted-types webssh",
 		} {
 			if got := h.Get(name); got != want {
 				t.Errorf("%s: %s = %q, want %q", target, name, got, want)
@@ -51,6 +52,16 @@ func TestNoHSTSInDebug(t *testing.T) {
 	e := newEdge(t, withConfig(func(c *config.Config) { c.Debug = true }))
 	if got := e.do(req{target: "/health"}).Header().Get("Strict-Transport-Security"); got != "" {
 		t.Fatalf("HSTS %q in debug mode", got)
+	}
+}
+
+// The confirmation through an identity provider runs in a window the page
+// opened. With an opener policy the browser reports that window as closed
+// as soon as it shows the provider, and the page gives up.
+func TestNoOpenerPolicy(t *testing.T) {
+	e := newEdge(t, withConfig(func(c *config.Config) { c.Cookies.Secure = true }))
+	if got := e.do(req{target: "/health"}).Header().Get("Cross-Origin-Opener-Policy"); got != "" {
+		t.Errorf("Cross-Origin-Opener-Policy %q", got)
 	}
 }
 

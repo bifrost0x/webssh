@@ -1153,7 +1153,7 @@ function loadLocale(lang) {
     }
     const pending = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = url;
+        script.src = trustedScriptURL(url);
         script.async = true;
         const timer = setTimeout(() => {
             script.onload = null;
@@ -1307,7 +1307,7 @@ window.i18n = i18n;
 // Pages always load English themselves; later switches load asynchronously.
 if (i18n.currentLang !== 'en' && !loadedLocales.has(i18n.currentLang) && localeUrls[i18n.currentLang]
     && document.readyState === 'loading' && typeof document.write === 'function') {
-    document.write(`<script src="${localeUrls[i18n.currentLang]}"></script>`);
+    document.write(trustedHTML(`<script src="${localeUrls[i18n.currentLang]}"></script>`));
 }
 
 document.addEventListener('DOMContentLoaded', () => {

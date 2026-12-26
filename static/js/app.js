@@ -2286,13 +2286,13 @@
         }
 
         const renderShortcuts = () => {
-            list.innerHTML = '';
+            list.replaceChildren();
             shortcuts.forEach(shortcut => {
                 const row = document.createElement('div');
                 row.className = 'shortcut-row';
                 const label = window.i18n ? i18n.t(shortcut.labelKey) : shortcut.labelKey;
-                row.innerHTML = `<strong>${window.escapeHtml(shortcut.keys)}</strong>`
-                    + `<span>${window.escapeHtml(label)}</span>`;
+                row.innerHTML = trustedHTML(`<strong>${window.escapeHtml(shortcut.keys)}</strong>`
+                    + `<span>${window.escapeHtml(label)}</span>`);
                 list.appendChild(row);
             });
         };

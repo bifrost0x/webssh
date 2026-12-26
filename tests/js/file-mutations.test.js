@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 global.window = {};
+global.trustedHTML = String;
 const { leafProblem, validLeaf, validMode, FileMutationDialog } = require('../../static/js/file-mutation-dialog.js');
 
 test('invalid names explain why and whitespace-only names are rejected', () => {

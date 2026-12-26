@@ -33,6 +33,7 @@ function createElement(tagName = 'div') {
                 return next;
             },
         },
+        replaceChildren() { this.children = []; },
         appendChild(child) {
             child.parentNode?.removeChild?.(child);
             child.parentNode = this;

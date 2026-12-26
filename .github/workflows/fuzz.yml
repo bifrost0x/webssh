@@ -1,0 +1,60 @@
+name: Nightly fuzzing
+
+# The pull request checks replay the committed inputs of the fuzz targets
+# and nothing else. This workflow lets every target search for new inputs
+# for a short time each night. A red run comes with the failing input as an
+# artifact: commit it under testdata/fuzz of its package together with the
+# fix, so the pull request checks replay it from then on.
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.repository }}
+  cancel-in-progress: true
+
+env:
+  FUZZ_SECONDS_PER_TARGET: 20
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOWORK: "off"
+
+jobs:
+  fuzz:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Stage static assets for embedding
+        run: scripts/stage-webassets.sh
+
+      - name: Fuzz every target
+        run: scripts/fuzz-targets.sh "$FUZZ_SECONDS_PER_TARGET"
+
+      - name: Collect the failing inputs
+        if: failure()
+        run: git ls-files --others --exclude-standard -z -- '*/testdata/fuzz/*' | tar --null --create --gzip --file "$RUNNER_TEMP/failing-inputs.tar.gz" --files-from -
+
+      - name: Upload the failing inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failing-fuzz-inputs
+          path: ${{ runner.temp }}/failing-inputs.tar.gz
+          if-no-files-found: ignore
+          retention-days: 30

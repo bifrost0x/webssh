@@ -25,7 +25,7 @@ const (
 // adds, grouped like the configuration reference.
 var variables = map[string]usage{
 	// Profile, paths, core.
-	"DEPLOYMENT_PROFILE": used, "DATA_DIR": used, "SECRET_KEY": used, "DEBUG": used,
+	"DEPLOYMENT_PROFILE": used, "DATA_DIR": used, "SECRET_KEY": used, "SECRET_KEY_FILE": used, "DEBUG": used,
 	"APPLICATION_ROOT": used, "TRUSTED_PROXIES": used, "TRUSTED_PROXY_CIDRS": used,
 	"CORS_ORIGINS": used, "ALLOW_CORS_WILDCARD": used, "SOCKETIO_ALLOW_ANY_ORIGIN": used,
 	"ALLOWED_HOSTS":         used,

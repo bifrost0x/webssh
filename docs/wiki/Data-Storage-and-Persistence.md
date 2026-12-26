@@ -28,6 +28,7 @@ DATA_DIR/
 |-- backups/                      backup archives
 |-- logs/
 |   |-- security_audit.log
+|   |-- security_audit.seal       checksums of the log's lines (audit verify)
 |   `-- .webssh-go/               while 3.3 data exists: keyring-material, migrated
 `-- keys/
 ```

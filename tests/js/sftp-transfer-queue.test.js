@@ -5,6 +5,7 @@ const { loadEscapeHtml } = require('./support/escape-html');
 
 global.window = { escapeHtml: loadEscapeHtml(), ByteSize: require('../../static/js/byte-size') };
 global.document = { getElementById: () => null };
+global.trustedHTML = String;
 require('../../static/js/file-workspace-state.js');
 require('../../static/js/profile-launcher-utils.js');
 require('../../static/js/file-directory-requests.js');
@@ -1732,6 +1733,7 @@ test('a pane continuation timeout cancels its cursor and restarts page zero once
 test('pane synchronous continuation errors include the cursor and stale cursor errors are ignored', () => {
     const previousDocument = global.document;
     global.document = { getElementById: () => null };
+global.trustedHTML = String;
     const listeners = {};
     const emitted = [];
     const localErrors = [];
@@ -1810,6 +1812,7 @@ test('pane synchronous continuation errors include the cursor and stale cursor e
 test('synchronous initial pane emit failure reaches the error state without arming a timeout', () => {
     const previousDocument = global.document;
     global.document = { getElementById: () => null };
+global.trustedHTML = String;
     try {
         const manager = Object.create(SFTPFileManager.prototype);
         const state = filePane(manager, 'sftp-session:session-a', { path: '/srv' });
@@ -2013,6 +2016,7 @@ test('a continuation at the member limit keeps the loaded rows and ends the list
         assert.equal(elements.fmLeftCount.textContent, '1 items');
     } finally {
         global.document = { getElementById: () => null };
+global.trustedHTML = String;
     }
 });
 
@@ -3203,6 +3207,7 @@ test('Move picker continuation preserves rows, scroll and focus through the fina
 test('Move picker synchronous continuation errors carry the cursor and stale errors cannot finish a newer request', () => {
     const previousDocument = global.document;
     global.document = { getElementById: () => null };
+global.trustedHTML = String;
     const attemptedErrors = [];
     const requests = [];
     const token = `v1.abcdefghijklmnop.2.${'b'.repeat(32)}`;

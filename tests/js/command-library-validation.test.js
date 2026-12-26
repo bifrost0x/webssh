@@ -20,7 +20,7 @@ function setup(overrides = {}, systems = ['linux']) {
         WebSSHConfirm: {ask: async request => { confirmations.push(request.message); return false; }},
     };
     const document = {
-        getElementById: id => elements[id] ||= {value: values[id], classList: {remove() {}}, appendChild(child) { this.textContent = child.textContent; }},
+        getElementById: id => elements[id] ||= {value: values[id], classList: {remove() {}}, replaceChildren() {}, appendChild(child) { this.textContent = child.textContent; }},
         createElement: () => ({}),
         querySelectorAll: () => systems.map(value => ({value})),
     };

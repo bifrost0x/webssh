@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/bifrost0x/webssh/internal/accounts"
+	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth/local"
 	"github.com/bifrost0x/webssh/internal/keyring"
 	"github.com/bifrost0x/webssh/internal/migrate/legacy"
@@ -128,7 +129,8 @@ func appendedAudit(dir, rel string, b legacyFile) bool {
 
 // assertLegacyUnchanged checks that every legacy file is
 // unchanged, and everything new lies in the Go-owned paths (go/ and
-// logs/.webssh-go/). Directory modes are not compared: the start narrows
+// logs/.webssh-go/) or is the seal of the audit log, which 3.3 neither
+// reads nor backs up. Directory modes are not compared: the start narrows
 // DATA_DIR, logs/ and keys/ to 0700 like the entrypoint.
 func assertLegacyUnchanged(t *testing.T, dir string, before map[string]legacyFile) {
 	t.Helper()
@@ -157,6 +159,9 @@ func assertLegacyUnchanged(t *testing.T, dir string, before map[string]legacyFil
 		// The start creates the data subdirectories as the Python
 		// entrypoint does (mkdir -p logs keys).
 		if slices.Contains(platform.DataSubdirs, rel) && after[rel].mode.IsDir() {
+			continue
+		}
+		if rel == filepath.Join(keyring.LogsDirName, audit.SealFileName) {
 			continue
 		}
 		if !slices.ContainsFunc(goOwned, func(p string) bool { return rel == p || strings.HasPrefix(rel, p+string(filepath.Separator)) }) {

@@ -16,10 +16,11 @@ function slice(startMarker, endMarker) {
 function renderRows(users) {
     const rows = [];
     const body = {
-        innerHTML: '',
+        replaceChildren() { rows.length = 0; },
         appendChild(row) { rows.push(row); },
     };
     const context = {
+        trustedHTML: String,
         CURRENT_USER: 'adminuser',
         RECOVERY_ENABLED: false,
         OIDC_ENABLED: false,

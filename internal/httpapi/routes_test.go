@@ -59,13 +59,13 @@ func loadPythonRoutes(t *testing.T) []pythonRoute {
 // themes (internal/settings) in 3.5.4, the key exchange report
 // (internal/hosts) later, the administrator's security check
 // (internal/operations) in 3.5.6, the shared hosts (internal/sharing) in
-// 3.6.3.
+// 3.6.3, the browser's policy reports (internal/audit) in 3.6.5.
 var goOnlyRoutes = []string{"GET /ws", "GET /api/realtime/status", "GET /api/files/handoff/{}",
 	"GET /api/account/notices", "POST /api/account/notices/acknowledge", "POST /api/account/session/extend",
 	"GET /admin/api/local-sources", "PUT /api/account/themes/{}", "DELETE /api/account/themes/{}",
 	"GET /admin/api/key-exchanges", "GET /admin/api/security-check",
 	"GET /api/host-shares", "POST /api/host-shares", "DELETE /api/host-shares/{}",
-	"GET /admin/api/host-shares", "DELETE /admin/api/host-shares/{}"}
+	"GET /admin/api/host-shares", "DELETE /admin/api/host-shares/{}", "POST /api/account/policy-violations"}
 
 // TestRouteCatalogCoversPython: every route of the Python release is a
 // route of the catalog or dropped by a decision, never both, and the

@@ -10,6 +10,7 @@ global.window = {
 };
 global.document = {};
 global.navigator = {};
+global.trustedHTML = String;
 
 require('../../static/js/terminal-manager.js');
 const TerminalManager = global.window.TerminalManager;
@@ -359,7 +360,7 @@ test('renderPane flushes queued background output when a session becomes visible
         classList: {remove: name => removed.push(name)},
     });
     panes.set(0, {
-        innerHTML: 'stale',
+        replaceChildren() {},
         appendChild: node => appended.push(node),
     });
     manager.sessions = {s1: {id: 's1', terminalId: 'term-s1'}};

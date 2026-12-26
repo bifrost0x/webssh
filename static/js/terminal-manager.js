@@ -1669,7 +1669,7 @@ const TerminalManager = {
         // Create a pointer-capable scrollbar overlay on the right side.
         const scrollbar = document.createElement('div');
         scrollbar.className = 'terminal-scrollbar';
-        scrollbar.innerHTML = '<div class="terminal-scrollbar-thumb"></div>';
+        scrollbar.innerHTML = trustedHTML('<div class="terminal-scrollbar-thumb"></div>');
         container.style.position = 'relative';
         container.appendChild(scrollbar);
 
