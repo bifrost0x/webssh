@@ -189,6 +189,19 @@ func (m *Manager) forgetOffer(ctx context.Context, owner int64, sessionID string
 	return found, nil
 }
 
+// offered reports whether owner's tmux session sessionID, which has no live
+// terminal, can still be reattached.
+func (m *Manager) offered(ctx context.Context, owner int64, sessionID string) (bool, error) {
+	if m.store.db == nil {
+		return false, nil
+	}
+	found, err := m.store.has(ctx, owner, sessionID)
+	if err != nil {
+		return false, fault.Wrap(fault.StorageError, err, "")
+	}
+	return found, nil
+}
+
 // withTmux adds the tmux fields to a new session's description.
 func withTmux(info protocol.SessionInfo, tm *tmuxBinding, plan tmuxPlan) protocol.SessionInfo {
 	if tm == nil {

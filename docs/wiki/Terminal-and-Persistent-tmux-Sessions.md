@@ -366,13 +366,26 @@ closing a tmux tab** changes it again or returns to asking each time. A
 remembered choice still follows **Ask before closing a session**. Tabs without
 tmux close as before.
 
-Closing a reconnect tab removes the session from WebSSH for good, for example
-after its tmux session or the access to the host is gone. WebSSH has no
-connection to the host at that moment and does not end tmux. If it still runs,
-end it on the host with `tmux kill-session -t <name>`; the message after closing
-and the security audit log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name
-it. A tmux tab that only lost its connection is different: closing it keeps the
-session, and the next page load offers it as a reconnect tab.
+If the connection has already dropped, WebSSH cannot end tmux, so closing the
+tab, also with **Close tab** or Enter, asks a different question: **Close and
+keep** leaves the session under **Continue working** and, after a reload, as a
+reconnect tab; **Remove from WebSSH** drops it like a reconnect tab. A
+remembered **Detach** keeps the session without asking; a remembered **End
+tmux** cannot be carried out and asks. If tmux ended with the terminal, for
+example after `exit`, or runs in another tab again, the tab just closes.
+
+**Remove from WebSSH** on a reconnect tab, or closing that tab, removes the
+session from WebSSH for good, for example after its tmux session or the access
+to the host is gone. WebSSH has no connection to the host at that moment and
+does not end tmux. If it still runs, end it on the host with
+`tmux kill-session -t <name>`; the message after closing and the security audit
+log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name it.
+
+When the host refuses the sign-in of a reconnect, for example because the key
+expired or was removed there, the tab stays and says so. The next **Reconnect**
+opens the connection form to choose another key or password, or to try the same
+one again; the tmux session is resumed with it. The form also opens, with the reason, when the saved SSH key
+was deleted or cannot be read.
 
 Configuration:
 

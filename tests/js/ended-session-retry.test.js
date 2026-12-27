@@ -7,7 +7,7 @@ const SessionReconnectPlan = require('../../static/js/session-reconnect-plan.js'
 
 function setup(session = {}, { started = true, usable = true, keysLoaded = true } = {}) {
     const result = { attempts: [], forms: 0, notices: [] };
-    const context = { document: { body: { dataset: {} } }, window: {
+    const context = { document: { body: { dataset: {} }, getElementById: () => null }, window: {
         ProfileManager: { keys: keysLoaded ? [{ id: 'key', usable }] : [], keysLoaded },
         JumpHostManager: { loaded: true, getById: id => (id === 'j' ? { id, auth_type: 'key' } : null) },
         SessionReconnectPlan,
@@ -21,7 +21,7 @@ function setup(session = {}, { started = true, usable = true, keysLoaded = true 
     manager.paneAssignments = [null, 'ended'];
     manager.sessions.ended = { host: 'h', port: '22', username: 'u', keyId: 'key', authType: 'key', connected: false, ...session };
     manager.retryEndedSession('ended');
-    return result;
+    return Object.assign(result, { manager, window: context.window });
 }
 
 test('an ended key session connects again in its pane without the form', () => {
@@ -52,6 +52,43 @@ test('the form opens when something has to be entered or decided', () => {
         const { attempts, forms } = setup(session, options);
         assert.deepEqual([attempts.length, forms], [0, 1]);
     }
+});
+
+test('a refused key opens the form with the reason until it is accepted again', () => {
+    const { manager, window } = setup();
+    const again = () => manager.reconnectPlan(manager.sessions.ended).reason;
+    const attempt = { client_request_id: 'r1', host: 'h', port: 22, username: 'u', auth_type: 'key', key_id: 'key' };
+    manager.takeOffer(attempt);
+    manager.returnOffer('r1');
+    assert.equal(again(), 'key', 'a timeout says nothing about the key');
+    manager.takeOffer(attempt);
+    manager.returnOffer('r1', { refused: true });
+    assert.equal(again(), 'refused');
+    manager.sessions.ended.keyId = 'other';
+    window.ProfileManager.keys.push({ id: 'other', usable: true });
+    assert.equal(again(), 'key', 'another key was not refused');
+    manager.sessions.ended.keyId = 'key';
+    manager.takeOffer({ ...attempt, client_request_id: 'r2' });
+    manager.signInAccepted('r2');
+    assert.equal(again(), 'key');
+});
+
+test('a refusal belongs to the route, and a saved password counts under either id', () => {
+    const { manager } = setup();
+    const refuse = attempt => { manager.takeOffer({ client_request_id: 'r', host: 'h', port: 22, username: 'u', ...attempt }); manager.returnOffer('r', { refused: true }); };
+    const session = { host: 'h', port: '22', username: 'u', authType: 'key', keyId: 'key' };
+    refuse({ auth_type: 'key', key_id: 'key', proxy_jump: { jump_host_id: 'a' } });
+    assert.equal(manager.signInRefused({ ...session, jumpHostId: 'a' }), true);
+    assert.equal(manager.signInRefused({ ...session, jumpHostId: 'b' }), false);
+    assert.equal(manager.signInRefused(session), false);
+    const saved = { host: 'h', port: 22, username: 'u', authType: 'password', profileId: 'profile' };
+    refuse({ auth_type: 'password' });
+    assert.equal(manager.signInRefused(saved), false, 'a mistyped password is not the saved one');
+    refuse({ auth_type: 'password', credential_id: 'profile' });
+    assert.equal(manager.signInRefused(saved), true);
+    manager.takeOffer({ client_request_id: 'form', host: 'h', port: 22, username: 'u', auth_type: 'password', credential_id: 'vault-1' });
+    manager.signInAccepted('form');
+    assert.equal(manager.signInRefused(saved), false);
 });
 
 test('a running attempt is mentioned instead of ignored', () => {

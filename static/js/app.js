@@ -1031,6 +1031,7 @@
         completedWhileCancellingRequestIds.clear();
         cancelledSessionIds.clear();
         SessionManager.takenOffers.clear();
+        SessionManager.signInAttempts.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
         window.connectionFailure?.forget();
@@ -1125,6 +1126,7 @@
         }
 
         SessionManager.takenOffers.delete(requestId);
+        SessionManager.signInAccepted(requestId);
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
         // Tell once per host and page load; reconnects of the same host stay quiet.
@@ -1218,7 +1220,9 @@
             ? data.client_request_id
             : null;
         pendingReconnectSessionMap.delete(requestId);
-        SessionManager.returnOffer(requestId);
+        // A jump host's refusal says nothing about the sign-in at the target.
+        const refused = data?.code === 'auth_failed' && (data.details?.hop ?? data.hop) !== 'jump_host';
+        SessionManager.returnOffer(requestId, {refused});
         if (requestId && cancelledConnectRequestIds.delete(requestId)) {
             closeAuthBannerPrompt(requestId);
             pendingRequestPaneMap.delete(requestId);
@@ -1252,7 +1256,10 @@
             && document.getElementById('connectionModal')?.classList.contains('show')
             // A prompt dialog of the attempt closes after this and hands focus back.
             && window.connectionFailure.show(requestId, data, presentation, field => queueMicrotask(() => field.focus()));
-        if (!shownInForm) showNotification(presentation);
+        if (!shownInForm) {
+            const dismiss = showNotification(presentation);
+            if (refused) SessionManager.dismissRefusalNotice = dismiss;
+        }
 
         if (!isCurrentRequest) {
             if (isReconnectRequest) {

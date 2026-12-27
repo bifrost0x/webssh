@@ -38,6 +38,68 @@ test('an ended session stays readable and Retry continues at the password', asyn
     await expect(page.locator('#connectionModal')).not.toHaveClass(/show/);
 });
 
+test('closing a tmux tab whose connection dropped asks, and a held Enter does not answer', async ({ page }) => {
+    await login(page);
+    const drop = () => page.evaluate(() => {
+        const id = SessionManager.createSession({
+            session_id: 'dropped', host: 'dropped.example', port: 22, username: 'ops', auth_type: 'password',
+            use_tmux: true, tmux_session_name: 'webssh_ops_7',
+        });
+        SessionManager.assignSessionToPane(id, 0);
+        SessionManager.updateSessionStatus(id, 'disconnected', 'Connection closed');
+    });
+    await page.evaluate(() => {
+        const emit = socket.emit.bind(socket);
+        window.closeRequests = [];
+        socket.emit = (event, data, ...rest) => {
+            if (event !== 'ssh_disconnect') return emit(event, data, ...rest);
+            window.closeRequests.push(data);
+            setTimeout(() => rest[0]?.({ success: true }), 0);
+            return socket;
+        };
+    });
+    await drop();
+    await page.waitForFunction(() => performance.now() > SessionManager.sessions.dropped.endedKeysFrom);
+    await page.locator('#terminal-dropped .xterm-helper-textarea').focus();
+    const dialog = page.locator('dialog.confirm-dialog');
+    await page.keyboard.down('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close and keep' })).toBeFocused();
+    // On a phone the longest labels wrap to rows instead of being cut off.
+    const size = page.viewportSize();
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        for (const lang of ['de', 'fr', 'en']) {
+            const cut = await dialog.locator('.btn').evaluateAll(async (buttons, language) => {
+                await window.i18n.setLanguage(language);
+                const text = key => window.i18n.t(key);
+                ['common.cancel', 'session.offerRemove', 'session.tmuxKeep'].forEach((key, index) => { buttons[index].textContent = text(key); });
+                return buttons.filter(button => button.scrollWidth > button.clientWidth + 1).map(button => button.textContent);
+            }, lang);
+            expect(cut).toEqual([]);
+        }
+    }
+    await page.setViewportSize(size);
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tab-dropped')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => SessionManager.getDetachedSessions().map(offer => offer.session_id))).toEqual(['dropped']);
+
+    await page.evaluate(() => SessionManager.forgetDetached('dropped'));
+    await drop();
+    await page.locator('#terminal-dropped .session-overlay').getByRole('button', { name: 'Close tab' }).click();
+    await dialog.getByRole('button', { name: 'Remove from WebSSH' }).click();
+    await expect(page.locator('#tab-dropped')).toHaveCount(0);
+    expect(await page.evaluate(() => SessionManager.getDetachedSessions())).toEqual([]);
+    expect(await page.evaluate(() => window.closeRequests)).toEqual([
+        { session_id: 'dropped', detach: true }, { session_id: 'dropped', detach: true },
+        { session_id: 'dropped', detach: true }, { session_id: 'dropped', forget: true },
+    ]);
+});
+
 test('R retries and Enter closes the tab of an ended session, but not while a line is being typed', async ({ page }) => {
     await login(page);
     await page.evaluate(() => {

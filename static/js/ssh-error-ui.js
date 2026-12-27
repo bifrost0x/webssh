@@ -120,6 +120,15 @@
                 duration: 12000,
             };
         }
+        if (refusedBy === 'target' && data.route?.host) {
+            return {
+                message: translated(translate, 'sshErrors.authFailed',
+                    '{name} refused the sign-in. The password or key may be wrong, expired or no longer allowed there.',
+                    { name: data.route.host }),
+                type: 'error',
+                duration: 12000,
+            };
+        }
         const socksErrors = {
             socks_proxy_failure: ['socksProxyFailure', 'The SOCKS5 proxy reported a general failure.'],
             socks_not_allowed: ['socksNotAllowed', 'The SOCKS5 proxy does not allow this connection.'],

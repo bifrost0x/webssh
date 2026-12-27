@@ -25,6 +25,7 @@ const SessionManager = {
         document.body?.dataset.disconnectSessionAction
     ) ? document.body.dataset.disconnectSessionAction : 'retry',
     detachAckTimeoutMs: 10000,
+    tmuxProbeTimeoutMs: 2000,
     // What closing a tab with a persistent tmux session does: ask, detach
     // (tmux keeps running) or end. Detached sessions wait under Resume.
     tmuxCloseAction: ['ask', 'detach', 'end'].includes(
@@ -32,6 +33,10 @@ const SessionManager = {
     ) ? document.body.dataset.tmuxCloseAction : 'ask',
     detachedSessions: {},
     takenOffers: new Map(), // by request id of the attempt that resumes them
+    signInAttempts: new Map(), // sign-in of a running attempt, by request id
+    refusedSignIns: new Set(), // refused by the host; the form offers another one
+    reconnectNotice: null, // {requestId, dismiss} of the running direct reconnect
+    dismissRefusalNotice: null, // gives way to the form, which names the reason itself
     windowMode: false,
     windowModePreferred: false,
     windowDesktop: null,
@@ -584,15 +589,18 @@ const SessionManager = {
         }
     },
 
-    async requestCloseSession(sessionId) {
+    async requestCloseSession(sessionId, {focusTab = false} = {}) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
         }
 
-        if (session.useTmux && session.connected && !session.isPersistentCandidate) {
-            await this.requestCloseTmuxSession(sessionId);
-            return;
+        if (session.useTmux && !session.isPersistentCandidate) {
+            if (session.connected) {
+                await this.requestCloseTmuxSession(sessionId);
+                return;
+            }
+            if (await this.requestCloseDroppedTmux(sessionId, {focusTab})) return;
         }
 
         if (!this.confirmSessionClose) {
@@ -608,6 +616,83 @@ const SessionManager = {
             confirmLabel: window.i18n ? i18n.t('session.close') : 'Close session'})) {
             this.closeSession(sessionId);
         }
+    },
+
+    // The buttons and keys of an ended tab close it without the general
+    // question; only a tmux session that may still run needs a decision.
+    async closeEndedSession(sessionId, {focusTab = false} = {}) {
+        const session = this.sessions[sessionId];
+        if (session?.useTmux && !session.isPersistentCandidate
+                && await this.requestCloseDroppedTmux(sessionId, {focusTab})) {
+            return;
+        }
+        this.closeSession(sessionId, {focusTab});
+    },
+
+    // Whether tmux ended together with the terminal (exit) or was resumed in
+    // another tab. Without an answer it may still run.
+    tmuxGone(sessionId) {
+        return new Promise(resolve => {
+            if (!window.socket) {
+                resolve(false);
+                return;
+            }
+            const timer = setTimeout(resolve, this.tmuxProbeTimeoutMs, false);
+            window.socket.emit('ssh_disconnect', {session_id: sessionId, detach: true}, response => {
+                clearTimeout(timer);
+                resolve(response?.code === 'not_found');
+            });
+        });
+    },
+
+    // Without a connection tmux cannot be ended: the tab either stays within
+    // reach under Continue working or leaves WebSSH for good. Resolves false
+    // when there is nothing to decide and the tab closes like any other.
+    async requestCloseDroppedTmux(sessionId, {focusTab = false} = {}) {
+        const session = this.sessions[sessionId];
+        if (session.closing) return true;
+        session.closing = true;
+        try {
+            const gone = await this.tmuxGone(sessionId);
+            if (this.sessions[sessionId] !== session || session.connected) return true;
+            if (gone) return false;
+            await this.askKeepDroppedTmux(sessionId, {focusTab});
+            return true;
+        } finally {
+            session.closing = false;
+        }
+    },
+
+    async askKeepDroppedTmux(sessionId, {focusTab}) {
+        const session = this.sessions[sessionId];
+        const t = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
+        const label = this.getDisplayLabel(sessionId, session.username, session.host);
+        let action = 'keep';
+        // A remembered "End tmux" cannot be carried out here, so it asks too.
+        if (this.tmuxCloseAction !== 'detach') {
+            action = await window.WebSSHConfirm.choose({
+                title: t('session.tabCloseTitle', 'Close tab "{label}"?').replace('{label}', () => label),
+                message: t('session.tmuxDroppedMessage', 'WebSSH has no connection and cannot end tmux, which may still run on the host. If you keep the session, you find it again under "Continue working".'),
+                choices: [
+                    {value: null, label: t('common.cancel', 'Cancel')},
+                    {value: 'remove', label: t('session.offerRemove', 'Remove from WebSSH'), kind: 'danger'},
+                    {value: 'keep', label: t('session.tmuxKeep', 'Close and keep'), kind: 'primary'},
+                ],
+                focus: 'keep',
+            });
+        } else if (this.confirmSessionClose
+                && !await window.WebSSHConfirm.ask({
+                    title: t('session.closeConfirm', 'Close session "{label}"?').replace('{label}', () => label),
+                    confirmLabel: t('session.close', 'Close session'),
+                })) {
+            return;
+        }
+        // Closed, replaced or connected again while the question was open.
+        if (!action || this.sessions[sessionId] !== session || session.connected) {
+            return;
+        }
+        if (action === 'keep') this.detachSession(sessionId, {focusTab});
+        else this.closeSession(sessionId, {focusTab, forget: true});
     },
 
     // A tab with a persistent tmux session either detaches, leaving tmux
@@ -647,7 +732,7 @@ const SessionManager = {
         if (this.sessions[sessionId] !== session) {
             return;
         }
-        if (action === 'detach' && session.connected) {
+        if (action === 'detach') {
             this.detachSession(sessionId);
         } else {
             // The connection dropped meanwhile: "End tmux" still means that
@@ -685,7 +770,9 @@ const SessionManager = {
 
     // Removes the tab of the tmux session an attempt resumes. A lost connection
     // needs no returnOffer: the server offers the session again by itself.
-    takeOffer({client_request_id: requestId, reconnect_tmux_name: name, host, port}) {
+    takeOffer(attempt) {
+        const {client_request_id: requestId, reconnect_tmux_name: name, host, port} = attempt;
+        this.signInAttempts.set(requestId, this.signInKey(attempt));
         const offer = this.removeOffer(name, host, port);
         if (offer) this.takenOffers.set(requestId, offer);
     },
@@ -714,7 +801,16 @@ const SessionManager = {
 
     // After a failed or cancelled attempt: without its tab the running tmux
     // session could not be reached until the page is loaded again.
-    returnOffer(requestId) {
+    returnOffer(requestId, {refused = false} = {}) {
+        if (refused && this.signInAttempts.has(requestId)) {
+            this.refusedSignIns.add(this.signInAttempts.get(requestId));
+            this.refreshEndedOverlays();
+        }
+        this.signInAttempts.delete(requestId);
+        if (this.reconnectNotice?.requestId === requestId) {
+            this.reconnectNotice.dismiss?.();
+            this.reconnectNotice = null;
+        }
         const offer = this.takenOffers.get(requestId);
         if (!offer) {
             return;
@@ -722,14 +818,47 @@ const SessionManager = {
         this.takenOffers.delete(requestId);
         // Whoever works in another session meanwhile stays there.
         this.showPersistentSessionTab(offer, {assign: !this.paneAssignments[this.activePaneIndex]});
+        // The button that started the attempt went with the old tab.
+        const container = document.getElementById(`terminal-${offer.session_id}`);
+        if (this.activeSessionId === offer.session_id
+                && (document.activeElement === document.body || container?.contains(document.activeElement))) {
+            container?.querySelector('.session-overlay .btn-primary')?.focus();
+        }
+    },
+
+    // The same address behind another jump host or proxy is another host. A
+    // saved password counts as one, whether named by its host or its own id.
+    signInKey({host, port, username, auth_type: authType, key_id: keyId, credential_id: credentialId,
+        proxy_jump: jump, socks_proxy: socks}) {
+        return JSON.stringify([host, Number(port), username, authType,
+            authType === 'key' ? keyId || '' : Boolean(credentialId),
+            jump?.jump_host_id || '', socks?.socks_proxy_id || '']);
+    },
+
+    signInAccepted(requestId) {
+        this.refusedSignIns.delete(this.signInAttempts.get(requestId));
+        this.signInAttempts.delete(requestId);
+        this.refreshEndedOverlays();
+    },
+
+    /** Whether the host refused the sign-in a direct reconnect of this tab would send. */
+    signInRefused(session) {
+        const authType = session.authType || (session.keyId ? 'key' : 'password');
+        return this.refusedSignIns.has(this.signInKey({
+            host: session.host, port: session.port, username: session.username, auth_type: authType,
+            key_id: session.keyId, credential_id: authType === 'password' ? session.profileId : '',
+            proxy_jump: {jump_host_id: session.jumpHostId}, socks_proxy: {socks_proxy_id: session.socksProxyId},
+        }));
     },
 
     // Closes the tab and leaves tmux running. Once the server confirmed,
-    // the session is offered under Resume until it is reattached.
-    detachSession(sessionId) {
+    // the session is offered under Resume until it is reattached. A session
+    // whose tmux ended meanwhile closes without a word.
+    detachSession(sessionId, {focusTab = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
+        const dropped = !this.sessions[sessionId].connected;
         const offer = this.resumeOffer(sessionId);
         const notConfirmed = () => window.showNotification?.(window.i18n
             ? i18n.t('session.detachFailed')
@@ -750,7 +879,7 @@ const SessionManager = {
                 answered = true;
                 clearTimeout(timer);
                 if (!response?.success) {
-                    if (!late) notConfirmed();
+                    if (!late && !(dropped && response?.code === 'not_found')) notConfirmed();
                     return;
                 }
                 if (!this.sessions[sessionId]) {
@@ -762,7 +891,7 @@ const SessionManager = {
         } else {
             notConfirmed();
         }
-        this.removeSessionUI(sessionId, {showNeighbour: true});
+        this.removeSessionUI(sessionId, {showNeighbour: true, focusTab});
     },
 
     // The session that replaces this one in a reconnect keeps its name; the
@@ -1948,14 +2077,18 @@ const SessionManager = {
             overlay = document.createElement('div');
             overlay.className = 'session-overlay';
             const isPersistent = session.isPersistentCandidate;
+            const refused = this.signInRefused(session);
+            overlay.dataset.refused = String(refused);
             overlay.classList.toggle('session-overlay-ended', !isPersistent);
 
             const card = document.createElement('div');
             card.className = 'session-overlay-card';
 
             const heading = document.createElement('h3');
-            heading.dataset.i18n = isPersistent ? 'session.persistent' : 'session.disconnected';
-            heading.textContent = isPersistent
+            heading.dataset.i18n = refused ? 'session.refused' : isPersistent ? 'session.persistent' : 'session.disconnected';
+            heading.textContent = refused
+                ? (window.i18n ? i18n.t('session.refused') : 'Sign-in refused')
+                : isPersistent
                 ? (window.i18n ? i18n.t('session.persistent') : 'Persistent session')
                 : (window.i18n ? i18n.t('session.disconnected') : 'Session disconnected');
             card.appendChild(heading);
@@ -1966,12 +2099,17 @@ const SessionManager = {
                 desc.textContent = window.i18n
                     ? i18n.t('session.closedTailnet')
                     : 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.';
+            } else if (refused) {
+                desc.dataset.i18n = 'session.refusedDescription';
+                desc.textContent = window.i18n
+                    ? i18n.t('session.refusedDescription')
+                    : 'The host refused the last sign-in. Choose another key or a password, or try again once access is allowed there.';
             } else {
                 desc.dataset.i18n = isPersistent
                     ? 'session.persistentDescription'
                     : 'session.disconnectedDescription';
                 desc.textContent = isPersistent
-                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'This tmux session may still run on the host. Reconnect to resume it, or close the tab to remove it from WebSSH.')
+                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'This tmux session may still run on the host. Reconnect to resume it, or remove it from WebSSH.')
                     : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
             }
             card.appendChild(desc);
@@ -1979,8 +2117,8 @@ const SessionManager = {
             const tmuxName = session.tmuxSessionName || '';
             if (tmuxName) {
                 const tmuxInfo = document.createElement('p');
-                tmuxInfo.style.cssText = 'font-size:12px;opacity:0.7;';
-                tmuxInfo.textContent = 'tmux: ' + tmuxName;
+                tmuxInfo.className = 'session-overlay-tmux';
+                tmuxInfo.textContent = `${session.username}@${session.host} · tmux: ${tmuxName}`;
                 card.appendChild(tmuxInfo);
             }
 
@@ -1999,9 +2137,10 @@ const SessionManager = {
             const closeButton = document.createElement('button');
             closeButton.className = 'btn btn-secondary session-overlay-close-tab';
             closeButton.dataset.sessionId = sessionId;
-            this.labelOverlayButton(closeButton, 'session.closeTab', 'Close tab', isPersistent ? null : 'Enter');
+            this.labelOverlayButton(closeButton, isPersistent ? 'session.offerRemove' : 'session.closeTab',
+                isPersistent ? 'Remove from WebSSH' : 'Close tab', isPersistent ? null : 'Enter');
             closeButton.addEventListener('click', () => {
-                this.closeSession(sessionId);
+                this.closeEndedSession(sessionId);
             });
 
             actions.appendChild(retryButton);
@@ -2013,6 +2152,20 @@ const SessionManager = {
         }
         overlay.classList.remove('hidden');
         if (overlay.classList.contains('session-overlay-ended')) this.reserveEndedBar(sessionId, container, overlay);
+    },
+
+    // A refused or accepted sign-in changes what the overlays of ended tabs say.
+    refreshEndedOverlays() {
+        for (const [sessionId, session] of Object.entries(this.sessions)) {
+            const container = !session.connected && document.getElementById(session.terminalId);
+            const overlay = container && container.querySelector('.session-overlay:not(.hidden)');
+            if (!overlay || overlay.dataset.refused === String(this.signInRefused(session))) continue;
+            const focused = overlay.contains(document.activeElement);
+            overlay.endedObserver?.disconnect();
+            overlay.remove();
+            this.showReconnectOverlay(sessionId);
+            if (focused) container.querySelector('.session-overlay .btn-primary')?.focus();
+        }
     },
 
     labelOverlayButton(button, key, fallback, shortcut) {
@@ -2049,6 +2202,7 @@ const SessionManager = {
         return window.SessionReconnectPlan.reconnectPlan(session, {keys: profiles?.keys || [],
             keysLoaded: profiles?.keysLoaded === true,
             savedPassword: item => profiles?.savedPasswordFits?.(item) === true,
+            refused: item => this.signInRefused(item),
             jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
     },
 
@@ -2111,6 +2265,7 @@ const SessionManager = {
                     for (const opt of keySelect.options) {
                         if (opt.value === session.keyId) {
                             opt.selected = true;
+                            keySelect.dispatchEvent(new Event('change'));
                             break;
                         }
                     }
@@ -2143,17 +2298,33 @@ const SessionManager = {
         } else if (modal) {
             modal.classList.add('show');
         }
-        this.focusReconnectForm();
+        const reason = this.reconnectFormNote(session);
+        if (reason) {
+            if (this.signInRefused(session)) this.dismissRefusalNotice?.();
+            window.connectionFailure?.show(null, {}, {message: reason});
+        }
+        this.focusReconnectForm(Boolean(reason) && authType === 'key');
+    },
+
+    // Why the form asks although the tab has a saved sign-in, null when
+    // only a password is missing.
+    reconnectFormNote(session) {
+        const [key, fallback] = {
+            refused: ['session.refusedDescription', 'The host refused the last sign-in. Choose another key or a password, or try again once access is allowed there.'],
+            'key-missing': ['session.keyMissing', 'The SSH key of this session is no longer saved. Choose another key or sign-in method.'],
+            'key-unusable': ['session.keyUnusable', 'The SSH key of this session cannot be read. Choose another key or sign-in method.'],
+        }[this.reconnectPlan(session).reason] || [];
+        return key ? (window.i18n ? i18n.t(key) : fallback) : null;
     },
 
     // A prefilled form continues at the password that is missing. The click
     // that opened it still hands focus to the terminal, so wait a frame.
-    focusReconnectForm() {
+    focusReconnectForm(chooseKey = false) {
         window.ConnectionHistory?.renderHistoryDropdown();
         window.requestAnimationFrame?.(() => {
             const modal = document.getElementById('connectionModal');
             if (!modal?.classList.contains('show')) return;
-            const target = ['passwordInput', 'jumpHostPasswordInput', 'socksProxyPasswordInput', 'connectBtn']
+            const target = [...(chooseKey ? ['keySelect'] : []), 'passwordInput', 'jumpHostPasswordInput', 'socksProxyPasswordInput', 'connectBtn']
                 .map(id => document.getElementById(id))
                 .find(element => element?.getClientRects().length);
             target?.focus();
@@ -2199,7 +2370,7 @@ const SessionManager = {
         } else {
             // The focus goes to the next tab, not into its terminal: whatever is
             // still typed must not reach another host.
-            this.closeSession(sessionId, {focusTab: true});
+            this.closeEndedSession(sessionId, {focusTab: true});
         }
         return true;
     },
@@ -2247,7 +2418,7 @@ const SessionManager = {
             const message = window.i18n
                 ? i18n.t('session.reconnecting').replace('{label}', () => label)
                 : `Reconnecting to ${label}...`;
-            window.showNotification(message, 'info');
+            this.reconnectNotice = {requestId: connectionData.client_request_id, dismiss: window.showNotification(message, 'info')};
         }
     },
 

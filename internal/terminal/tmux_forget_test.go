@@ -68,7 +68,8 @@ func TestCloseWithoutForgetKeepsTheOffer(t *testing.T) {
 		ref  protocol.SessionRef
 	}{
 		"plain close":   {1, protocol.SessionRef{SessionID: "old"}},
-		"detach":        {1, protocol.SessionRef{SessionID: "old", Detach: true, Forget: true}},
+		"other detach":  {2, protocol.SessionRef{SessionID: "old", Detach: true}},
+		"ended tmux":    {1, protocol.SessionRef{SessionID: "ended", Detach: true}},
 		"another user":  {2, protocol.SessionRef{SessionID: "old", Forget: true}},
 		"unknown offer": {1, protocol.SessionRef{SessionID: "unknown", Forget: true}},
 	} {
@@ -83,6 +84,20 @@ func TestCloseWithoutForgetKeepsTheOffer(t *testing.T) {
 				t.Fatalf("rows %+v", rows)
 			}
 		})
+	}
+}
+
+// Detach on a dropped session confirms that it is still offered, and wins
+// over Forget.
+func TestDetachOfADroppedSessionKeepsTheOffer(t *testing.T) {
+	r := newTmuxRig(t)
+	r.seed(t, detachedRow("old", forgetName))
+	ref := protocol.SessionRef{SessionID: "old", Detach: true, Forget: true}
+	if werr := call(t, r.m, user(t, 1), protocol.TypeTerminalClose, ref, nil); werr != nil {
+		t.Fatalf("detach: %+v", werr)
+	}
+	if rows := r.rows(t, 1); len(rows) != 1 || len(r.hosts) != 0 {
+		t.Fatalf("rows %+v hosts %d", rows, len(r.hosts))
 	}
 }
 

@@ -6,11 +6,11 @@ const path = require('node:path');
 
 function setup() {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/app.js'), 'utf8');
-    const handlers = {}, sent = [], removed = [], notices = [];
+    const handlers = {}, sent = [], removed = [], notices = [], returned = [], accepted = [];
     const manager = {
         sessions: {old: {connected: true}}, pendingReconnectSessionId: 'old',
         createPendingConnection() {}, clearPendingConnection() {},
-        takenOffers: new Map(), takeOffer() {}, returnOffer() {},
+        takenOffers: new Map(), takeOffer() {}, returnOffer(id, result) { returned.push([id, result?.refused]); }, signInAccepted(id) { accepted.push(id); },
         createSession(data) { this.sessions[data.session_id] = {}; return data.session_id; },
         removeSessionUI(id) { removed.push(id); delete this.sessions[id]; },
         getFirstEmptyPaneIndex: () => 0, resolvePaneForNewSession: pane => pane ?? 0, assignSessionToPane() {},
@@ -46,7 +46,7 @@ function setup() {
         + source.slice(source.indexOf('    function finishConnectionCancellation('), source.indexOf('    function setPendingCancellationBusy('))
         + source.slice(source.indexOf("        document.getElementById('connectionForm').addEventListener('submit'"), source.indexOf("        document.getElementById('authTypeSelect').addEventListener('change'"))
         + '\nglobalThis.start = startConnection; globalThis.cancel = finishConnectionCancellation;', context);
-    return {context, manager, handlers, sent, removed, notices, field, submit: () => field('connectionForm').submit({preventDefault() {}})};
+    return {context, manager, handlers, sent, removed, notices, returned, accepted, field, submit: () => field('connectionForm').submit({preventDefault() {}})};
 }
 
 test('successful form connection replaces only the original session and preserves attached tmux', () => {
@@ -75,6 +75,19 @@ test('failed tmux form submission retains reconnect identity and name for retry'
     handlers.ssh_connected({session_id: 'new', client_request_id: sent[1].data.client_request_id});
     assert.equal(sent[2].data.replacement_session_id, 'new');
     assert.equal(manager.pendingReconnectTmux, null);
+});
+
+test('only a refused sign-in is remembered as one', () => {
+    const {context, handlers, returned, accepted, sent} = setup();
+    for (const [code, hop] of [['auth_failed', 'target'], ['auth_failed', 'jump_host'], ['timeout']]) {
+        context.start({host: 'private', port: 22, username: 'user'}, null);
+        handlers.ssh_error({client_request_id: sent.at(-1).data.client_request_id, code, details: {hop}, error: 'failed'});
+    }
+    assert.deepEqual(returned.map(([, refused]) => refused), [true, false, false]);
+    context.start({host: 'private', port: 22, username: 'user'}, null);
+    const id = sent.at(-1).data.client_request_id;
+    handlers.ssh_connected({session_id: 'new', client_request_id: id});
+    assert.deepEqual(accepted, [id]);
 });
 
 for (const outcome of ['error', 'cancel']) {

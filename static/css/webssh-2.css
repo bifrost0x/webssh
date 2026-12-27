@@ -3439,6 +3439,10 @@ body[data-theme="letterpress"]:has(.auth-access-dock) {
     .session-overlay-actions kbd { display: none; }
 }
 
+@media (max-width: 700px) {
+    .webssh-ui .session-overlay-actions .btn { min-height: 44px; }
+}
+
 @media (max-width: 420px) {
     .session-overlay-actions {
         align-items: stretch;

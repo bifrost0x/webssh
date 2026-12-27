@@ -71,10 +71,15 @@ func (m *Manager) closeRequest(ctx context.Context, peer protocol.Peer, req prot
 	if err != nil {
 		// Only on request: a reconnect closes its old session as well, and
 		// needs the row when that session has just dropped.
-		if !req.Forget || req.Detach {
+		if !req.Forget && !req.Detach {
 			return nil, err
 		}
-		found, ferr := m.forgetOffer(ctx, p.UserID, req.SessionID)
+		settle := m.forgetOffer
+		if req.Detach {
+			// Detached already; the page learns whether tmux ended with it.
+			settle = m.offered
+		}
+		found, ferr := settle(ctx, p.UserID, req.SessionID)
 		if ferr != nil {
 			return nil, ferr
 		}

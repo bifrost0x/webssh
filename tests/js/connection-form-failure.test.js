@@ -86,7 +86,8 @@ test('a refused sign-in names the host that refused it', () => {
     assert.match(text('jump_host', { jumpHostName: 'bastion' }), /^Jump host bastion refused the sign-in\./);
     assert.match(text('jump_host', {}), /^The jump host refused the sign-in\./);
     assert.match(text('target', {}), /accepted the sign-in, but the target host inner\.lan refused it\./);
-    assert.equal(text('target', {}, { host: 'inner.lan', jump_host_id: '' }), 'SSH error: Authentication failed.');
+    assert.match(text('target', {}, { host: 'inner.lan', jump_host_id: '' }), /^inner\.lan refused the sign-in\. .*expired/);
+    assert.equal(text('target', {}, null), 'SSH error: Authentication failed.', 'no name, no claim');
 });
 
 test('the presented host key is shown as text in the dialog', () => {

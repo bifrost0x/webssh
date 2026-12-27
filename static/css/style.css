@@ -1519,6 +1519,11 @@ body.broadcast-active .terminal-wrapper:not(.unassigned) {
     color: var(--text-secondary);
 }
 
+.session-overlay-card .session-overlay-tmux {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
 .terminals-container {
     width: 100%;
     height: 100%;

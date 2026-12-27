@@ -785,6 +785,96 @@ test('closing a tmux tab whose connection dropped keeps the session on offer', (
     assert.deepEqual(emitted, [['ssh_disconnect', {session_id: 'sessionA'}]]);
 });
 
+const probe = {session_id: 'sessionA', detach: true};
+
+test('a dropped tmux tab asks whether to keep or remove it, from every way to close it', async () => {
+    for (const close of [
+        manager => manager.requestCloseSession('sessionA'),
+        manager => manager.closeEndedSession('sessionA'),
+    ]) {
+        for (const [answer, sent, kept] of [
+            ['keep', [probe, probe], 1],
+            ['remove', [probe, {session_id: 'sessionA', forget: true}], 0],
+            [null, [probe], 0],
+        ]) {
+            const { manager, context } = loadSessionManager(false);
+            prepareTmuxSession(manager);
+            manager.sessions.sessionA.connected = false;
+            manager.removeSessionUI = id => { delete manager.sessions[id]; };
+            let question = null;
+            context.window.WebSSHConfirm = {choose: async options => { question = options; return answer; }};
+            const notices = [];
+            context.window.showNotification = (_text, kind) => notices.push(kind);
+            const emitted = [];
+            context.window.socket = {emit: (event, data, ack) => {
+                emitted.push({...data});
+                setImmediate(ack, {success: true});
+            }};
+
+            await close(manager);
+            await new Promise(resolve => setImmediate(resolve));
+
+            assert.deepEqual([...question.choices].map(choice => choice.value), [null, 'remove', 'keep']);
+            assert.equal(question.focus, 'keep');
+            assert.equal(question.remember, undefined);
+            assert.deepEqual(emitted, sent);
+            assert.equal(manager.getDetachedSessions().length, kept);
+            assert.equal(notices.includes('warning'), false);
+            assert.equal(Boolean(manager.sessions.sessionA), answer === null);
+        }
+    }
+});
+
+test('the remembered tmux choice answers for a dropped tab as well', async () => {
+    for (const [action, sent, questions] of [['detach', [probe, probe], 0], ['end', [probe], 1]]) {
+        const { manager, context } = loadSessionManager(false);
+        prepareTmuxSession(manager);
+        manager.sessions.sessionA.connected = false;
+        manager.tmuxCloseAction = action;
+        let asked = 0;
+        context.window.WebSSHConfirm = {choose: async () => { asked += 1; return null; }};
+        const emitted = [];
+        context.window.socket = {emit: (event, data, ack) => { emitted.push({...data}); setImmediate(ack, {success: true}); }};
+        await manager.closeEndedSession('sessionA');
+        assert.deepEqual(emitted, sent);
+        assert.equal(asked, questions, 'tmux cannot be ended without a connection');
+    }
+});
+
+test('a tab whose tmux ended with it closes without a question and is not offered', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    manager.sessions.sessionA.connected = false;
+    context.window.WebSSHConfirm = {choose: async () => { throw new Error('asked'); }};
+    const notices = [];
+    context.window.showNotification = (...args) => notices.push(args);
+    context.window.socket = {emit: (event, data, ack) => ack && setImmediate(ack, {success: false, code: 'not_found'})};
+    // A second Enter while the server is asked changes nothing.
+    await Promise.all([manager.closeEndedSession('sessionA'), manager.closeEndedSession('sessionA')]);
+    assert.equal(manager.sessions.sessionA, undefined);
+    assert.deepEqual([manager.getDetachedSessions().length, notices.length], [0, 0]);
+
+    // It ended between the question and the answer.
+    prepareTmuxSession(manager);
+    manager.sessions.sessionA.connected = false;
+    manager.detachSession('sessionA');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual([manager.getDetachedSessions().length, notices.length], [0, 0]);
+});
+
+test('a session that came back during the question stays open', async () => {
+    const { manager, context } = loadSessionManager(false);
+    prepareTmuxSession(manager);
+    manager.sessions.sessionA.connected = false;
+    context.window.socket = {emit: (event, data, ack) => {
+        assert.deepEqual({...data}, probe);
+        setImmediate(ack, {success: true});
+    }};
+    context.window.WebSSHConfirm = {choose: async () => { manager.sessions.sessionA.connected = true; return 'remove'; }};
+    await manager.requestCloseSession('sessionA');
+    assert.ok(manager.sessions.sessionA);
+});
+
 test('a detached session waits under Continue working once the server confirmed', () => {
     const { manager, context } = loadSessionManager(false);
     prepareTmuxSession(manager);
