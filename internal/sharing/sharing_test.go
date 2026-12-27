@@ -138,8 +138,11 @@ func TestUseHoldsOnlyForTheRecipientAndTheSharedTarget(t *testing.T) {
 	f.on = true
 
 	f.now = f.now.AddDate(0, 0, 7)
-	if err := use(recipient); !fault.Is(err, fault.NotFound) {
+	if err := use(recipient); !fault.Is(err, fault.NotFound) || fault.ReasonOf(err) != "host_share_expired" {
 		t.Errorf("after its last day: %v", err)
+	}
+	if err := use(owner); fault.ReasonOf(err) != "host_share_missing" {
+		t.Errorf("another account learns that the share expired: %v", err)
 	}
 	if got, _ := s.Received(t.Context(), recipient); len(got) != 0 {
 		t.Errorf("the recipient still sees %+v", got)
@@ -159,16 +162,16 @@ func TestHoldsKeepsTheQuestionOpenOnStorageErrors(t *testing.T) {
 	s, f := setup()
 	sh := give(t, s, 0)
 	f.fail = fault.Wrap(fault.StorageError, errors.New("disk"), "")
-	if ok, err := s.Holds(t.Context(), recipient, sh.ID); ok || err == nil {
-		t.Errorf("storage error: %v %v", ok, err)
+	if ended, err := s.Holds(t.Context(), recipient, sh.ID); ended != nil || err == nil {
+		t.Errorf("storage error: %v %v", ended, err)
 	}
 	f.fail = nil
-	if ok, err := s.Holds(t.Context(), recipient, sh.ID); !ok || err != nil {
-		t.Errorf("held share: %v %v", ok, err)
+	if ended, err := s.Holds(t.Context(), recipient, sh.ID); ended != nil || err != nil {
+		t.Errorf("held share: %v %v", ended, err)
 	}
 	delete(f.hosts, "h1")
-	if ok, err := s.Holds(t.Context(), recipient, sh.ID); ok || err != nil {
-		t.Errorf("deleted host: %v %v", ok, err)
+	if ended, err := s.Holds(t.Context(), recipient, sh.ID); fault.ReasonOf(ended) != "host_share_missing" || err != nil {
+		t.Errorf("deleted host: %v %v", ended, err)
 	}
 }
 

@@ -51,14 +51,15 @@
      * How a session reconnects: `direct` only for Tailscale, a usable saved key or
      * the password assigned to its saved host, over a route that needs no form,
      * and for a persistent candidate only in tmux. Everything else reopens the
-     * pre-filled connection form.
-     * state: {keys, keysLoaded, savedPassword(session), jumpHosts: {loaded, getById}, socksProxies: {loaded, getById}}
+     * pre-filled connection form, also a sign-in the host refused last time.
+     * state: {keys, keysLoaded, savedPassword(session), refused(session), jumpHosts: {loaded, getById}, socksProxies: {loaded, getById}}
      */
     function reconnectPlan(session, state = {}) {
         // The server knows the sign-in and the route of a host another account shares.
         if (isShared(session)) return {mode: 'direct', reason: 'shared', route: {unresolved: false, requiresForm: false, proxyJump: null, socksProxy: null}};
         const route = routeOf(session, state);
         let reason = formReason(session, route, state);
+        if (!reason && state.refused?.(session)) reason = 'refused';
         if (!reason && session.isPersistentCandidate && !session.useTmux) reason = 'not-tmux';
         return reason ? {mode: 'form', reason, route} : {mode: 'direct', reason: authTypeOf(session), route};
     }

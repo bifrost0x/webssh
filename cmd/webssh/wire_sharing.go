@@ -212,7 +212,7 @@ func (h sharedHosts) Password(ctx context.Context, p principal.Principal, shareI
 }
 
 // Holds implements terminal.SharedHosts.
-func (h sharedHosts) Holds(ctx context.Context, userID int64, shareID string) (bool, error) {
+func (h sharedHosts) Holds(ctx context.Context, userID int64, shareID string) (ended, err error) {
 	return h.service.Holds(ctx, userID, shareID)
 }
 

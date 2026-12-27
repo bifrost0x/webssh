@@ -30,6 +30,9 @@ const (
 	// tmuxEndTimeout bounds what happens when a tmux session ends: one
 	// command and one store write.
 	tmuxEndTimeout = 15 * time.Second
+	// resumableWait is how long terminal.resumable waits for the end of a
+	// session; the page gives up on the answer after two seconds.
+	resumableWait = 1500 * time.Millisecond
 )
 
 // maxTmuxName is the longest name a reattach accepts, and the length new
@@ -189,10 +192,34 @@ type tmuxPlan struct {
 	reattach    bool
 	displayName string
 	program     string // tmuxProgram of the target
+	// moved is the session to reattach when its row names another address:
+	// it is resumed only if the host has it, else name starts.
+	moved string
+	// ended is a session of this address that was asked for but has no row
+	// any more.
+	ended string
 }
 
+// tmuxState reports whether tmux is available and switched on; the error
+// is a setting that could not be read.
+func (m *Manager) tmuxState(ctx context.Context) (bool, error) {
+	if m.store.db == nil || m.dialHost == nil || m.tmuxEnabled == nil {
+		return false, nil
+	}
+	return m.tmuxEnabled(ctx)
+}
+
+// tmuxOn is tmuxState with an unreadable setting counted as off.
 func (m *Manager) tmuxOn(ctx context.Context) bool {
-	return m.store.db != nil && m.dialHost != nil && m.tmuxEnabled != nil && m.tmuxEnabled(ctx)
+	on, err := m.tmuxState(ctx)
+	return on && err == nil
+}
+
+// namedFor reports whether newTmuxName could have built name for this
+// address.
+func namedFor(name, prefix, user, host string, port int) bool {
+	i := strings.LastIndexByte(name, '_') + 1
+	return i > 0 && len(name)-i == 8 && name == tmuxNameWith(prefix, user, host, port, name[i:])
 }
 
 // planTmux checks the tmux fields of terminal.open before anything is
@@ -226,6 +253,9 @@ func (m *Manager) planTmux(ctx context.Context, owner int64, req protocol.OpenTa
 		return tmuxPlan{}, fault.Wrap(fault.StorageError, err, "")
 	}
 	if !found {
+		if name == plan.name || namedFor(name, m.cfg.TmuxPrefix, t.Hop.User, t.Hop.Host, t.Hop.Port) {
+			plan.ended = name
+		}
 		return plan, nil
 	}
 	saved := t.Display.SOCKSProxyID
@@ -233,9 +263,13 @@ func (m *Manager) planTmux(ctx context.Context, owner int64, req protocol.OpenTa
 	if (stored != "" || row.ViaSOCKS || saved != "") && (stored == "" || stored != saved) {
 		return tmuxPlan{}, invalid("This persistent session uses a different SOCKS5 route. Close it and connect again.")
 	}
-	plan.name, plan.reattach = name, true
 	if plan.displayName == "" {
 		plan.displayName = row.DisplayName.String
 	}
+	if row.Host != t.Hop.Host || row.Port != int64(t.Hop.Port) || row.Username != t.Hop.User {
+		plan.moved = name
+		return plan, nil
+	}
+	plan.name, plan.reattach = name, true
 	return plan, nil
 }

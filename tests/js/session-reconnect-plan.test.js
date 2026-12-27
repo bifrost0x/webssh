@@ -80,6 +80,16 @@ test('reconnect plan: persistent candidate, live and ended sessions', () => {
     }
 });
 
+test('reconnect plan: a refused sign-in is not repeated, a shared host leaves it to the server', () => {
+    const refused = state({refused: () => true, savedPassword: () => true});
+    for (const session of [{authType: 'key', keyId: 'usable'}, {authType: 'password'}, {authType: 'tailscale'}]) {
+        const plan = reconnectPlan({...base, ...session}, refused);
+        assert.deepEqual([plan.mode, plan.reason], ['form', 'refused']);
+    }
+    assert.equal(reconnectPlan({...base, authType: 'key', keyId: 'deleted'}, refused).reason, 'key-missing');
+    assert.equal(reconnectPlan({...base, profileId: 'share:1'}, refused).mode, 'direct');
+});
+
 test('reconnect payload: field for field for every direct reconnect', () => {
     const common = {host: 'host.example', port: 2222, username: 'ops', profile_id: 'saved',
         profile_context_optional: true, display_name: 'Shelf'};

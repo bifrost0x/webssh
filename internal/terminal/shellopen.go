@@ -11,7 +11,10 @@ type opened struct {
 	shell client.Shell
 	host  remoteHost // nil when the shell came from Shells
 	tmux  *tmuxBinding
-	herdr bool // Herdr runs as the program
+	// recreated: the tmux session that was asked for is gone, tmux started
+	// an empty one.
+	recreated bool
+	herdr     bool // Herdr runs as the program
 }
 
 // openShell opens the session's program on a connection of its own: tmux
@@ -25,18 +28,11 @@ func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Inte
 		sh, err := m.shells.OpenShell(ctx, t, ix, rows, cols)
 		return opened{shell: sh}, err
 	}
-	var attach string
-	if plan.use {
-		var err error
-		if attach, err = tmuxAttachCommand(plan.program, plan.name, plan.reattach); err != nil {
-			return opened{}, err
-		}
-	}
 	h, err := m.dialHost(ctx, t, ix)
 	if err != nil {
 		return opened{}, err
 	}
-	o, err := m.startProgram(ctx, h, t, rows, cols, plan, hp, guest, attach)
+	o, err := m.startProgram(ctx, h, t, rows, cols, plan, hp, guest)
 	if err != nil {
 		_ = h.Close()
 		return opened{}, err
@@ -46,7 +42,7 @@ func (m *Manager) openShell(ctx context.Context, t client.Target, ix client.Inte
 }
 
 func (m *Manager) startProgram(ctx context.Context, h remoteHost, t client.Target, rows, cols int,
-	plan tmuxPlan, hp herdrPlan, guest guestPlan, attach string) (opened, error) {
+	plan tmuxPlan, hp herdrPlan, guest guestPlan) (opened, error) {
 	switch {
 	case guest.vmid != 0:
 		sh, err := openGuest(ctx, h, guest, rows, cols)
@@ -59,11 +55,30 @@ func (m *Manager) startProgram(ctx context.Context, h remoteHost, t client.Targe
 			return opened{}, ctx.Err()
 		}
 		if err == nil && status == 0 {
+			name, reattach := plan.name, plan.reattach
+			recreated := false
+			switch {
+			case plan.moved != "":
+				if tmuxHas(ctx, h, plan.moved) {
+					name, reattach = plan.moved, true
+				}
+			case reattach:
+				recreated = tmuxLost(ctx, h, name)
+			case plan.ended != "":
+				recreated = tmuxLost(ctx, h, plan.ended)
+			}
+			if ctx.Err() != nil {
+				return opened{}, ctx.Err()
+			}
+			attach, err := tmuxAttachCommand(plan.program, name, reattach)
+			if err != nil {
+				return opened{}, err
+			}
 			sh, err := h.commandShell(ctx, attach, rows, cols)
 			if err != nil {
 				return opened{}, err
 			}
-			return opened{shell: sh, tmux: &tmuxBinding{name: plan.name, reattach: plan.reattach, host: h}}, nil
+			return opened{shell: sh, tmux: &tmuxBinding{name: name, reattach: reattach, host: h}, recreated: recreated}, nil
 		}
 		m.log.Warn("tmux not found on target host, falling back to regular shell", "host", t.Hop.Host, "port", t.Hop.Port)
 	case hp.session:

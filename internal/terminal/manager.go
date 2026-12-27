@@ -31,10 +31,10 @@ type Deps struct {
 	Log       *slog.Logger
 	// Connections, DB and TmuxEnabled run persistent tmux sessions; while
 	// one of them is missing, or TmuxEnabled reports the runtime switch
-	// tmux_enabled off, use_tmux opens the login shell.
+	// tmux_enabled off or fails to read it, use_tmux opens the login shell.
 	Connections Connections
 	DB          *store.DB
-	TmuxEnabled func(context.Context) bool
+	TmuxEnabled func(context.Context) (bool, error)
 	// Audit records security events of the terminal in the audit log, such
 	// as a tmux session that may still run after its end was asked for.
 	// Optional: without it they go to Log only.
@@ -98,7 +98,7 @@ type Manager struct {
 
 	store       persistent
 	dialHost    func(ctx context.Context, t client.Target, ix client.Interaction) (remoteHost, error)
-	tmuxEnabled func(context.Context) bool
+	tmuxEnabled func(context.Context) (bool, error)
 	audit       Auditor
 	fileSources FileSources
 
@@ -119,6 +119,7 @@ type Manager struct {
 	// recording names the owner of each session whose tmux row is written
 	// but which is not registered yet.
 	recording map[string]int64
+	settling  map[string]settling
 	// tailnetPass counts the CloseRestrictedRoutes passes.
 	tailnetPass uint64
 	closing     bool // Shutdown began: no new attempts or sessions
@@ -141,7 +142,7 @@ func New(cfg Config, deps Deps) (*Manager, error) {
 		flow: newLedger(cfg.Flow), input: newInputBudget(cfg.Input),
 		quota:    &sessionQuota{policy: deps.Quotas},
 		prompts:  newPrompts(cfg.MaxPrompts),
-		sessions: map[string]*Session{}, peers: map[uint64]*peerState{}, attempts: map[attemptKey]*attempt{}, revoked: map[int64]uint64{}, recording: map[string]int64{},
+		sessions: map[string]*Session{}, peers: map[uint64]*peerState{}, attempts: map[attemptKey]*attempt{}, revoked: map[int64]uint64{}, recording: map[string]int64{}, settling: map[string]settling{},
 		stop:  make(chan struct{}),
 		store: persistent{db: deps.DB}, tmuxEnabled: deps.TmuxEnabled, audit: deps.Audit,
 		commands: deps.Commands, herdr: deps.Herdr, guests: deps.Guests, shared: deps.Shared, gatewayTmuxName: deps.GatewayTmuxName,

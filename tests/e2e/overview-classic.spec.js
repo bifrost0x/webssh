@@ -97,3 +97,23 @@ test('classic rail rows show the platform icon without a role tint',async({page}
  await expect(item).not.toHaveAttribute('data-role',/.+/);
  expect(await sshAttempts(page)).toEqual([]);
 });
+test('classic keeps a detached tmux session within reach in the empty pane',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ await page.goto('/settings#preferences');await page.locator('#settingsOverviewLayout').selectOption('classic');
+ await expect(page.locator('#settingsOverviewLayout')).toHaveAttribute('data-saved','classic');
+ await page.goto('/');await page.waitForFunction(()=>ProfileManager.profilesLoaded);await openWorkspace(page);
+ const kept=page.locator('.profile-launcher-kept');
+ await expect(page.locator('.profile-launcher').first()).toBeVisible();await expect(kept).toHaveCount(0);
+ await page.evaluate(()=>{
+  const emit=socket.emit.bind(socket);
+  socket.emit=(event,data,...rest)=>{if(event!=='ssh_disconnect')return emit(event,data,...rest);setTimeout(()=>rest[0]?.({success:true}),0);return socket;};
+  SessionManager.createSession({session_id:'classic',host:'classic.example',port:22,username:'ops',auth_type:'key',key_id:'k',display_name:'Nightly build',use_tmux:true,tmux_session_name:'webssh_classic'});
+  SessionManager.assignSessionToPane('classic',0);SessionManager.detachSession('classic');
+ });
+ await expect(kept).toHaveCount(1);await expect(kept).toContainText('Nightly build');
+ await page.evaluate(()=>socket.listeners('persistent_session_available').forEach(listener=>listener({...SessionManager.getDetachedSessions()[0]})));
+ await expect(kept).toHaveCount(1);
+ await kept.getByRole('button',{name:'Remove from WebSSH: Nightly build'}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Remove from WebSSH'}).click();
+ await expect(kept).toHaveCount(0);
+});

@@ -26,6 +26,7 @@ const (
 	TypeTerminalAttach       = "terminal.attach"
 	TypeTerminalDetach       = "terminal.detach"
 	TypeTerminalClose        = "terminal.close"
+	TypeTerminalResumable    = "terminal.resumable"
 	TypeTerminalResize       = "terminal.resize"
 	TypeTerminalRename       = "terminal.rename"
 	TypeSessionKeepalive     = "session.keepalive"
@@ -81,6 +82,7 @@ var v1 = []MessageType{
 	{TypeTerminalAttach, ClientRequest, "internal/terminal"},
 	{TypeTerminalDetach, ClientRequest, "internal/terminal"},
 	{TypeTerminalClose, ClientRequest, "internal/terminal"},
+	{TypeTerminalResumable, ClientRequest, "internal/terminal"},
 	{TypeTerminalResize, ClientRequest, "internal/terminal"},
 	{TypeTerminalRename, ClientRequest, "internal/terminal"},
 	{TypeTerminalClosed, ServerEvent, "internal/terminal"},

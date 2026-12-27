@@ -713,7 +713,11 @@ body[data-primary-workspace="overview"] .primary-workspace-surface { container: 
 .od-shortcut > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od-shortcut small { grid-column: 1; color: var(--ws2-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .od-shortcut > .material-icons { grid-column: 2; grid-row: 1 / 3; font-size: 18px; color: var(--ws2-text-secondary); }
-.od-shortcut:focus-visible, .od-first-connection summary:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 3px; }
+/* A kept tmux session: resume it, or remove it for good. */
+.od-shortcut-kept { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
+.od-shortcut-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ws2-text-secondary); cursor: pointer; }
+.od-shortcut-remove .material-icons { font-size: 18px; }
+.od-shortcut:focus-visible, .od-shortcut-remove:focus-visible, .od-first-connection summary:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 3px; }
 .od-first-connection { margin-top: 12px; border-top: 1px solid var(--ws2-border); padding-top: 8px; }
 .od-first-connection summary { cursor: pointer; padding: 8px 0; font-size: 13px; font-weight: 500; }
 .od-setup-count { margin-left: 8px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ws2-text-secondary); }
@@ -778,6 +782,7 @@ body[data-primary-workspace="overview"] .primary-workspace-surface { container: 
 .od-work-first a { color: var(--ws2-accent); text-decoration: underline; text-underline-offset: .2em; border-radius: 3px; }
 .od-work-first a:hover { color: var(--ws2-text); text-decoration-thickness: 2px; }
 .od-work-first a:focus-visible { color: var(--ws2-text); background: var(--ws2-surface); outline: 2px solid var(--ws2-focus, var(--ws2-accent)); outline-offset: 4px; }
+.od-shortcut-remove:hover { background: color-mix(in srgb, var(--ws2-accent) 10%, var(--ws2-surface)); color: var(--ws2-text); }
 .od-shortcut:hover { background: color-mix(in srgb, var(--ws2-accent) 10%, var(--ws2-surface)); }
 @container overview (max-width: 600px) {
     .od-work-first { padding: 12px; }

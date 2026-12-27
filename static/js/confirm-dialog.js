@@ -140,7 +140,11 @@
             });
             dialog.addEventListener('close', () => finish(null));
             // The dialog owns its keys while the page behind it stays open.
-            dialog.addEventListener('keydown', event => event.stopPropagation());
+            dialog.addEventListener('keydown', event => {
+                event.stopPropagation();
+                // The Enter that opened the dialog, still held down, is no answer.
+                if (event.repeat && event.key === 'Enter') event.preventDefault();
+            });
             dialog.showModal();
             if (input) input.focus();
             else (elements.find(item => item.spec.value === focus) || elements[0])?.button.focus();

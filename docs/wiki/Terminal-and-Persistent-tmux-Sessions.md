@@ -315,7 +315,11 @@ Manual reconnect behavior depends on authentication:
   is gone, opens the pre-filled form as well.
 
 A live session stays open while the form is shown, and the session the form
-opens keeps the tab's name.
+opens keeps the tab's name. Reconnecting a persistent tmux session never ends
+tmux: the new connection resumes it. If you change the address or user in the
+form, the session is resumed only where the new address has it, for example the
+same machine under a new IP address. Otherwise, or if the new connection runs
+without tmux, the old session waits under **Continue working**.
 
 Passwords are not retained in the session object for reconnect.
 
@@ -356,8 +360,10 @@ example because the connection had already dropped. End it on that host with
 Closing the tab of a connected tmux session asks what to do with tmux:
 
 - **Detach (keeps running)** closes the tab and leaves tmux running on the
-  host. The session waits under **Continue working** on the Overview and, after
-  a reload, as a reconnect tab. Reconnecting attaches the same tmux session.
+  host. The session waits under **Continue working** on the Overview and in an
+  empty pane (with the classic Overview only there), also when the page loses
+  its connection to WebSSH in between, and after a reload as a reconnect tab.
+  Reconnecting attaches the same tmux session.
 - **End tmux** closes the tab and ends the tmux session on the host, as earlier
   releases always did.
 
@@ -366,13 +372,33 @@ closing a tmux tab** changes it again or returns to asking each time. A
 remembered choice still follows **Ask before closing a session**. Tabs without
 tmux close as before.
 
-Closing a reconnect tab removes the session from WebSSH for good, for example
-after its tmux session or the access to the host is gone. WebSSH has no
-connection to the host at that moment and does not end tmux. If it still runs,
-end it on the host with `tmux kill-session -t <name>`; the message after closing
-and the security audit log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name
-it. A tmux tab that only lost its connection is different: closing it keeps the
-session, and the next page load offers it as a reconnect tab.
+If the connection has already dropped, WebSSH cannot end tmux, so closing the
+tab, also with **Close tab** or Enter, asks a different question: **Close and
+keep** leaves the session under **Continue working** and, after a reload, as a
+reconnect tab; **Remove from WebSSH** drops it like a reconnect tab. A
+remembered **Detach** keeps the session without asking; a remembered **End
+tmux** cannot be carried out and asks. If tmux ended with the terminal, for
+example after `exit`, or runs in another tab again, the tab just closes; a host
+that takes longer than two seconds to confirm that leads to the question.
+
+**Remove from WebSSH** on a reconnect tab, or closing that tab, removes the
+session from WebSSH for good, for example after its tmux session or the access
+to the host is gone. WebSSH has no connection to the host at that moment and
+does not end tmux. If it still runs, end it on the host with
+`tmux kill-session -t <name>`; the message after closing and the security audit
+log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name it. The **×** beside a
+session under **Continue working**, on the Overview and in an empty pane, does
+the same after a question.
+
+If the tmux session no longer exists on the host when you resume it, for
+example after a reboot, tmux starts an empty one, and WebSSH says so. Startup
+commands do not run in it if WebSSH still had the session on record.
+
+When the host refuses the sign-in of a reconnect, for example because the key
+expired or was removed there, the tab stays and says so. The next **Reconnect**
+opens the connection form to choose another key or password, or to try the same
+one again; the tmux session is resumed with it. The form also opens, with the reason, when the saved SSH key
+was deleted or cannot be read.
 
 Configuration:
 

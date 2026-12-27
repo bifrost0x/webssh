@@ -1031,6 +1031,7 @@
         completedWhileCancellingRequestIds.clear();
         cancelledSessionIds.clear();
         SessionManager.takenOffers.clear();
+        SessionManager.signInAttempts.clear();
         currentConnectRequestId = null;
         connectionModalRequestId = null;
         window.connectionFailure?.forget();
@@ -1124,9 +1125,14 @@
             clearPendingPane();
         }
 
-        SessionManager.takenOffers.delete(requestId);
+        SessionManager.offerAccepted(requestId, data);
+        SessionManager.signInAccepted(requestId);
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
+        if (data.tmux_recreated === true) {
+            showNotification(window.i18n?.t('session.tmuxRecreated')
+                || 'The old session no longer exists. A new one was started.', 'warning', 12000);
+        }
         // Tell once per host and page load; reconnects of the same host stay quiet.
         if (!data.guest && !herdrFallbackNotified.has(data.profile_id)
                 && window.ProfileLauncherUtils?.herdrFellBack(window.ProfileManager?.getProfile?.(data.profile_id), data)) {
@@ -1144,13 +1150,19 @@
         }
         if (replacedSessionId && replacedSessionId !== sessionId
                 && SessionManager.sessions[replacedSessionId]) {
-            // A newly attached tmux client must survive closing the old transport.
-            socket.emit('ssh_disconnect', {
-                session_id: replacedSessionId, preserve_tmux: true,
-                replacement_session_id: sessionId,
-            });
             // The replacement takes over the old session's window in place.
-            SessionManager.removeSessionUI(replacedSessionId, {keepWindow: true});
+            const replaced = SessionManager.sessions[replacedSessionId];
+            if (replaced.useTmux && replaced.tmuxSessionName !== data.tmux_session_name) {
+                // Another host, or no tmux this time: the old one keeps running.
+                SessionManager.detachSession(replacedSessionId, {keepWindow: true});
+            } else {
+                // A newly attached tmux client must survive closing the old transport.
+                socket.emit('ssh_disconnect', {
+                    session_id: replacedSessionId, preserve_tmux: true, ...(replaced.useTmux ? {detach: true} : {}),
+                    replacement_session_id: sessionId,
+                });
+                SessionManager.removeSessionUI(replacedSessionId, {keepWindow: true});
+            }
         }
 
         let targetPane = null;
@@ -1218,7 +1230,9 @@
             ? data.client_request_id
             : null;
         pendingReconnectSessionMap.delete(requestId);
-        SessionManager.returnOffer(requestId);
+        // A jump host's refusal says nothing about the sign-in at the target.
+        const refused = data?.code === 'auth_failed' && (data.details?.hop ?? data.hop) !== 'jump_host';
+        SessionManager.returnOffer(requestId, {refused});
         if (requestId && cancelledConnectRequestIds.delete(requestId)) {
             closeAuthBannerPrompt(requestId);
             pendingRequestPaneMap.delete(requestId);
@@ -1252,7 +1266,10 @@
             && document.getElementById('connectionModal')?.classList.contains('show')
             // A prompt dialog of the attempt closes after this and hands focus back.
             && window.connectionFailure.show(requestId, data, presentation, field => queueMicrotask(() => field.focus()));
-        if (!shownInForm) showNotification(presentation);
+        if (!shownInForm) {
+            const dismiss = showNotification(presentation);
+            if (refused) SessionManager.dismissRefusalNotice = dismiss;
+        }
 
         if (!isCurrentRequest) {
             if (isReconnectRequest) {
@@ -1283,8 +1300,9 @@
         const session = SessionManager.getSession(data.session_id);
         if (session?.connected) {
             const t = (key, fallback) => (window.i18n ? window.i18n.t(key, fallback) : fallback);
+            const known = SessionManager.closeReasonKey(data.reason);
             const reason = data.reason_code === 'not_restored'
-                ? t('session.notRestored', 'Session not restored after reconnect') : data.reason;
+                ? t('session.notRestored', 'Session not restored after reconnect') : known ? t(known, data.reason) : data.reason;
             const text = t('session.disconnectedWithReason', 'Session disconnected: {reason}');
             showNotification(text.replace('{reason}', () => reason), 'warning');
         }

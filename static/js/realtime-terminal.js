@@ -87,10 +87,12 @@
     // What the page shows about a refused connection to target, for a
     // terminal and for a file connection.
     function connectFailure(target, err) {
+        // On the wire the reason is one of the details.
+        const reason = err.reason || err.details?.reason;
         return {
             ...(credentialError(target, err) || {error: err.message, code: err.code}),
             ...(err.details ? {details: err.details} : {}),
-            ...(err.reason ? {reason: err.reason} : {}),
+            ...(typeof reason === 'string' && reason ? {reason} : {}),
             route: {host: target.host || '', jump_host_id: target.jump_host_id || ''},
         };
     }
@@ -311,7 +313,8 @@
             bind(channel, sessionId);
             channel.info = info;
             goLive(channel, channel.frames, () => host.dispatch('ssh_connected',
-                sessionEvent(info, {session_id: sessionId, client_request_id: requestId})));
+                sessionEvent(info, {session_id: sessionId, client_request_id: requestId,
+                    ...(result.p?.tmux_recreated === true ? {tmux_recreated: true} : {})})));
         }
 
         // Input -----------------------------------------------------------------
@@ -420,6 +423,8 @@
                     // A refused detach is reported by the page from the ack.
                     else if (data.detach !== true) host.dispatch('ssh_error', acks.failure(result.err, {session_id: data.session_id}));
                 }),
+            tmux_resumable: (data, ack) => settle('terminal.resumable', {session_id: data.session_id}, ack,
+                p => ({success: true, live: p.live === true})),
             ssh_host_key_decision: (data, ack) => settle('prompt.answer',
                 {prompt_id: data.prompt_id, kind: 'host_key', accepted: data.accepted === true}, ack, () => ({success: true})),
             ssh_auth_banner_decision: (data, ack) => settle('prompt.answer',

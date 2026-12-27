@@ -197,6 +197,12 @@ func (p persistent) forget(ctx context.Context, owner int64, sessionID string, l
 	return row, found && err == nil, err
 }
 
+// has reports whether owner has the row sessionID.
+func (p persistent) has(ctx context.Context, owner int64, sessionID string) (bool, error) {
+	rows, err := p.ofUser(ctx, owner)
+	return slices.ContainsFunc(rows, func(r PersistentRow) bool { return r.SessionID == sessionID }), err
+}
+
 // detached marks the session's row as not connected.
 func (p persistent) detached(ctx context.Context, sessionID string, at time.Time) error {
 	return p.db.Write(ctx, func(tx *store.Tx) error {

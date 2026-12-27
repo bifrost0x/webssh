@@ -160,6 +160,39 @@ test('a refused detach is answered on the ack only', async () => {
     socket.disconnect();
 });
 
+test('the reason of a refused open reaches the message of the page', async () => {
+    const {describeSSHError} = require('../../static/js/ssh-error-ui.js');
+    const de = require('./i18n-locales.js').localeTable().de;
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const errors = [];
+    socket.on('ssh_error', data => errors.push(plain(data)));
+    socket.emit('ssh_connect', {profile_id: 'share:s1', auth_type: 'key', client_request_id: 'reconnect_1'});
+    ws.fail(ws.lastRequest('terminal.open').id, {code: 'not_found',
+        message: 'The share of this host has expired. Ask its owner to share it again.', details: {reason: 'host_share_expired'}});
+    await tick();
+    assert.equal(errors[0].reason, 'host_share_expired');
+    assert.equal(describeSSHError(errors[0], key => de[key]).message, de['serverText.host_share_expired']);
+    assert.match(de['serverText.host_share_expired'], /abgelaufen/);
+    socket.disconnect();
+});
+
+test('a resume that found no tmux session says so once', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const seen = [];
+    socket.on('ssh_connected', data => seen.push(data.tmux_recreated));
+    for (const extra of [{tmux_recreated: true}, {}]) {
+        const id = `sess-${seen.length}`;
+        socket.emit('ssh_connect', {host: 'h.test', username: 'u', auth_type: 'key', key_id: 'k', client_request_id: `req_${id}`,
+            use_tmux: true, reconnect_tmux_name: 'webssh_x'});
+        ws.reply(ws.lastRequest('terminal.open').id, {session_id: id, info: {...INFO, session_id: id}, ...extra});
+        await tick();
+    }
+    assert.deepEqual(seen, [true, undefined]);
+    socket.disconnect();
+});
+
 test('a failed open keeps the details of the refusal', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);
@@ -537,6 +570,26 @@ test('connect cancellation maps the result onto the acknowledgement of the Pytho
         {success: false, cancelled: false, reason: 'already_committed'},
         {success: false, cancelled: false, reason: 'rate_limited'},
     ]);
+    socket.disconnect();
+});
+
+test('asking whether tmux can be resumed neither closes nor changes a session', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    const ended = [];
+    socket.on('ssh_disconnected', data => ended.push(data.session_id));
+    const acks = [];
+    for (const answer of [{live: true}, {}, null]) {
+        socket.emit('tmux_resumable', {session_id: 'sess-1'}, r => acks.push(r));
+        const request = ws.lastRequest('terminal.resumable');
+        assert.deepEqual(request.p, {session_id: 'sess-1'});
+        if (answer) ws.reply(request.id, answer);
+        else ws.fail(request.id, {code: 'not_found', message: 'Session not found.'});
+        await tick();
+    }
+    assert.deepEqual(plain(acks.slice(0, 2)), [{success: true, live: true}, {success: true, live: false}]);
+    assert.deepEqual([acks[2].success, acks[2].code], [false, 'not_found']);
+    assert.deepEqual(ended, []);
     socket.disconnect();
 });
 

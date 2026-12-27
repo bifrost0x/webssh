@@ -122,6 +122,47 @@ test('a failed resume keeps the tmux session on offer', async ({page}) => {
     expect(second.display_name).toBe('Deploy');
 });
 
+test('a refused key is explained and the next reconnect asks for another sign-in', async ({page}) => {
+    await recordConnections(page);
+    await page.evaluate(offer => {
+        ProfileManager.setKeys([{id: 'k', name: 'k', usable: true}]);
+        SessionManager.showPersistentSessionTab(offer);
+    }, {session_id: 'kept', ...host, auth_type: 'key', key_id: 'k', tmux_session_name: 'webssh_ops_1', reconnect_route_known: true});
+    await page.locator('#terminal-kept .session-overlay').getByRole('button', {name: 'Reconnect'}).click();
+    await expect.poll(() => page.evaluate(() => window.__sent.length)).toBe(1);
+    await answer(page, 'ssh_error', {error: 'Authentication failed.', code: 'auth_failed', details: {hop: 'target'}, route: {host: host.host}});
+    await expect(page.locator('.notification').filter({hasText: 'ended.example refused the sign-in.'}).first()).toBeVisible();
+    const card = page.locator('#terminal-kept .session-overlay');
+    await expect(card).toContainText('Sign-in refused');
+    await expect(card).toContainText('ops@ended.example');
+    await expect(card.getByRole('button', {name: 'Reconnect'})).toBeFocused();
+    await card.getByRole('button', {name: 'Reconnect'}).click();
+    await expect(page.locator('#connectionModal')).toHaveClass(/show/);
+    await expect(page.locator('#connectionError')).toContainText('The host refused the last sign-in.');
+    await expect(page.locator('#keySelect')).toBeFocused();
+    await expect(page.locator('.notification')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__sent.length)).toBe(1);
+
+    // The form may send the same key again, once the host accepts it.
+    await expect(page.locator('#keySelect')).toHaveValue('k');
+    await expect(page.locator('#keyHint')).not.toContainText('Select SSH Key');
+    await expect(page.locator('#connectionError')).toBeVisible();
+    await page.locator('#connectBtn').click();
+    await expect.poll(() => page.evaluate(() => window.__sent.length)).toBe(2);
+    expect(await page.evaluate(() => window.__sent[1][1].reconnect_tmux_name)).toBe('webssh_ops_1');
+    await answer(page, 'ssh_connected', live);
+    expect(await page.evaluate(() => SessionManager.reconnectPlan(SessionManager.sessions.live).mode)).toBe('direct');
+});
+
+test('the form says why a tab with a deleted key asks', async ({page}) => {
+    await recordConnections(page);
+    await resume(page, {auth_type: 'key', key_id: 'deleted'});
+    await expect(page.locator('#connectionError')).toContainText('no longer saved');
+    await expect(page.locator('#keySelect')).toBeFocused();
+    await page.locator('#keySelect').selectOption('k');
+    await expect(page.locator('#connectionError')).toBeHidden();
+});
+
 test('a cancelled resume keeps the tmux session on offer', async ({page}) => {
     await recordConnections(page);
     await resume(page);

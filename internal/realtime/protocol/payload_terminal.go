@@ -173,10 +173,14 @@ type Startup struct {
 // characters of up to four bytes, MAX_STARTUP_COMMANDS_UTF8_BYTES).
 const MaxStartupBytes = 4096 * 4
 
-// TerminalOpened is the result of terminal.open.
+// TerminalOpened is the result of terminal.open. TmuxRecreated says that
+// the tmux session to reattach no longer existed on the host and an empty
+// one was started; it is not part of Info, so that a reload does not
+// repeat it.
 type TerminalOpened struct {
-	SessionID string      `json:"session_id"`
-	Info      SessionInfo `json:"info"`
+	SessionID     string      `json:"session_id"`
+	Info          SessionInfo `json:"info"`
+	TmuxRecreated bool        `json:"tmux_recreated,omitzero"`
 }
 
 // Validate implements Validator.
@@ -219,11 +223,12 @@ type TerminalCancel struct {
 }
 
 // SessionRef names a terminal session (terminal.discard_late,
-// terminal.close). RequestID is the request_id of the terminal.open that
+// terminal.close, terminal.resumable). RequestID is the request_id of the terminal.open that
 // created the session; terminal.discard_late discards only a session whose
 // attempt carried it, as the Python release matched client_request_id.
 // Detach asks terminal.close to leave a persistent tmux session running
 // for a later reattach; other requests and sessions without tmux ignore it.
+// Without a live terminal it succeeds while the session is still offered.
 // Forget asks terminal.close to drop the reconnect offer of a persistent
 // tmux session that has no live terminal; without it such a session is
 // not found. Detach wins over Forget.
@@ -240,6 +245,12 @@ func (r *SessionRef) Validate() error {
 		return errors.New("request_id is invalid")
 	}
 	return nil
+}
+
+// TerminalResumable is the result of terminal.resumable for a session that
+// is live or whose tmux session is still offered; any other is not found.
+type TerminalResumable struct {
+	Live bool `json:"live"`
 }
 
 // TerminalAttach binds an existing session to channel Ch and replays the
