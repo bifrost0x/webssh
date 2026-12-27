@@ -224,10 +224,14 @@ type TerminalCancel struct {
 // attempt carried it, as the Python release matched client_request_id.
 // Detach asks terminal.close to leave a persistent tmux session running
 // for a later reattach; other requests and sessions without tmux ignore it.
+// Forget asks terminal.close to drop the reconnect offer of a persistent
+// tmux session that has no live terminal; without it such a session is
+// not found. Detach wins over Forget.
 type SessionRef struct {
 	SessionID string `json:"session_id"`
 	RequestID string `json:"request_id,omitzero"`
 	Detach    bool   `json:"detach,omitzero"`
+	Forget    bool   `json:"forget,omitzero"`
 }
 
 // Validate implements Validator.

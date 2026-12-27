@@ -413,7 +413,7 @@
                 settle('terminal.discard_late', {session_id: data.session_id, request_id: data.client_request_id}, ack, () => ({success: true}));
             },
             ssh_disconnect: (data, ack) => settle('terminal.close',
-                data.detach === true ? {session_id: data.session_id, detach: true} : {session_id: data.session_id}, ack, () => ({success: true}))
+                {session_id: data.session_id, ...(data.detach === true ? {detach: true} : {}), ...(data.forget === true ? {forget: true} : {})}, ack, () => ({success: true}))
                 .then(result => {
                     // A session the server no longer has is closed as well.
                     if (result.ok || result.err.code === 'not_found') closed(data.session_id, 'closed');

@@ -466,16 +466,47 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId, {showNeighbour = true, focusTab = false} = {}) {
+    closeSession(sessionId, {showNeighbour = true, focusTab = false, forget = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
 
+        const session = this.sessions[sessionId];
         if (window.socket) {
-            window.socket.emit('ssh_disconnect', { session_id: sessionId });
+            if (session.isPersistentCandidate || forget) {
+                this.forgetOffer(sessionId);
+            } else {
+                window.socket.emit('ssh_disconnect', { session_id: sessionId });
+            }
         }
 
         this.removeSessionUI(sessionId, {showNeighbour, focusTab});
+    },
+
+    // Drops a tmux session the server only offers for a reattach. Without a
+    // connection to the host tmux is not ended, so the message names it and
+    // stays long enough to copy. Unless the server has no such offer, a
+    // failure brings the tab back; ssh_error reports a refusal, but nothing
+    // reports a missing connection.
+    forgetOffer(sessionId) {
+        const offer = this.resumeOffer(sessionId);
+        const name = offer.tmux_session_name || '';
+        window.socket.emit('ssh_disconnect', {session_id: sessionId, forget: true}, response => {
+            if (response?.code === 'not_found') return;
+            if (!response?.success) {
+                if (!this.findOffer(name, offer.host, offer.port)) {
+                    this.showPersistentSessionTab(offer, {assign: !this.paneAssignments[this.activePaneIndex]});
+                }
+                if (response?.code === 'unavailable') {
+                    window.showNotification?.(window.i18n ? i18n.t('connection.lostReconnecting')
+                        : 'Connection lost. Reconnecting...', 'warning');
+                }
+                return;
+            }
+            const text = window.i18n ? i18n.t('session.offerRemoved')
+                : 'Removed from WebSSH. If tmux still runs on the host, end it there: {command}';
+            window.showNotification?.(text.replace('{command}', () => `tmux kill-session -t ${name}`), 'info', 10000);
+        });
     },
 
     // The tab that takes over a single pane when its session is closed: the
@@ -619,7 +650,9 @@ const SessionManager = {
         if (action === 'detach' && session.connected) {
             this.detachSession(sessionId);
         } else {
-            this.closeSession(sessionId);
+            // The connection dropped meanwhile: "End tmux" still means that
+            // the session must not come back as an offer.
+            this.closeSession(sessionId, {forget: action === 'end' && !session.connected});
         }
     },
 
@@ -1938,7 +1971,7 @@ const SessionManager = {
                     ? 'session.persistentDescription'
                     : 'session.disconnectedDescription';
                 desc.textContent = isPersistent
-                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'tmux session running on remote host. Reconnect to resume.')
+                    ? (window.i18n ? i18n.t('session.persistentDescription') : 'This tmux session may still run on the host. Reconnect to resume it, or close the tab to remove it from WebSSH.')
                     : (window.i18n ? i18n.t('session.disconnectedDescription') : 'Reconnect to resume your work.');
             }
             card.appendChild(desc);

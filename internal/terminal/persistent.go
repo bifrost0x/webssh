@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"time"
 
 	"github.com/bifrost0x/webssh/internal/store"
@@ -133,21 +134,67 @@ func (p persistent) byName(ctx context.Context, owner int64, name string) (Persi
 }
 
 // record stores the row of a new tmux session. For a reattach it first
-// removes the detached row of the same tmux session on the same host, so
-// a reload does not offer it twice (Python: "Cleaned up old persistent
-// session").
-func (p persistent) record(ctx context.Context, r PersistentRow, reattached bool) error {
+// removes the rows of the same tmux session on the same host that no live
+// session runs, so a reload does not offer it twice (Python: "Cleaned up
+// old persistent session").
+func (p persistent) record(ctx context.Context, r PersistentRow, reattached bool, live func() []string) error {
 	return p.db.Write(ctx, func(tx *store.Tx) error {
 		if reattached {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM terminal_persistent_sessions
-	WHERE id = (SELECT id FROM terminal_persistent_sessions
-		WHERE user_id = ? AND host = ? AND port = ? AND tmux_session_name = ? AND connected = 0 ORDER BY id LIMIT 1)`,
-				r.UserID, r.Host, r.Port, r.TmuxSessionName); err != nil {
+			if err := removeDead(ctx, tx, r, live); err != nil {
 				return err
 			}
 		}
 		return insertRow(ctx, tx, r)
 	})
+}
+
+// removeDead deletes the rows of r's owner for the tmux session of r on
+// its host, except those of the live sessions, which are read after the
+// rows: every row then has its session listed. connected does not count, a
+// killed server leaves it set.
+func removeDead(ctx context.Context, tx *store.Tx, r PersistentRow, live func() []string) error {
+	rows, err := tx.QueryContext(ctx, `SELECT `+persistentColumns+` FROM terminal_persistent_sessions
+	WHERE user_id = ? AND host = ? AND port = ? AND tmux_session_name = ?`, r.UserID, r.Host, r.Port, r.TmuxSessionName)
+	if err != nil {
+		return err
+	}
+	same, err := scanRows(rows)
+	if err != nil {
+		return err
+	}
+	ids := live()
+	for _, s := range same {
+		if slices.Contains(ids, s.SessionID) {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM terminal_persistent_sessions WHERE session_id = ?`, s.SessionID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// forget removes owner's row sessionID and every other row of the same
+// tmux session that no live session runs, or the next page load would
+// offer one of those instead. It returns the named row, false when owner
+// has none.
+func (p persistent) forget(ctx context.Context, owner int64, sessionID string, live func() []string) (PersistentRow, bool, error) {
+	var row PersistentRow
+	found := false
+	err := p.db.Write(ctx, func(tx *store.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT `+persistentColumns+` FROM terminal_persistent_sessions
+	WHERE user_id = ? AND session_id = ?`, owner, sessionID)
+		if err != nil {
+			return err
+		}
+		named, err := scanRows(rows)
+		if err != nil || len(named) == 0 {
+			return err
+		}
+		row, found = named[0], true
+		return removeDead(ctx, tx, row, live)
+	})
+	return row, found && err == nil, err
 }
 
 // detached marks the session's row as not connected.
