@@ -609,6 +609,46 @@ test('an edit that changes the saved password is one request', async () => {
     assert.equal(manager.profileSavePending, false);
 });
 
+test('a host that goes back from a key to its saved password names no key', async () => {
+    const fields = {};
+    const field = (value = '') => ({value, checked: false, dataset: {}, classList: {contains: () => false}});
+    for (const id of ['profileEditorPostConnectMode', 'profileEditorName', 'profileEditorGroup', 'profileEditorHost',
+        'profileEditorPort', 'profileEditorUsername', 'profileEditorAuthType', 'profileEditorKeySelect',
+        'profileEditorJumpHostSelect', 'profileEditorPlatformIcon', 'profileEditorRole', 'profileEditorView',
+        'profileEditorCredential']) fields[id] = field();
+    fields.profileEditorPostConnectMode.value = 'none';
+    fields.profileEditorName.value = 'Box';
+    fields.profileEditorHost.value = 'box.example';
+    fields.profileEditorUsername.value = 'root';
+    // The hidden key field keeps the key the host was opened with.
+    fields.profileEditorKeySelect.value = 'key-1';
+    fields.profileEditorAuthType.value = 'password';
+    const sent = [];
+    const manager = loadProfileManager({document: {getElementById: id => fields[id] || null, querySelectorAll: () => []}});
+    const win = manager.__testWindow;
+    win.socket = {emit: (event, payload, ack) => { sent.push([event, payload.auth_type, payload.key_id]); ack({success: false}); }};
+    manager.editorSnapshot = () => 'snapshot';
+    manager.herdrEditorPayload = () => null;
+    manager.profiles = [{id: 'p1', name: 'Box', host: 'box.example', port: 22, username: 'root', auth_type: 'key', key_id: 'key-1'}];
+    manager.editingProfileId = 'p1';
+    win.NativeCredentials = {
+        mutate: async (method, payload) => {
+            sent.push([method, payload.target.key_id, payload.resource.key_id]);
+            throw Object.assign(new Error('Cancelled'), {name: 'AbortError'});
+        },
+    };
+    fields.profileEditorCredential.value = 'saved-1';
+    await manager.saveFromEditor();
+    fields.profileEditorCredential.value = '__new';
+    fields.profileEditorCredentialName = field('Box');
+    fields.profileEditorCredentialPassword = field('typed');
+    await manager.saveFromEditor();
+    fields.profileEditorCredential.value = '';
+    fields.profileEditorAuthType.value = 'key';
+    await manager.saveFromEditor();
+    assert.deepEqual(sent, [['assign', null, null], ['create', null, null], ['save_profile', 'key', 'key-1']]);
+});
+
 test('the host editor loads and saves the role override', async () => {
     const fields = {};
     const field = (value = '') => ({value, checked: false, dataset: {}, classList: {contains: () => false}});
