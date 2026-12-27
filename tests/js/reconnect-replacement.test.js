@@ -60,6 +60,19 @@ test('successful form connection replaces only the original session and preserve
     assert.equal(sent[1].data.preserve_tmux, true);
 });
 
+test('a form that no longer resumes the tmux session of the tab leaves it running', () => {
+    for (const [name, detached] of [['webssh_a', false], ['webssh_b', true], [undefined, true]]) {
+        const {manager, submit, handlers, sent} = setup();
+        manager.sessions.old = {connected: true, useTmux: true, tmuxSessionName: 'webssh_a'};
+        const kept = [];
+        manager.detachSession = (id, options) => kept.push([id, {...options}]);
+        submit();
+        handlers.ssh_connected({session_id: 'new', client_request_id: sent[0].data.client_request_id, tmux_session_name: name});
+        assert.deepEqual(kept, detached ? [['old', {keepWindow: true}]] : []);
+        assert.equal(sent.some(item => item.name === 'ssh_disconnect'), !detached);
+    }
+});
+
 test('failed tmux form submission retains reconnect identity and name for retry', () => {
     const {manager, handlers, sent, field, submit} = setup();
     manager.pendingReconnectTmux = 'original-tmux';

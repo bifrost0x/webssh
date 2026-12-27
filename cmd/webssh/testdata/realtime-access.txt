@@ -77,6 +77,7 @@ terminal.discard_late	internal/terminal	mutates=true	rate=-	max_payload=4096
 terminal.open	internal/terminal	mutates=true	rate=ssh_connect	max_payload=106496
 terminal.rename	internal/terminal	mutates=true	rate=-	max_payload=4096
 terminal.resize	internal/terminal	mutates=false	rate=-	max_payload=4096
+terminal.resumable	internal/terminal	mutates=false	rate=-	max_payload=4096
 transfer.cancel	internal/transfer	mutates=true	rate=-	max_payload=32768
 transfer.copy	internal/transfer	mutates=true	rate=-	max_payload=32768
 transfer.prepare	internal/transfer	mutates=true	rate=-	max_payload=32768

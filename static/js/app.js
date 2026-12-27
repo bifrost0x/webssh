@@ -1129,6 +1129,10 @@
         SessionManager.signInAccepted(requestId);
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
+        if (data.tmux_recreated === true) {
+            showNotification(window.i18n?.t('session.tmuxRecreated')
+                || 'The old session no longer exists. A new one was started.', 'warning', 12000);
+        }
         // Tell once per host and page load; reconnects of the same host stay quiet.
         if (!data.guest && !herdrFallbackNotified.has(data.profile_id)
                 && window.ProfileLauncherUtils?.herdrFellBack(window.ProfileManager?.getProfile?.(data.profile_id), data)) {
@@ -1146,13 +1150,19 @@
         }
         if (replacedSessionId && replacedSessionId !== sessionId
                 && SessionManager.sessions[replacedSessionId]) {
-            // A newly attached tmux client must survive closing the old transport.
-            socket.emit('ssh_disconnect', {
-                session_id: replacedSessionId, preserve_tmux: true,
-                replacement_session_id: sessionId,
-            });
             // The replacement takes over the old session's window in place.
-            SessionManager.removeSessionUI(replacedSessionId, {keepWindow: true});
+            const replaced = SessionManager.sessions[replacedSessionId];
+            if (replaced.useTmux && replaced.tmuxSessionName !== data.tmux_session_name) {
+                // Another host, or no tmux this time: the old one keeps running.
+                SessionManager.detachSession(replacedSessionId, {keepWindow: true});
+            } else {
+                // A newly attached tmux client must survive closing the old transport.
+                socket.emit('ssh_disconnect', {
+                    session_id: replacedSessionId, preserve_tmux: true,
+                    replacement_session_id: sessionId,
+                });
+                SessionManager.removeSessionUI(replacedSessionId, {keepWindow: true});
+            }
         }
 
         let targetPane = null;
@@ -1290,8 +1300,9 @@
         const session = SessionManager.getSession(data.session_id);
         if (session?.connected) {
             const t = (key, fallback) => (window.i18n ? window.i18n.t(key, fallback) : fallback);
+            const known = SessionManager.closeReasonKey(data.reason);
             const reason = data.reason_code === 'not_restored'
-                ? t('session.notRestored', 'Session not restored after reconnect') : data.reason;
+                ? t('session.notRestored', 'Session not restored after reconnect') : known ? t(known, data.reason) : data.reason;
             const text = t('session.disconnectedWithReason', 'Session disconnected: {reason}');
             showNotification(text.replace('{reason}', () => reason), 'warning');
         }

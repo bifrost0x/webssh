@@ -52,10 +52,7 @@ const SessionManager = {
             window.socket.on('ssh_session_restored', (data) => {
                 this.restoreSession(data);
             });
-            window.socket.on('persistent_session_available', (data) => {
-                // Another browser may have given the same tmux session a new id.
-                if (!this.findOffer(data.tmux_session_name, data.host, data.port)) this.showPersistentSessionTab(data);
-            });
+            window.socket.on('persistent_session_available', data => this.offerPersistentSession(data));
         }
         this.ensureTerminalGrid();
         this.setSplitLayout(1);
@@ -176,6 +173,21 @@ const SessionManager = {
 
         this.assignSessionToPane(restoredId, this.resolvePaneForNewSession(null));
 
+    },
+
+    // The server names its offers on every connection, also after a short loss
+    // of the network: a session kept under Continue working stays there.
+    // Another browser may have given the same tmux session a new id.
+    offerPersistentSession(data) {
+        const kept = this.findDetached(data);
+        if (kept) {
+            delete this.detachedSessions[kept.session_id];
+            this.detachedSessions[data.session_id] = data;
+            this.notifyWorkspaceChange();
+            this.refreshEmptyPanes();
+        } else if (!this.findOffer(data.tmux_session_name, data.host, data.port)) {
+            this.showPersistentSessionTab(data);
+        }
     },
 
     showPersistentSessionTab(data, {assign = true} = {}) {
@@ -471,7 +483,7 @@ const SessionManager = {
         this.assignSessionToPane(sessionId, targetIndex);
     },
 
-    closeSession(sessionId, {showNeighbour = true, focusTab = false, forget = false} = {}) {
+    closeSession(sessionId, {showNeighbour = true, focusTab = false, forget = false, detach = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -481,7 +493,7 @@ const SessionManager = {
             if (session.isPersistentCandidate || forget) {
                 this.forgetOffer(sessionId);
             } else {
-                window.socket.emit('ssh_disconnect', { session_id: sessionId });
+                window.socket.emit('ssh_disconnect', { session_id: sessionId, ...(detach ? { detach: true } : {}) });
             }
         }
 
@@ -495,13 +507,20 @@ const SessionManager = {
     // reports a missing connection.
     forgetOffer(sessionId) {
         const offer = this.resumeOffer(sessionId);
+        this.sendForget(offer, () => {
+            if (!this.findOffer(offer.tmux_session_name, offer.host, offer.port)) {
+                this.showPersistentSessionTab(offer, {assign: !this.paneAssignments[this.activePaneIndex]});
+            }
+        });
+    },
+
+    // failed: puts back what the page took away before the answer.
+    sendForget(offer, failed) {
         const name = offer.tmux_session_name || '';
-        window.socket.emit('ssh_disconnect', {session_id: sessionId, forget: true}, response => {
+        window.socket.emit('ssh_disconnect', {session_id: offer.session_id, forget: true}, response => {
             if (response?.code === 'not_found') return;
             if (!response?.success) {
-                if (!this.findOffer(name, offer.host, offer.port)) {
-                    this.showPersistentSessionTab(offer, {assign: !this.paneAssignments[this.activePaneIndex]});
-                }
+                failed();
                 if (response?.code === 'unavailable') {
                     window.showNotification?.(window.i18n ? i18n.t('connection.lostReconnecting')
                         : 'Connection lost. Reconnecting...', 'warning');
@@ -629,18 +648,19 @@ const SessionManager = {
         this.closeSession(sessionId, {focusTab});
     },
 
-    // Whether tmux ended together with the terminal (exit) or was resumed in
-    // another tab. Without an answer it may still run.
-    tmuxGone(sessionId) {
+    // What the server knows about a tab without a connection: 'gone' if tmux
+    // ended with the terminal (exit) or was resumed in another tab, 'live' if
+    // only this page lost the session. Without an answer tmux may still run.
+    droppedTmuxState(sessionId) {
         return new Promise(resolve => {
             if (!window.socket) {
-                resolve(false);
+                resolve('unknown');
                 return;
             }
-            const timer = setTimeout(resolve, this.tmuxProbeTimeoutMs, false);
-            window.socket.emit('ssh_disconnect', {session_id: sessionId, detach: true}, response => {
+            const timer = setTimeout(resolve, this.tmuxProbeTimeoutMs, 'unknown');
+            window.socket.emit('tmux_resumable', {session_id: sessionId}, response => {
                 clearTimeout(timer);
-                resolve(response?.code === 'not_found');
+                resolve(response?.code === 'not_found' ? 'gone' : response?.live ? 'live' : 'unknown');
             });
         });
     },
@@ -653,10 +673,11 @@ const SessionManager = {
         if (session.closing) return true;
         session.closing = true;
         try {
-            const gone = await this.tmuxGone(sessionId);
+            const state = await this.droppedTmuxState(sessionId);
             if (this.sessions[sessionId] !== session || session.connected) return true;
-            if (gone) return false;
-            await this.askKeepDroppedTmux(sessionId, {focusTab});
+            if (state === 'gone') return false;
+            if (state === 'live') await this.requestCloseTmuxSession(sessionId);
+            else await this.askKeepDroppedTmux(sessionId, {focusTab});
             return true;
         } finally {
             session.closing = false;
@@ -854,7 +875,7 @@ const SessionManager = {
     // Closes the tab and leaves tmux running. Once the server confirmed,
     // the session is offered under Resume until it is reattached. A session
     // whose tmux ended meanwhile closes without a word.
-    detachSession(sessionId, {focusTab = false} = {}) {
+    detachSession(sessionId, {focusTab = false, keepWindow = false} = {}) {
         if (!this.sessions[sessionId]) {
             return;
         }
@@ -891,7 +912,7 @@ const SessionManager = {
         } else {
             notConfirmed();
         }
-        this.removeSessionUI(sessionId, {showNeighbour: true, focusTab});
+        this.removeSessionUI(sessionId, {showNeighbour: !keepWindow, focusTab, keepWindow});
     },
 
     // The session that replaces this one in a reconnect keeps its name; the
@@ -914,6 +935,37 @@ const SessionManager = {
             this.notifyWorkspaceChange();
             this.refreshEmptyPanes();
         }
+    },
+
+    /** The session kept under Continue working that runs the tmux session of this offer. */
+    findDetached({tmux_session_name: name, host, port}) {
+        return this.getDetachedSessions().find(offer => offer.tmux_session_name === name
+            && offer.host === host && Number(offer.port) === Number(port));
+    },
+
+    // Drops a session kept under Continue working for good, after a question.
+    // Resolves false when it stays or is no longer there.
+    async removeDetached(sessionId) {
+        const asked = this.detachedSessions[sessionId];
+        if (!asked || !window.socket) return false;
+        const t = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
+        const label = asked.display_name || `${asked.username}@${asked.host}`;
+        if (!await window.WebSSHConfirm.ask({
+            title: t('session.offerRemoveTitle', 'Remove "{label}" from WebSSH?').replace('{label}', () => label),
+            message: t('session.offerRemoveMessage', 'You can then no longer resume this session here. tmux is not ended: if it still runs on the host, it keeps running.'),
+            confirmLabel: t('session.offerRemove', 'Remove from WebSSH'),
+        })) return false;
+        // Resumed, or offered under a new id, while the question was open.
+        const offer = this.findDetached(asked);
+        if (!offer) return false;
+        this.forgetDetached(offer.session_id);
+        this.sendForget(offer, () => {
+            if (this.findDetached(offer) || this.findOffer(offer.tmux_session_name, offer.host, offer.port)) return;
+            this.detachedSessions[offer.session_id] = offer;
+            this.notifyWorkspaceChange();
+            this.refreshEmptyPanes();
+        });
+        return true;
     },
 
     // Reopens a detached session as a reconnect tab and reattaches it.
@@ -974,8 +1026,13 @@ const SessionManager = {
             connectionData.client_request_id = `reconnect_${Date.now().toString(36)}`;
             this.rememberDisplayName(session);
 
-            // Disconnect the current session (sends ssh_disconnect to server)
-            this.closeSession(sessionId, {showNeighbour: false});
+            // Disconnect the current session (sends ssh_disconnect to server).
+            // tmux keeps running for the new connection, and if that fails, the
+            // session is offered again.
+            const detach = Boolean(session.useTmux && session.tmuxSessionName);
+            this.takeOffer(connectionData);
+            if (detach) this.takenOffers.set(connectionData.client_request_id, this.resumeOffer(sessionId));
+            this.closeSession(sessionId, {showNeighbour: false, detach});
 
             setTimeout(() => {
                 if (window.socket) {
@@ -984,7 +1041,7 @@ const SessionManager = {
                     const message = window.i18n
                         ? i18n.t('session.reconnecting').replace('{label}', () => label)
                         : `Reconnecting to ${label}...`;
-                    window.showNotification(message, 'info');
+                    this.reconnectNotice = {requestId: connectionData.client_request_id, dismiss: window.showNotification(message, 'info')};
                 }
             }, 500);
         }
@@ -993,6 +1050,19 @@ const SessionManager = {
     // The close reason of a session the tailnet block ended
     // (reasonTailnet in internal/terminal/tailnet.go).
     TAILNET_CLOSE_REASON: 'This host is on the tailnet and requires Tailscale SSH',
+
+    // Close reasons with a text of their own: translation key and what the
+    // English text adds. The last two are those of internal/terminal/shared.go.
+    CLOSE_REASONS: {
+        'This host is on the tailnet and requires Tailscale SSH': ['session.closedTailnet', 'Connect with Tailscale SSH.'],
+        'This host is no longer shared with you': ['serverText.host_share_missing', ''],
+        'The share of this host has expired': ['serverText.host_share_expired', 'Ask its owner to share it again.'],
+    },
+
+    /** The translation key for a close reason of the server, null without one. */
+    closeReasonKey(reason) {
+        return Object.hasOwn(this.CLOSE_REASONS, reason || '') ? this.CLOSE_REASONS[reason][0] : null;
+    },
 
     // reason: the server's close reason of a disconnected session.
     updateSessionStatus(sessionId, status, reason) {
@@ -2094,11 +2164,11 @@ const SessionManager = {
             card.appendChild(heading);
 
             const desc = document.createElement('p');
-            if (session.closeReason === this.TAILNET_CLOSE_REASON) {
-                desc.dataset.i18n = 'session.closedTailnet';
-                desc.textContent = window.i18n
-                    ? i18n.t('session.closedTailnet')
-                    : 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.';
+            const endedBecause = this.closeReasonKey(session.closeReason);
+            if (endedBecause) {
+                desc.dataset.i18n = endedBecause;
+                desc.textContent = window.i18n ? i18n.t(endedBecause)
+                    : `${session.closeReason}. ${this.CLOSE_REASONS[session.closeReason][1]}`.trim();
             } else if (refused) {
                 desc.dataset.i18n = 'session.refusedDescription';
                 desc.textContent = window.i18n

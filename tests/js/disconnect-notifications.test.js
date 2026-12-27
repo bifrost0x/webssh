@@ -10,6 +10,7 @@ function setup(session, i18n) {
     let handler;
     const manager = {
         getSession: () => session,
+        closeReasonKey: reason => (reason === 'The share of this host has expired' ? 'serverText.host_share_expired' : null),
         updateSessionStatus(_id, status) { if (session) session.connected = status !== 'disconnected'; },
     };
     vm.runInNewContext(source.slice(source.indexOf("    socket.on('ssh_disconnected'"), source.indexOf("    socket.on('session_timeout_warning'")), {
@@ -46,6 +47,9 @@ test('a session not restored after a reconnect is reported in the user language'
     handler({session_id: 'gone', reason: 'Session not restored after reconnect', reason_code: 'not_restored'});
     assert.deepEqual(notices[0], [de['session.disconnectedWithReason'].replace('{reason}', de['session.notRestored']), 'warning']);
     assert.match(notices[0][0], /^Sitzung getrennt: /);
+    const share = setup({connected: true}, {t: (key, fallback) => de[key] ?? fallback});
+    share.handler({session_id: 's', reason: 'The share of this host has expired'});
+    assert.equal(share.notices[0][0], `Sitzung getrennt: ${de['serverText.host_share_expired']}`);
     // Other reasons are inserted literally.
     const other = setup({connected: true}, {t: (key, fallback) => fallback});
     other.handler({session_id: 'x', reason: 'Closed $& by the server'});

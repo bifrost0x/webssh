@@ -315,7 +315,9 @@ Manual reconnect behavior depends on authentication:
   is gone, opens the pre-filled form as well.
 
 A live session stays open while the form is shown, and the session the form
-opens keeps the tab's name.
+opens keeps the tab's name. Reconnecting a persistent tmux session never ends
+tmux: the new connection resumes it. If the form connects to another host or
+without tmux, the old session waits under **Continue working**.
 
 Passwords are not retained in the session object for reconnect.
 
@@ -356,8 +358,9 @@ example because the connection had already dropped. End it on that host with
 Closing the tab of a connected tmux session asks what to do with tmux:
 
 - **Detach (keeps running)** closes the tab and leaves tmux running on the
-  host. The session waits under **Continue working** on the Overview and, after
-  a reload, as a reconnect tab. Reconnecting attaches the same tmux session.
+  host. The session waits under **Continue working** on the Overview, also when
+  the page loses its connection to WebSSH in between, and after a reload as a
+  reconnect tab. Reconnecting attaches the same tmux session.
 - **End tmux** closes the tab and ends the tmux session on the host, as earlier
   releases always did.
 
@@ -379,7 +382,13 @@ session from WebSSH for good, for example after its tmux session or the access
 to the host is gone. WebSSH has no connection to the host at that moment and
 does not end tmux. If it still runs, end it on the host with
 `tmux kill-session -t <name>`; the message after closing and the security audit
-log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name it.
+log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name it. The **×** beside a
+session under **Continue working**, on the Overview and in an empty pane, does
+the same after a question.
+
+If the tmux session no longer exists on the host when you resume it, for
+example after a reboot, tmux starts an empty one under the same name, and
+WebSSH says so. Startup commands do not run in it.
 
 When the host refuses the sign-in of a reconnect, for example because the key
 expired or was removed there, the tab stays and says so. The next **Reconnect**

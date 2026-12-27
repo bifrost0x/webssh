@@ -368,6 +368,10 @@ body.webssh-ui[data-theme] .terminal-grid > .terminal-pane:has(> .profile-launch
 .webssh-ui .profile-launcher-action { grid-column: 3; grid-row: 1 / span 2; max-width: 104px; font-size: 12px; line-height: 1.3; text-align: end; white-space: normal; color: var(--ws2-warning); }
 .webssh-ui .profile-launcher-action.material-icons { font-size: 15px; color: var(--ws2-text-muted); }
 .webssh-ui .profile-launcher-resume .profile-launcher-action { color: var(--ws2-accent); font-weight: 600; }
+.webssh-ui .profile-launcher-kept { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 4px; }
+.webssh-ui .profile-launcher-remove { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ws2-text-secondary); font-size: 18px; cursor: pointer; }
+.webssh-ui .profile-launcher-remove:hover { background: var(--ws2-row-hover); color: var(--ws2-text); }
+.webssh-ui .profile-launcher-remove:focus-visible { outline: 2px solid var(--ws2-accent); outline-offset: 2px; }
 /* The remaining hosts are plain rows, not another wall of cards. */
 .webssh-ui .profile-launcher-section + .profile-launcher-all,
 .webssh-ui .profile-launcher-all > .profile-launcher-section + .profile-launcher-section { margin-top: 18px; }

@@ -221,7 +221,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		}
 	}
 	info, _ = s.snapshot()
-	return protocol.TerminalOpened{SessionID: s.id, Info: m.withFileSource(p, info)}, nil
+	return protocol.TerminalOpened{SessionID: s.id, Info: m.withFileSource(p, info), TmuxRecreated: o.recreated}, nil
 }
 
 // cancelOpen is terminal.cancel: ok when the attempt was cancelled,

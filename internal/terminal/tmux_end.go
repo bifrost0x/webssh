@@ -37,6 +37,27 @@ const (
 // tmuxGone are the tmux errors that mean the session no longer exists.
 var tmuxGone = [][]byte{[]byte("can't find session"), []byte("no server running"), []byte("session not found")}
 
+func saysTmuxGone(stderr []byte) bool {
+	return slices.ContainsFunc(tmuxGone, func(marker []byte) bool { return bytes.Contains(stderr, marker) })
+}
+
+// tmuxLost reports whether the host says that a tmux session to reattach
+// does not exist. Without a clear answer it is false. After a reboot tmux
+// has no socket; that does not count as a confirmed end in killTmux, since
+// a server whose socket was only deleted still runs.
+func tmuxLost(ctx context.Context, h remoteHost, name string) bool {
+	line, err := tmuxTargetCommand("has-session", name)
+	if err != nil {
+		return false
+	}
+	status, stderr, err := h.run(ctx, line, tmuxCmdTimeout)
+	if err != nil || status == 0 {
+		return false
+	}
+	noSocket := bytes.Contains(stderr, []byte("error connecting to ")) && bytes.Contains(stderr, []byte("(No such file or directory)"))
+	return noSocket || saysTmuxGone(stderr)
+}
+
 // finish runs in the background after a session ended: it settles tmux,
 // then closes the shell and its connection.
 func (m *Manager) finish(id string, owner int64, sh client.Shell, tm *tmuxBinding, end endMode) {
@@ -101,7 +122,7 @@ func (m *Manager) killTmux(ctx context.Context, tm *tmuxBinding) bool {
 		m.log.Debug("tmux kill-session failed", "tmux_session", tm.name, "err", err)
 		return false
 	}
-	return status == 0 || slices.ContainsFunc(tmuxGone, func(marker []byte) bool { return bytes.Contains(stderr, marker) })
+	return status == 0 || saysTmuxGone(stderr)
 }
 
 // tmuxShared reports whether another live session of owner runs the same
@@ -190,9 +211,9 @@ func (m *Manager) forgetOffer(ctx context.Context, owner int64, sessionID string
 }
 
 // offered reports whether owner's tmux session sessionID, which has no live
-// terminal, can still be reattached.
+// terminal, can still be reattached. Never while tmux is switched off.
 func (m *Manager) offered(ctx context.Context, owner int64, sessionID string) (bool, error) {
-	if m.store.db == nil {
+	if !m.tmuxOn(ctx) {
 		return false, nil
 	}
 	found, err := m.store.has(ctx, owner, sessionID)

@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -98,6 +99,42 @@ func TestDetachOfADroppedSessionKeepsTheOffer(t *testing.T) {
 	}
 	if rows := r.rows(t, 1); len(rows) != 1 || len(r.hosts) != 0 {
 		t.Fatalf("rows %+v hosts %d", rows, len(r.hosts))
+	}
+}
+
+// Asking whether a session can be resumed changes nothing, unlike a
+// detach: the page may have lost a session the server still holds.
+func TestResumableOnlyAnswers(t *testing.T) {
+	r := newTmuxRig(t)
+	peer := user(t, 1)
+	res := openTmux(t, r, peer, tmuxOpen(1, "r1", ""))
+	r.seed(t, detachedRow("old", forgetName))
+	for name, tc := range map[string]struct {
+		user  int64
+		id    string
+		live  bool
+		found bool
+	}{
+		"live session":  {1, res.SessionID, true, true},
+		"offered":       {1, "old", false, true},
+		"ended tmux":    {1, "ended", false, false},
+		"another user":  {2, "old", false, false},
+		"another users": {2, res.SessionID, false, false},
+	} {
+		var out protocol.TerminalResumable
+		werr := call(t, r.m, user(t, tc.user), protocol.TypeTerminalResumable, protocol.SessionRef{SessionID: tc.id}, &out)
+		if (werr == nil) != tc.found || out.Live != tc.live || werr != nil && werr.Code != fault.NotFound {
+			t.Errorf("%s: %+v %+v", name, out, werr)
+		}
+	}
+	if !live(r.m, 1, res.SessionID) || len(r.rows(t, 1)) != 2 {
+		t.Fatalf("rows %+v", r.rows(t, 1))
+	}
+	// Switched off, tmux cannot be resumed; the row stays for later.
+	r.m.tmuxEnabled = func(context.Context) bool { return false }
+	werr := call(t, r.m, peer, protocol.TypeTerminalResumable, protocol.SessionRef{SessionID: "old"}, nil)
+	if werr == nil || werr.Code != fault.NotFound || len(r.rows(t, 1)) != 2 {
+		t.Fatalf("answer %+v rows %+v", werr, r.rows(t, 1))
 	}
 }
 

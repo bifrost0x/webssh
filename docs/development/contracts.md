@@ -352,12 +352,13 @@ column names the page event of each type.
 
 | Type | Direction | Owner | Payload | Page event |
 |---|---|---|---|---|
-| `terminal.open` | client | `internal/terminal` | `TerminalOpen` → `TerminalOpened` | `ssh_connect` → `ssh_connected` / `ssh_error` |
+| `terminal.open` | client | `internal/terminal` | `TerminalOpen` → `TerminalOpened` | `ssh_connect` → `ssh_connected` / `ssh_error`; `tmux_recreated` says that the tmux session to reattach was gone and an empty one was started |
 | `terminal.cancel` | client | `internal/terminal` | `TerminalCancel` | `ssh_connect_cancel` |
 | `terminal.discard_late` | client | `internal/terminal` | `SessionRef` | `ssh_discard_late_connection` |
 | `terminal.attach` | client | `internal/terminal` | `TerminalAttach` → `TerminalAttached` | internal on reconnect and reload |
 | `terminal.detach` | client | `internal/terminal` | `ChannelRef` | – (tab closed without ending the session) |
 | `terminal.close` | client | `internal/terminal` | `SessionRef` | `ssh_disconnect` |
+| `terminal.resumable` | client | `internal/terminal` | `SessionRef` → `TerminalResumable` | `tmux_resumable` |
 | `terminal.resize` | client | `internal/terminal` | `TerminalResize` | `ssh_resize` |
 | `terminal.rename` | client | `internal/terminal` | `TerminalRename` | `save_session_name` |
 | `terminal.closed` | server | `internal/terminal` | `TerminalClosed` | `ssh_disconnected` |

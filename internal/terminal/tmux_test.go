@@ -31,6 +31,7 @@ type fakeHost struct {
 	probe      int
 	has        int
 	hasErr     error
+	hasStderr  string
 	kill       int
 	killStderr string
 	pty        *fakeShell
@@ -54,7 +55,7 @@ func (h *fakeHost) run(_ context.Context, line string, _ time.Duration) (int, []
 		}
 		return 0, nil, nil
 	case strings.Contains(line, "has-session"):
-		return h.has, nil, h.hasErr
+		return h.has, []byte(h.hasStderr), h.hasErr
 	case strings.Contains(line, "kill-session"):
 		return h.kill, []byte(h.killStderr), nil
 	}
@@ -271,6 +272,39 @@ func TestTmuxReattachUsesStoredNameAndDisplayName(t *testing.T) {
 	rows := r.rows(t, 1)
 	if len(rows) != 1 || rows[0].SessionID != res.SessionID || rows[0].DisplayName.String != "Build" {
 		t.Fatalf("old row not replaced: %+v", rows)
+	}
+}
+
+// A reattach says when the tmux session is gone and an empty one was
+// started; without a clear answer of the host it claims nothing.
+func TestReattachReportsAMissingTmuxSession(t *testing.T) {
+	const name = "webssh_u_h_example_22_0a0b0c0d"
+	for _, tc := range []struct {
+		status int
+		stderr string
+		err    error
+		gone   bool
+	}{
+		{},
+		{status: 1, stderr: "can't find session: " + name, gone: true},
+		{status: 1, stderr: "no server running on /tmp/tmux-1000/default", gone: true},
+		{status: 1, stderr: "error connecting to /tmp/tmux-1000/default (No such file or directory)", gone: true},
+		{status: 1, stderr: "error connecting to /tmp/tmux-1000/default (Permission denied)"},
+		{status: 1},
+		{status: -1, err: context.DeadlineExceeded},
+	} {
+		r := newTmuxRig(t)
+		r.next = func() *fakeHost { return &fakeHost{has: tc.status, hasErr: tc.err, hasStderr: tc.stderr} }
+		r.seed(t, detachedRow("old", name))
+		res := openTmux(t, r, user(t, 1), tmuxOpen(1, "r1", name))
+		h := r.host(t, 0)
+		if res.TmuxRecreated != tc.gone || res.Info.TmuxSessionName != name || !h.ranAny("has-session -t '="+name+"'") {
+			t.Errorf("%q %v: recreated %v, ran %q", tc.stderr, tc.err, res.TmuxRecreated, h.ran())
+		}
+	}
+	r := newTmuxRig(t)
+	if res := openTmux(t, r, user(t, 1), tmuxOpen(1, "r1", "")); res.TmuxRecreated || r.host(t, 0).ranAny("has-session") {
+		t.Errorf("a new session: %+v ran %q", res, r.host(t, 0).ran())
 	}
 }
 

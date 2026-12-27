@@ -71,6 +71,15 @@
             else if (host.sessionId && sessionManager?.getSession?.(host.sessionId)) sessionManager.switchSession(host.sessionId);
             else if (host.profile) win.launchProfileForPane?.(host.id);
         }
+        // The focus goes on to the next kept session, else to the list.
+        async function removeKept(host) {
+            const holder = $('overviewShortcuts');
+            const index = [...holder.querySelectorAll('.od-shortcut-remove')].findIndex(item => item.dataset.key === `remove:${host.id}`);
+            if (!await sessionManager?.removeDetached?.(host.detachedId)) return;
+            render();
+            const left = holder.querySelectorAll('.od-shortcut-remove');
+            (left[Math.min(index, left.length - 1)] || holder.querySelector('button') || $('overviewTitle'))?.focus({preventScroll: true});
+        }
         const guestKey = (host, guest) => `guest:${host.id}:${guest.vmid}`;
         const guestSession = (host, guest) => sessionManager?.guestSession?.(host.id, guest.vmid) || null;
         function connectGuest(host, guest) {
@@ -202,7 +211,18 @@
                         action.dataset.key = `shortcut:${host.id}`;
                         const where = host.detachedId ? `${wf('detached', 'Detached')} · ${host.destination}` : host.destination;
                         action.append(node('small', '', where), icon(host.detachedId ? 'pause_circle' : kind === 'resume' ? 'east' : 'terminal'));
-                        group.append(action);
+                        if (!host.detachedId) {
+                            group.append(action);
+                            return;
+                        }
+                        const label = t('session.offerRemove', 'Remove from WebSSH');
+                        const remove = button('od-shortcut-remove', `${label}: ${host.name}`, () => removeKept(host));
+                        remove.dataset.key = `remove:${host.id}`;
+                        remove.title = label;
+                        remove.append(icon('close'));
+                        const row = node('div', 'od-shortcut-kept');
+                        row.append(action, remove);
+                        group.append(row);
                     });
                     holder.append(group);
                 });

@@ -283,6 +283,40 @@ func TestSharedHostThroughTheServer(t *testing.T) {
 	}
 }
 
+// A share that reaches its end date closes the session, and connecting
+// again is refused with that reason, not as a share somebody ended.
+func TestExpiredShareSaysSo(t *testing.T) {
+	r := newShareRig(t)
+	r.allow(t, true)
+	if err := r.sys.hostkeys.Record(t.Context(), 1, "127.0.0.1", r.host.addr.Port, r.host.key); err != nil {
+		t.Fatal(err)
+	}
+	id := r.share(t)
+	if _, perr := r.connect(t, id); perr != nil {
+		t.Fatalf("open: %+v", perr)
+	}
+	err := r.sys.settings.ChangeHostShares(t.Context(), 1, func(raw jsontext.Value) (jsontext.Value, error) {
+		var shares []map[string]any
+		if err := json.Unmarshal(raw, &shares); err != nil {
+			return nil, err
+		}
+		shares[0]["expires_at"] = time.Now().Unix() - 1
+		return json.Marshal(shares)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recheckShares(t.Context(), r.sys)
+	r.waitClosed(t, 1)
+	var closed protocol.TerminalClosed
+	if err := json.Unmarshal(r.peer.Events(protocol.TypeTerminalClosed)[0].Payload, &closed); err != nil || closed.Reason != "The share of this host has expired" {
+		t.Errorf("close reason %+v %v", closed, err)
+	}
+	if _, perr := r.connect(t, id); perr == nil || perr.Code != fault.NotFound || perr.Details["reason"] != "host_share_expired" {
+		t.Errorf("connecting again: %+v", perr)
+	}
+}
+
 func TestTargetDigestFollowsTheRouteOnly(t *testing.T) {
 	base := func() client.Target {
 		return client.Target{Hop: client.Hop{Host: "h", Port: 22, User: "u"}, Jumps: []client.Hop{{Host: "j", Port: 22, User: "v"}},

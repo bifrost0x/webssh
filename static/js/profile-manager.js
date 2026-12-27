@@ -694,7 +694,21 @@ const ProfileManager = {
                         action.className = 'profile-launcher-action';
                         action.textContent = this.t('panes.resume', 'Resume');
                         entry.append(action);
-                        return entry;
+                        const label = this.t('session.offerRemove', 'Remove from WebSSH');
+                        const remove = document.createElement('button');
+                        remove.type = 'button';
+                        remove.className = 'material-icons profile-launcher-remove';
+                        remove.textContent = 'close';
+                        remove.title = label;
+                        remove.setAttribute('aria-label', `${label}: ${offer.name}`);
+                        remove.addEventListener('click', event => {
+                            event.stopPropagation();
+                            this.removeKeptSession(offer.detachedId, paneIndex);
+                        });
+                        const row = document.createElement('div');
+                        row.className = 'profile-launcher-kept';
+                        row.append(entry, remove);
+                        return row;
                     }), 'profile-launcher-waiting'));
                 }
                 if (recent.length) sectionContainer.append(createSection(this.t('panes.recent', 'Recently connected'), recent.map(createProfileCard)));
@@ -735,6 +749,17 @@ const ProfileManager = {
         });
         empty.appendChild(newConnection);
         return empty;
+    },
+
+    // The pane is drawn again; the focus goes on to the next kept session,
+    // else to the search field.
+    async removeKeptSession(sessionId, paneIndex) {
+        const buttons = () => [...document.querySelectorAll(`.terminal-pane[data-pane-index="${paneIndex}"] .profile-launcher-remove`)];
+        const index = Math.max(0, buttons().indexOf(document.activeElement));
+        if (!await SessionManager.removeDetached(sessionId)) return;
+        const left = buttons();
+        (left[Math.min(index, left.length - 1)]
+            || document.querySelector(`.terminal-pane[data-pane-index="${paneIndex}"] .profile-launcher-search`))?.focus();
     },
 
     // What an empty pane offers first: detached tmux sessions, then the hosts

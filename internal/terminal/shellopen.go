@@ -11,7 +11,10 @@ type opened struct {
 	shell client.Shell
 	host  remoteHost // nil when the shell came from Shells
 	tmux  *tmuxBinding
-	herdr bool // Herdr runs as the program
+	// recreated: the tmux session to reattach was gone, tmux started an
+	// empty one under its name.
+	recreated bool
+	herdr     bool // Herdr runs as the program
 }
 
 // openShell opens the session's program on a connection of its own: tmux
@@ -59,11 +62,15 @@ func (m *Manager) startProgram(ctx context.Context, h remoteHost, t client.Targe
 			return opened{}, ctx.Err()
 		}
 		if err == nil && status == 0 {
+			recreated := plan.reattach && tmuxLost(ctx, h, plan.name)
+			if ctx.Err() != nil {
+				return opened{}, ctx.Err()
+			}
 			sh, err := h.commandShell(ctx, attach, rows, cols)
 			if err != nil {
 				return opened{}, err
 			}
-			return opened{shell: sh, tmux: &tmuxBinding{name: plan.name, reattach: plan.reattach, host: h}}, nil
+			return opened{shell: sh, tmux: &tmuxBinding{name: plan.name, reattach: plan.reattach, host: h}, recreated: recreated}, nil
 		}
 		m.log.Warn("tmux not found on target host, falling back to regular shell", "host", t.Hop.Host, "port", t.Hop.Port)
 	case hp.session:

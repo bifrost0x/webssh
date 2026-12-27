@@ -14,11 +14,12 @@ import (
 // "share:<share id>".
 const sharePrefix = "share:"
 
-// reasonShareEnded is the reason the user sees when a share ends while a
-// session runs on it.
-const reasonShareEnded = "This host is no longer shared with you"
-
-var errShareEnded = fault.Refused(fault.NotFound, "host_share_missing", reasonShareEnded+".")
+// The reasons the user sees when a share ends while a session runs on it.
+// The page translates them (CLOSE_REASONS in session-manager.js).
+const (
+	reasonShareEnded   = "This host is no longer shared with you"
+	reasonShareExpired = "The share of this host has expired"
+)
 
 // errShareUntrusted replaces the refused host key of a shared host: its
 // recipient cannot trust a key for the owner.
@@ -40,9 +41,9 @@ type SharedHosts interface {
 	Open(ctx context.Context, p principal.Principal, shareID string) (t client.Target, ownerName string, err error)
 	// Password is the owner's saved password for a resource of the target.
 	Password(ctx context.Context, p principal.Principal, shareID, resourceID string) (string, error)
-	// Holds reports whether a session of userID may go on; with an error
-	// that is not known.
-	Holds(ctx context.Context, userID int64, shareID string) (bool, error)
+	// Holds reports whether a session of userID may go on: ended is nil
+	// while it may, else the refusal; with an err that is not known.
+	Holds(ctx context.Context, userID int64, shareID string) (ended, err error)
 }
 
 // sharedOpen is the share a session was opened with; nil for the user's
@@ -131,11 +132,11 @@ func (m *Manager) checkShare(ctx context.Context, s *Session) error {
 	if s.share == nil {
 		return nil
 	}
-	ok, err := m.shared.Holds(context.WithoutCancel(ctx), s.owner, s.share.id)
-	if err == nil && !ok {
-		return errShareEnded
+	ended, err := m.shared.Holds(context.WithoutCancel(ctx), s.owner, s.share.id)
+	if err != nil {
+		return err
 	}
-	return err
+	return ended
 }
 
 // RecheckShares ends the sessions whose share no longer holds. One that
@@ -152,12 +153,19 @@ func (m *Manager) RecheckShares(ctx context.Context) int {
 	m.mu.Unlock()
 	closed := 0
 	for _, s := range open {
-		ok, err := m.shared.Holds(ctx, s.owner, s.share.id)
+		ended, err := m.shared.Holds(ctx, s.owner, s.share.id)
 		if err != nil {
 			m.log.Warn("shared host not checked", "session", s.id, "err", err)
 			continue
 		}
-		if !ok && s.terminate(reasonShareEnded, nil) {
+		if ended == nil {
+			continue
+		}
+		reason := reasonShareEnded
+		if fault.ReasonOf(ended) == "host_share_expired" {
+			reason = reasonShareExpired
+		}
+		if s.terminate(reason, nil) {
 			closed++
 		}
 	}

@@ -949,7 +949,7 @@ test('an empty pane asks for the destination and offers what was used last', asy
     await expect(titles.nth(1)).toHaveText('Recently connected');
     await expect(launcher.locator('.profile-launcher-section').nth(1).locator('.profile-launcher-name')).toHaveText([/Ops second$/]);
     await expect(launcher.locator('.profile-launcher-card[data-profile-id="ops-second"]')).toHaveCount(1);
-    await launcher.getByRole('button', {name: /Nightly build/}).click();
+    await launcher.getByRole('button', {name: /^Nightly build/}).click();
     expect(await page.evaluate(() => window.__resumed)).toEqual(['waiting']);
 
     // A split pane has room for the field and the last hosts only.

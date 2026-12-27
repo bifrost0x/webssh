@@ -26,6 +26,7 @@ func (m *Manager) Routes() []protocol.Route {
 		protocol.Handle(protocol.TypeTerminalAttach, protocol.Spec{}, m.attachRequest),
 		protocol.Handle(protocol.TypeTerminalDetach, protocol.Spec{}, m.detachRequest),
 		protocol.Handle(protocol.TypeTerminalClose, protocol.Spec{Mutates: true}, m.closeRequest),
+		protocol.Handle(protocol.TypeTerminalResumable, protocol.Spec{}, m.resumableRequest),
 		protocol.Handle(protocol.TypeTerminalResize, protocol.Spec{}, m.resizeRequest),
 		protocol.Handle(protocol.TypeTerminalRename, protocol.Spec{Mutates: true}, m.renameRequest),
 		protocol.Handle(protocol.TypePromptAnswer, protocol.Spec{}, m.answerRequest),
@@ -94,6 +95,26 @@ func (m *Manager) closeRequest(ctx context.Context, peer protocol.Peer, req prot
 	}
 	s.terminateAs(reasonUser, peer, end)
 	return nil, nil
+}
+
+// resumableRequest tells a page that lost a session whether it is still
+// live or can be reattached, without changing either.
+func (m *Manager) resumableRequest(ctx context.Context, _ protocol.Peer, req protocol.SessionRef) (protocol.TerminalResumable, error) {
+	p, err := principal.Require(ctx)
+	if err != nil {
+		return protocol.TerminalResumable{}, err
+	}
+	if _, err = m.lookup(p.UserID, req.SessionID); err == nil {
+		return protocol.TerminalResumable{Live: true}, nil
+	}
+	found, ferr := m.offered(ctx, p.UserID, req.SessionID)
+	if ferr != nil {
+		return protocol.TerminalResumable{}, ferr
+	}
+	if !found {
+		return protocol.TerminalResumable{}, err
+	}
+	return protocol.TerminalResumable{}, nil
 }
 
 // discardLate ends a session whose connection attempt the page had given

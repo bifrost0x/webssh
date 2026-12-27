@@ -30,6 +30,7 @@ const (
 var (
 	errDisabled  = fault.Refused(fault.NotAvailable, "host_share_disabled", "Sharing hosts is turned off on this server.")
 	errMissing   = fault.Refused(fault.NotFound, "host_share_missing", "This host is no longer shared with you.")
+	errExpired   = fault.Refused(fault.NotFound, "host_share_expired", "The share of this host has expired. Ask its owner to share it again.")
 	errChanged   = fault.Refused(fault.Conflict, "host_share_changed", "The owner changed this host. They have to share it again.")
 	errRecipient = fault.Refused(fault.InvalidValue, "host_share_recipient", "There is no other active account with this name.")
 	errDuplicate = fault.Refused(fault.Conflict, "host_share_duplicate", "This host is already shared with this account.")
@@ -265,18 +266,21 @@ func (s *Service) Use(ctx context.Context, recipient int64, shareID string) (Gra
 		return Grant{}, err
 	case d.State == StateChanged:
 		return Grant{}, errChanged
+	case d.State == StateExpired:
+		return Grant{}, errExpired
 	case d.State != StateActive:
 		return Grant{}, errMissing
 	}
 	return Grant{Owner: owner, OwnerName: d.Owner, HostID: sh.HostID, Target: sh.Target}, nil
 }
 
-// Holds reports whether a session opened with shareID may go on. An error
-// leaves that open: the caller asks again.
-func (s *Service) Holds(ctx context.Context, recipient int64, shareID string) (bool, error) {
-	_, err := s.Use(ctx, recipient, shareID)
+// Holds reports whether a session opened with shareID may go on: ended is
+// nil while it may, else the refusal. An err leaves that open: the caller
+// asks again.
+func (s *Service) Holds(ctx context.Context, recipient int64, shareID string) (ended, err error) {
+	_, err = s.Use(ctx, recipient, shareID)
 	if err != nil && isTransient(err) {
-		return false, err
+		return nil, err
 	}
-	return err == nil, nil
+	return err, nil
 }
