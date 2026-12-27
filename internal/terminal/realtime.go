@@ -60,7 +60,8 @@ func (m *Manager) detachRequest(ctx context.Context, peer protocol.Peer, req pro
 }
 
 // closeRequest ends a session; every connection it was attached to and the
-// requester receive terminal.closed.
+// requester receive terminal.closed. With Forget, a session that is only
+// offered for a reattach loses that offer.
 func (m *Manager) closeRequest(ctx context.Context, peer protocol.Peer, req protocol.SessionRef) (*protocol.Empty, error) {
 	p, err := principal.Require(ctx)
 	if err != nil {
@@ -68,7 +69,19 @@ func (m *Manager) closeRequest(ctx context.Context, peer protocol.Peer, req prot
 	}
 	s, err := m.lookup(p.UserID, req.SessionID)
 	if err != nil {
-		return nil, err
+		// Only on request: a reconnect closes its old session as well, and
+		// needs the row when that session has just dropped.
+		if !req.Forget || req.Detach {
+			return nil, err
+		}
+		found, ferr := m.forgetOffer(ctx, p.UserID, req.SessionID)
+		if ferr != nil {
+			return nil, ferr
+		}
+		if !found {
+			return nil, err
+		}
+		return nil, nil
 	}
 	end := endKill
 	if req.Detach {

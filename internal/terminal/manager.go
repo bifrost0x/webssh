@@ -116,6 +116,9 @@ type Manager struct {
 	peers    map[uint64]*peerState
 	attempts map[attemptKey]*attempt
 	revoked  map[int64]uint64 // revocation generation per user
+	// recording names the owner of each session whose tmux row is written
+	// but which is not registered yet.
+	recording map[string]int64
 	// tailnetPass counts the CloseRestrictedRoutes passes.
 	tailnetPass uint64
 	closing     bool // Shutdown began: no new attempts or sessions
@@ -138,7 +141,7 @@ func New(cfg Config, deps Deps) (*Manager, error) {
 		flow: newLedger(cfg.Flow), input: newInputBudget(cfg.Input),
 		quota:    &sessionQuota{policy: deps.Quotas},
 		prompts:  newPrompts(cfg.MaxPrompts),
-		sessions: map[string]*Session{}, peers: map[uint64]*peerState{}, attempts: map[attemptKey]*attempt{}, revoked: map[int64]uint64{},
+		sessions: map[string]*Session{}, peers: map[uint64]*peerState{}, attempts: map[attemptKey]*attempt{}, revoked: map[int64]uint64{}, recording: map[string]int64{},
 		stop:  make(chan struct{}),
 		store: persistent{db: deps.DB}, tmuxEnabled: deps.TmuxEnabled, audit: deps.Audit,
 		commands: deps.Commands, herdr: deps.Herdr, guests: deps.Guests, shared: deps.Shared, gatewayTmuxName: deps.GatewayTmuxName,

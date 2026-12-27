@@ -364,7 +364,15 @@ Closing the tab of a connected tmux session asks what to do with tmux:
 **Remember my choice** stores the answer for the account. **Settings → When
 closing a tmux tab** changes it again or returns to asking each time. A
 remembered choice still follows **Ask before closing a session**. Tabs without
-tmux and reconnect tabs close as before.
+tmux close as before.
+
+Closing a reconnect tab removes the session from WebSSH for good, for example
+after its tmux session or the access to the host is gone. WebSSH has no
+connection to the host at that moment and does not end tmux. If it still runs,
+end it on the host with `tmux kill-session -t <name>`; the message after closing
+and the security audit log (`TMUX_SESSION_NOT_ENDED`, `reason=forgotten`) name
+it. A tmux tab that only lost its connection is different: closing it keeps the
+session, and the next page load offers it as a reconnect tab.
 
 Configuration:
 

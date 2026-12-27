@@ -137,6 +137,14 @@ test('closing a session the server no longer has is no error', async () => {
     socket.disconnect();
 });
 
+test('removing a reconnect offer asks the server to forget it', async () => {
+    const window = loadShim();
+    const {socket, ws} = await connected(window);
+    socket.emit('ssh_disconnect', {session_id: 'offered', forget: true});
+    assert.deepEqual(plain(ws.lastRequest('terminal.close').p), {session_id: 'offered', forget: true});
+    socket.disconnect();
+});
+
 test('a refused detach is answered on the ack only', async () => {
     const window = loadShim();
     const {socket, ws} = await connected(window);

@@ -119,8 +119,13 @@ func (m *Manager) tmuxShared(id string, owner int64, name string) bool {
 
 // recordTmux stores the row of a new tmux session before the session
 // becomes visible. A failed write leaves the session running without a
-// reconnect offer, as the Python release did; it is logged.
+// reconnect offer, as the Python release did; it is logged. Until recorded
+// is called, the session counts as live, so a second reattach of the same
+// tmux session cannot take its row for a leftover.
 func (m *Manager) recordTmux(s *Session) {
+	m.mu.Lock()
+	m.recording[s.id] = s.owner
+	m.mu.Unlock()
 	info, tm := s.info, s.tmux
 	now := m.now()
 	row := PersistentRow{
@@ -133,11 +138,55 @@ func (m *Manager) recordTmux(s *Session) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), tmuxEndTimeout)
 	defer cancel()
-	if err := m.store.record(ctx, row, tm.reattach); err != nil {
+	if err := m.store.record(ctx, row, tm.reattach, func() []string { return m.liveIDs(s.owner) }); err != nil {
 		m.log.Error("persistent tmux session not recorded", "session", s.id, "err", err)
 		return
 	}
 	tm.recorded = true
+}
+
+// recorded ends what recordTmux began, once the session is registered or
+// its attempt has failed.
+func (m *Manager) recorded(id string) {
+	m.mu.Lock()
+	delete(m.recording, id)
+	m.mu.Unlock()
+}
+
+// liveIDs are the ids of owner's sessions that are live or about to be.
+func (m *Manager) liveIDs(owner int64) []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var ids []string
+	for id, s := range m.sessions {
+		if s.owner == owner {
+			ids = append(ids, id)
+		}
+	}
+	for id, user := range m.recording {
+		if user == owner {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// forgetOffer drops the reconnect offer sessionID of owner, false when
+// there is none. WebSSH has no connection to end tmux through, so a tmux
+// session that still runs is reported.
+func (m *Manager) forgetOffer(ctx context.Context, owner int64, sessionID string) (bool, error) {
+	if m.store.db == nil {
+		return false, nil
+	}
+	r, found, err := m.store.forget(ctx, owner, sessionID, func() []string { return m.liveIDs(owner) })
+	if err != nil {
+		return false, fault.Wrap(fault.StorageError, err, "")
+	}
+	if found {
+		m.tmuxNotEnded("user_id", owner, "reason", "forgotten", "host", r.Host, "port", r.Port, "ssh_user", r.Username,
+			"tmux_session", r.TmuxSessionName)
+	}
+	return found, nil
 }
 
 // withTmux adds the tmux fields to a new session's description.
@@ -160,13 +209,10 @@ func (m *Manager) Persistent(ctx context.Context, p principal.Principal) ([]prot
 	if err != nil {
 		return nil, fault.Wrap(fault.StorageError, err, "")
 	}
-	live := map[string]bool{}
-	for _, s := range m.sessionsOf(p.UserID) {
-		live[s.id] = true
-	}
+	live := m.liveIDs(p.UserID)
 	out := make([]protocol.SessionInfo, 0, len(rows))
 	for _, r := range rows {
-		if live[r.SessionID] {
+		if slices.Contains(live, r.SessionID) {
 			continue
 		}
 		out = append(out, protocol.SessionInfo{

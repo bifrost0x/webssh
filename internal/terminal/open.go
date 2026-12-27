@@ -183,7 +183,9 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// once) writes SSH_SESSION_CLOSED from these fields, and the
 	// registration orders the write before those reads.
 	m.auditOpened(p, target, s, info, plan.reattach)
-	if err := m.registerOpened(actx, s, att); err != nil {
+	err = m.registerOpened(actx, s, att)
+	m.recorded(s.id)
+	if err != nil {
 		reason := reasonDiscarded
 		if errors.Is(err, errTailnetRoute) {
 			reason = reasonTailnet

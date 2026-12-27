@@ -3045,7 +3045,8 @@ window.i18n.registerLocales({
         'session.disconnected': 'Phiên đã ngắt kết nối',
         'session.disconnectedWithReason': 'Phiên đã ngắt kết nối: {reason}',
         'session.notRestored': 'Phiên không được khôi phục sau khi kết nối lại',
-        'session.persistentDescription': 'Phiên tmux đang chạy trên máy chủ từ xa. Kết nối lại để tiếp tục.',
+        'session.persistentDescription': 'Phiên tmux này có thể vẫn đang chạy trên máy chủ. Kết nối lại để tiếp tục, hoặc đóng thẻ để xóa phiên khỏi WebSSH.',
+        'session.offerRemoved': 'Đã xóa khỏi WebSSH. Nếu tmux vẫn chạy trên máy chủ, hãy kết thúc tại đó: {command}',
         'session.disconnectedDescription': 'Kết nối lại để tiếp tục công việc.',
         'session.closedTailnet': 'Máy chủ này nằm trong tailnet và yêu cầu Tailscale SSH. Hãy kết nối bằng Tailscale SSH.',
 

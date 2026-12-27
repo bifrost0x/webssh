@@ -3050,7 +3050,8 @@ window.i18n.registerLocales({
         'session.disconnected': 'Session disconnected',
         'session.disconnectedWithReason': 'Session disconnected: {reason}',
         'session.notRestored': 'Session not restored after reconnect',
-        'session.persistentDescription': 'tmux session running on remote host. Reconnect to resume.',
+        'session.persistentDescription': 'This tmux session may still run on the host. Reconnect to resume it, or close the tab to remove it from WebSSH.',
+        'session.offerRemoved': 'Removed from WebSSH. If tmux still runs on the host, end it there: {command}',
         'session.disconnectedDescription': 'Reconnect to resume your work.',
         'session.closedTailnet': 'This host is on the tailnet and requires Tailscale SSH. Connect with Tailscale SSH.',
 
