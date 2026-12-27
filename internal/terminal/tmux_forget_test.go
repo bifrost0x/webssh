@@ -2,8 +2,11 @@ package terminal
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/realtime/protocol"
@@ -131,10 +134,40 @@ func TestResumableOnlyAnswers(t *testing.T) {
 		t.Fatalf("rows %+v", r.rows(t, 1))
 	}
 	// Switched off, tmux cannot be resumed; the row stays for later.
-	r.m.tmuxEnabled = func(context.Context) bool { return false }
+	r.m.tmuxEnabled = func(context.Context) (bool, error) { return false, nil }
 	werr := call(t, r.m, peer, protocol.TypeTerminalResumable, protocol.SessionRef{SessionID: "old"}, nil)
 	if werr == nil || werr.Code != fault.NotFound || len(r.rows(t, 1)) != 2 {
 		t.Fatalf("answer %+v rows %+v", werr, r.rows(t, 1))
+	}
+	// An unreadable setting is not an ended session.
+	r.m.tmuxEnabled = func(context.Context) (bool, error) { return false, errors.New("database is locked") }
+	werr = call(t, r.m, peer, protocol.TypeTerminalResumable, protocol.SessionRef{SessionID: "old"}, nil)
+	if werr == nil || werr.Code != fault.StorageError {
+		t.Fatalf("unreadable setting: %+v", werr)
+	}
+}
+
+// Right after a terminal ended, the answer waits until the host has said
+// whether tmux ended with it, but not for a host that does not answer.
+func TestResumableWaitsForTheEndOfTmux(t *testing.T) {
+	for _, answers := range []bool{true, false} {
+		r := newTmuxRig(t)
+		hold := make(chan struct{})
+		release := sync.OnceFunc(func() { close(hold) })
+		t.Cleanup(release)
+		r.next = func() *fakeHost { return &fakeHost{has: 1, holdHas: hold} }
+		peer := user(t, 1)
+		res := openTmux(t, r, peer, tmuxOpen(1, "r1", ""))
+		_ = r.host(t, 0).pty.Close()
+		eventually(t, "session ended", func() bool { return !live(r.m, 1, res.SessionID) })
+		if answers {
+			time.AfterFunc(50*time.Millisecond, release)
+		}
+		var out protocol.TerminalResumable
+		werr := call(t, r.m, peer, protocol.TypeTerminalResumable, protocol.SessionRef{SessionID: res.SessionID}, &out)
+		if answers && (werr == nil || werr.Code != fault.NotFound) || !answers && (werr != nil || out.Live) {
+			t.Errorf("answers %v: %+v %+v", answers, out, werr)
+		}
 	}
 }
 

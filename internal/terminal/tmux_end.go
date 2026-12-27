@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"slices"
+	"time"
 
 	"github.com/bifrost0x/webssh/internal/fault"
 	"github.com/bifrost0x/webssh/internal/principal"
@@ -37,7 +38,13 @@ const (
 // tmuxGone are the tmux errors that mean the session no longer exists.
 var tmuxGone = [][]byte{[]byte("can't find session"), []byte("no server running"), []byte("session not found")}
 
-func saysTmuxGone(stderr []byte) bool {
+// saysTmuxGone reports whether stderr says that the session name is gone. A
+// tmux without exact targets looks for one called "=name", and its answer
+// says nothing about name.
+func saysTmuxGone(stderr []byte, name string) bool {
+	if bytes.Contains(stderr, []byte("="+name)) {
+		return false
+	}
 	return slices.ContainsFunc(tmuxGone, func(marker []byte) bool { return bytes.Contains(stderr, marker) })
 }
 
@@ -55,7 +62,58 @@ func tmuxLost(ctx context.Context, h remoteHost, name string) bool {
 		return false
 	}
 	noSocket := bytes.Contains(stderr, []byte("error connecting to ")) && bytes.Contains(stderr, []byte("(No such file or directory)"))
-	return noSocket || saysTmuxGone(stderr)
+	return noSocket || saysTmuxGone(stderr, name)
+}
+
+// tmuxHas reports whether the host confirms that the tmux session runs.
+func tmuxHas(ctx context.Context, h remoteHost, name string) bool {
+	line, err := tmuxTargetCommand("has-session", name)
+	if err != nil {
+		return false
+	}
+	status, _, err := h.run(ctx, line, tmuxCmdTimeout)
+	return err == nil && status == 0
+}
+
+// settling is a session that ended while its tmux row is not decided yet.
+type settling struct {
+	owner int64
+	done  chan struct{}
+}
+
+// awaitSettled waits until the row of owner's ended session id is decided,
+// at most resumableWait.
+func (m *Manager) awaitSettled(ctx context.Context, owner int64, id string) {
+	m.mu.Lock()
+	s, ok := m.settling[id]
+	m.mu.Unlock()
+	if !ok || s.owner != owner {
+		return
+	}
+	timer := time.NewTimer(resumableWait)
+	defer timer.Stop()
+	select {
+	case <-s.done:
+	case <-timer.C:
+	case <-ctx.Done():
+	}
+}
+
+// beginSettling runs before the session leaves the live ones, so a request
+// finds it in one of the two places.
+func (m *Manager) beginSettling(s *Session) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.settling[s.id] = settling{s.owner, make(chan struct{})}
+}
+
+func (m *Manager) settled(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s, ok := m.settling[id]; ok {
+		delete(m.settling, id)
+		close(s.done)
+	}
 }
 
 // finish runs in the background after a session ended: it settles tmux,
@@ -63,6 +121,7 @@ func tmuxLost(ctx context.Context, h remoteHost, name string) bool {
 func (m *Manager) finish(id string, owner int64, sh client.Shell, tm *tmuxBinding, end endMode) {
 	if tm != nil {
 		m.endTmux(id, owner, tm, end)
+		m.settled(id)
 	}
 	if err := sh.Close(); err != nil {
 		m.log.Debug("terminal shell close", "session", id, "err", err)
@@ -74,6 +133,9 @@ func (m *Manager) endTmux(id string, owner int64, tm *tmuxBinding, end endMode) 
 	defer cancel()
 	keep := true
 	switch end {
+	case endDetach:
+		// One row is enough: a reconnect detaches the session it replaces.
+		keep = !m.tmuxShared(id, owner, tm.name, true)
 	case endProbe:
 		line, err := tmuxTargetCommand("has-session", tm.name)
 		if err == nil {
@@ -83,7 +145,7 @@ func (m *Manager) endTmux(id string, owner int64, tm *tmuxBinding, end endMode) 
 		}
 	case endKill, endRevoke:
 		keep = false
-		if m.tmuxShared(id, owner, tm.name) {
+		if m.tmuxShared(id, owner, tm.name, false) {
 			break
 		}
 		if !m.killTmux(ctx, tm) && end == endRevoke {
@@ -122,16 +184,16 @@ func (m *Manager) killTmux(ctx context.Context, tm *tmuxBinding) bool {
 		m.log.Debug("tmux kill-session failed", "tmux_session", tm.name, "err", err)
 		return false
 	}
-	return status == 0 || saysTmuxGone(stderr)
+	return status == 0 || saysTmuxGone(stderr, tm.name)
 }
 
 // tmuxShared reports whether another live session of owner runs the same
-// tmux session.
-func (m *Manager) tmuxShared(id string, owner int64, name string) bool {
+// tmux session, with recorded only one that has a row of its own.
+func (m *Manager) tmuxShared(id string, owner int64, name string, recorded bool) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, s := range m.sessions {
-		if s.id != id && s.owner == owner && s.tmux != nil && s.tmux.name == name {
+		if s.id != id && s.owner == owner && s.tmux != nil && s.tmux.name == name && (s.tmux.recorded || !recorded) {
 			return true
 		}
 	}
@@ -213,7 +275,11 @@ func (m *Manager) forgetOffer(ctx context.Context, owner int64, sessionID string
 // offered reports whether owner's tmux session sessionID, which has no live
 // terminal, can still be reattached. Never while tmux is switched off.
 func (m *Manager) offered(ctx context.Context, owner int64, sessionID string) (bool, error) {
-	if !m.tmuxOn(ctx) {
+	on, err := m.tmuxState(ctx)
+	if err != nil {
+		return false, fault.Wrap(fault.StorageError, err, "")
+	}
+	if !on {
 		return false, nil
 	}
 	found, err := m.store.has(ctx, owner, sessionID)

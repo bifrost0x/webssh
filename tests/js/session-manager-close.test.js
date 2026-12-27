@@ -1036,6 +1036,37 @@ test('reconnecting a connected tmux tab leaves tmux running and resumes it', asy
     assert.deepEqual(offers, []);
 });
 
+test('an offer the new connection did not resume waits under Continue working', () => {
+    for (const [result, kept] of [
+        [{tmux_session_name: 'webssh_a'}, []],
+        [{tmux_session_name: 'webssh_a', tmux_recreated: true}, []],
+        [{tmux_session_name: 'webssh_b', tmux_recreated: true}, []],
+        [{tmux_session_name: 'webssh_b'}, ['old']],
+        [{}, ['old']],
+    ]) {
+        const { manager } = loadSessionManager(false);
+        manager.takenOffers.set('req', {session_id: 'old', host: 'example.test', port: 22, username: 'alice', tmux_session_name: 'webssh_a'});
+        manager.offerAccepted('req', result);
+        assert.deepEqual([...manager.getDetachedSessions()].map(item => item.session_id), kept);
+        assert.equal(manager.takenOffers.size, 0);
+    }
+});
+
+test('a dropped tab closed with a key keeps the focus on the tabs, whatever the server answers', async () => {
+    for (const [live, action] of [[true, 'detach'], [true, 'end'], [false, 'detach']]) {
+        const { manager, context } = loadSessionManager(false);
+        prepareTmuxSession(manager);
+        manager.sessions.sessionA.connected = false;
+        manager.tmuxCloseAction = action;
+        context.window.WebSSHConfirm = {choose: async () => 'keep'};
+        context.window.socket = {emit: (event, data, ack) => ack && setImmediate(ack, {success: true, live})};
+        const focus = [];
+        manager.removeSessionUI = (id, options) => { focus.push(options.focusTab); delete manager.sessions[id]; };
+        await manager.closeEndedSession('sessionA', {focusTab: true});
+        assert.deepEqual(focus, [true], `${live} ${action}`);
+    }
+});
+
 test('a session kept under Continue working stays there when the server offers it again', () => {
     const { manager } = loadSessionManager(false);
     const offer = (id, name) => ({session_id: id, host: 'example.test', port: 22, username: 'alice', tmux_session_name: name});

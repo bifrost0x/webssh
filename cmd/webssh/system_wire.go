@@ -189,13 +189,13 @@ func (s *system) tailnetFollowsSwitch() bool {
 
 // tmuxEnabled is the runtime switch tmux_enabled; a failure to read it
 // opens the login shell instead of tmux.
-func (s *system) tmuxEnabled(ctx context.Context) bool {
+func (s *system) tmuxEnabled(ctx context.Context) (bool, error) {
 	app, err := s.settings.App(ctx)
 	if err != nil {
 		s.log.Warn("tmux setting unreadable; sessions open without tmux", "err", err)
-		return false
+		return false, err
 	}
-	return app.RuntimeFeature("tmux_enabled").Enabled
+	return app.RuntimeFeature("tmux_enabled").Enabled, nil
 }
 
 // registerHTTP adds the routes of every capability to the edge's mux.

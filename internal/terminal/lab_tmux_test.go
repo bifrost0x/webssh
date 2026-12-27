@@ -32,7 +32,7 @@ func newLabTmuxManager(t *testing.T, profiles fakeProfiles) (*Manager, *client.D
 	m, err := New(Config{TmuxPrefix: "webssh"}, Deps{
 		Quotas: testQuotas(t, 10, 5),
 		Shells: dialer, Connections: dialer, Profiles: profiles, Log: log,
-		DB: db, TmuxEnabled: func(context.Context) bool { return true },
+		DB: db, TmuxEnabled: func(context.Context) (bool, error) { return true, nil },
 	})
 	if err != nil {
 		t.Fatal(err)

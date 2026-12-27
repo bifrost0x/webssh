@@ -308,6 +308,9 @@ func (s *Session) terminateIf(cond func() bool, reason string, requester protoco
 	clear(s.attached)
 	s.mu.Unlock()
 	close(s.done)
+	if s.tmux != nil {
+		s.m.beginSettling(s)
+	}
 	s.m.remove(s)
 	s.release()
 	s.auditClosed(reason)

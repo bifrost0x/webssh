@@ -26,7 +26,7 @@ func (m *Manager) Routes() []protocol.Route {
 		protocol.Handle(protocol.TypeTerminalAttach, protocol.Spec{}, m.attachRequest),
 		protocol.Handle(protocol.TypeTerminalDetach, protocol.Spec{}, m.detachRequest),
 		protocol.Handle(protocol.TypeTerminalClose, protocol.Spec{Mutates: true}, m.closeRequest),
-		protocol.Handle(protocol.TypeTerminalResumable, protocol.Spec{}, m.resumableRequest),
+		protocol.Handle(protocol.TypeTerminalResumable, protocol.Spec{Async: true}, m.resumableRequest),
 		protocol.Handle(protocol.TypeTerminalResize, protocol.Spec{}, m.resizeRequest),
 		protocol.Handle(protocol.TypeTerminalRename, protocol.Spec{Mutates: true}, m.renameRequest),
 		protocol.Handle(protocol.TypePromptAnswer, protocol.Spec{}, m.answerRequest),
@@ -107,6 +107,7 @@ func (m *Manager) resumableRequest(ctx context.Context, _ protocol.Peer, req pro
 	if _, err = m.lookup(p.UserID, req.SessionID); err == nil {
 		return protocol.TerminalResumable{Live: true}, nil
 	}
+	m.awaitSettled(ctx, p.UserID, req.SessionID)
 	found, ferr := m.offered(ctx, p.UserID, req.SessionID)
 	if ferr != nil {
 		return protocol.TerminalResumable{}, ferr

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -34,6 +35,7 @@ type fakeHost struct {
 	hasStderr  string
 	kill       int
 	killStderr string
+	holdHas    chan struct{} // when set, has-session waits for it
 	pty        *fakeShell
 	closed     int
 	noHerdr    bool // the Herdr lookup fails
@@ -43,6 +45,9 @@ type fakeHost struct {
 }
 
 func (h *fakeHost) run(_ context.Context, line string, _ time.Duration) (int, []byte, error) {
+	if h.holdHas != nil && strings.Contains(line, "has-session") {
+		<-h.holdHas
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.lines = append(h.lines, line)
@@ -126,7 +131,7 @@ func newTmuxRigWith(t *testing.T, cfg Config) *tmuxRig {
 	m, err := New(cfg, Deps{
 		Quotas: testQuotas(t, 10, 5),
 		Shells: r.shells, Log: slog.New(slog.DiscardHandler),
-		DB: storetest.Open(t, Schema()), TmuxEnabled: func(context.Context) bool { return r.enabled.Load() },
+		DB: storetest.Open(t, Schema()), TmuxEnabled: func(context.Context) (bool, error) { return r.enabled.Load(), nil },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -290,6 +295,8 @@ func TestReattachReportsAMissingTmuxSession(t *testing.T) {
 		{status: 1, stderr: "no server running on /tmp/tmux-1000/default", gone: true},
 		{status: 1, stderr: "error connecting to /tmp/tmux-1000/default (No such file or directory)", gone: true},
 		{status: 1, stderr: "error connecting to /tmp/tmux-1000/default (Permission denied)"},
+		// A tmux without exact targets looks for a session called "=name".
+		{status: 1, stderr: "session not found: =" + name},
 		{status: 1},
 		{status: -1, err: context.DeadlineExceeded},
 	} {
@@ -305,6 +312,68 @@ func TestReattachReportsAMissingTmuxSession(t *testing.T) {
 	r := newTmuxRig(t)
 	if res := openTmux(t, r, user(t, 1), tmuxOpen(1, "r1", "")); res.TmuxRecreated || r.host(t, 0).ranAny("has-session") {
 		t.Errorf("a new session: %+v ran %q", res, r.host(t, 0).ran())
+	}
+}
+
+// The form can send the name of a tmux session to another address. Only a
+// host that has the session resumes it, such as the same machine under a
+// new address; any other starts its own and leaves the old offer alone.
+func TestReattachAtAnotherAddress(t *testing.T) {
+	const name = "webssh_u_h_example_22_0a0b0c0d"
+	for label, tc := range map[string]struct {
+		host    string
+		user    string
+		has     int
+		stderr  string
+		resumed bool
+	}{
+		"same machine":  {host: "b.example", resumed: true},
+		"other host":    {host: "b.example", has: 1, stderr: "can't find session: " + name},
+		"cannot tell":   {host: "b.example", has: 1},
+		"other account": {user: "root", has: 1, stderr: "no server running on /tmp/tmux-0/default"},
+	} {
+		t.Run(label, func(t *testing.T) {
+			r := newTmuxRig(t)
+			r.next = func() *fakeHost { return &fakeHost{has: tc.has, hasStderr: tc.stderr} }
+			r.seed(t, detachedRow("old", name))
+			req := startupReq(1, "r1", protocol.Startup{Mode: "free_text", Commands: "uptime"})
+			req.Target.UseTmux, req.Target.TmuxSessionName = true, name
+			if tc.host != "" {
+				req.Target.Host = tc.host
+			}
+			if tc.user != "" {
+				req.Target.Username = tc.user
+			}
+			res := openTmux(t, r, user(t, 1), req)
+			h := r.host(t, 0)
+			if got := res.Info.TmuxSessionName == name; got != tc.resumed || res.TmuxRecreated ||
+				strings.Contains(h.started[0], "new-session -A") != tc.resumed || !strings.Contains(h.started[0], res.Info.TmuxSessionName) {
+				t.Fatalf("name %q recreated %v started %q", res.Info.TmuxSessionName, res.TmuxRecreated, h.started)
+			}
+			if ran := h.pty.typed() != ""; ran == tc.resumed {
+				t.Fatalf("startup input %q", h.pty.typed())
+			}
+			if !slices.Contains(rowIDs(r.rows(t, 1)), "old") {
+				t.Fatalf("the old offer is gone: %+v", r.rows(t, 1))
+			}
+		})
+	}
+}
+
+// WebSSH drops the row when it sees tmux end, for example during an orderly
+// reboot; the next attempt still says that the old session is gone.
+func TestReattachReportsASessionThatEndedEarlier(t *testing.T) {
+	for name, gone := range map[string]bool{
+		"webssh_u_h_example_22_0a0b0c0d":     true,
+		"webssh_u_other_example_22_0a0b0c0d": false,
+		"webssh_other_users_name":            false,
+	} {
+		r := newTmuxRig(t)
+		r.next = func() *fakeHost { return &fakeHost{has: 1, hasStderr: "can't find session: " + name} }
+		res := openTmux(t, r, user(t, 1), tmuxOpen(1, "r1", name))
+		if h := r.host(t, 0); res.TmuxRecreated != gone || res.Info.TmuxSessionName == name || h.ranAny("has-session") != gone {
+			t.Errorf("%s: %+v ran %q", name, res, h.ran())
+		}
 	}
 }
 
@@ -416,6 +485,34 @@ func TestTmuxCloseAfterReplacementKeepsTmux(t *testing.T) {
 	rows := r.rows(t, 1)
 	if len(rows) != 1 || rows[0].SessionID != second.SessionID {
 		t.Fatalf("rows %+v", rows)
+	}
+}
+
+// A reconnect detaches the session it replaces: tmux goes on even if the
+// new connection has dropped again, and one tmux session keeps one row.
+func TestDetachOfAReplacedSessionLeavesOneRow(t *testing.T) {
+	const name = "webssh_u_h_example_22_0a0b0c0d"
+	for _, dropped := range []bool{false, true} {
+		r := newTmuxRig(t)
+		r.seed(t, detachedRow("old", name))
+		peer := user(t, 1)
+		first := openTmux(t, r, peer, tmuxOpen(1, "r1", name))
+		second := openTmux(t, r, peer, tmuxOpen(2, "r2", name))
+		if dropped {
+			_ = r.host(t, 1).pty.Close()
+			h := r.host(t, 1)
+			eventually(t, "new connection closed", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return h.closed == 1 })
+		}
+		call(t, r.m, peer, protocol.TypeTerminalClose, protocol.SessionRef{SessionID: first.SessionID, Detach: true}, nil)
+		h := r.host(t, 0)
+		eventually(t, "old connection closed", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return h.closed == 1 })
+		if h.ranAny("kill-session") {
+			t.Fatal("tmux killed")
+		}
+		ids := rowIDs(r.rows(t, 1))
+		if !slices.Contains(ids, second.SessionID) || slices.Contains(ids, first.SessionID) != dropped {
+			t.Fatalf("dropped %v: rows %v", dropped, ids)
+		}
 	}
 }
 

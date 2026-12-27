@@ -608,7 +608,7 @@ const SessionManager = {
         }
     },
 
-    async requestCloseSession(sessionId, {focusTab = false} = {}) {
+    async requestCloseSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) {
             return;
@@ -619,7 +619,7 @@ const SessionManager = {
                 await this.requestCloseTmuxSession(sessionId);
                 return;
             }
-            if (await this.requestCloseDroppedTmux(sessionId, {focusTab})) return;
+            if (await this.requestCloseDroppedTmux(sessionId)) return;
         }
 
         if (!this.confirmSessionClose) {
@@ -676,7 +676,7 @@ const SessionManager = {
             const state = await this.droppedTmuxState(sessionId);
             if (this.sessions[sessionId] !== session || session.connected) return true;
             if (state === 'gone') return false;
-            if (state === 'live') await this.requestCloseTmuxSession(sessionId);
+            if (state === 'live') await this.requestCloseTmuxSession(sessionId, {focusTab});
             else await this.askKeepDroppedTmux(sessionId, {focusTab});
             return true;
         } finally {
@@ -719,7 +719,7 @@ const SessionManager = {
     // A tab with a persistent tmux session either detaches, leaving tmux
     // running for a later reattach, or ends tmux. The account's remembered
     // answer applies; otherwise the user chooses and may keep the choice.
-    async requestCloseTmuxSession(sessionId) {
+    async requestCloseTmuxSession(sessionId, {focusTab = false} = {}) {
         const session = this.sessions[sessionId];
         const t = (key, fallback) => (window.i18n ? i18n.t(key, fallback) : fallback);
         const label = this.getDisplayLabel(sessionId, session.username, session.host);
@@ -754,11 +754,11 @@ const SessionManager = {
             return;
         }
         if (action === 'detach') {
-            this.detachSession(sessionId);
+            this.detachSession(sessionId, {focusTab});
         } else {
             // The connection dropped meanwhile: "End tmux" still means that
             // the session must not come back as an offer.
-            this.closeSession(sessionId, {forget: action === 'end' && !session.connected});
+            this.closeSession(sessionId, {focusTab, forget: action === 'end' && !session.connected});
         }
     },
 
@@ -845,6 +845,17 @@ const SessionManager = {
                 && (document.activeElement === document.body || container?.contains(document.activeElement))) {
             container?.querySelector('.session-overlay .btn-primary')?.focus();
         }
+    },
+
+    // The attempt succeeded. A tmux session it did not resume, because a login
+    // shell or another tmux session started, still waits on its host.
+    offerAccepted(requestId, {tmux_session_name: name, tmux_recreated: recreated}) {
+        const offer = this.takenOffers.get(requestId);
+        this.takenOffers.delete(requestId);
+        if (!offer || recreated === true || name === offer.tmux_session_name) return;
+        this.detachedSessions[offer.session_id] = offer;
+        this.notifyWorkspaceChange();
+        this.refreshEmptyPanes();
     },
 
     // The same address behind another jump host or proxy is another host. A

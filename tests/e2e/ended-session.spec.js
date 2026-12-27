@@ -109,11 +109,11 @@ test('a kept tmux session stays under Continue working when WebSSH reconnects', 
     const state = () => page.evaluate(() => [Object.keys(SessionManager.sessions), SessionManager.getDetachedSessions().map(item => item.session_id)]);
     await page.evaluate(data => {
         SessionManager.detachedSessions.kept = data;
-        SessionManager.offerPersistentSession(data);
+        socket.listeners('persistent_session_available').forEach(listener => listener(data));
     }, offer);
     expect(await state()).toEqual([[], ['kept']]);
     // After a reload nothing is kept in the page, so the offer opens its tab.
-    await page.evaluate(data => { SessionManager.detachedSessions = {}; SessionManager.offerPersistentSession(data); }, offer);
+    await page.evaluate(data => { SessionManager.detachedSessions = {}; socket.listeners('persistent_session_available').forEach(listener => listener(data)); }, offer);
     expect(await state()).toEqual([['kept'], []]);
 });
 

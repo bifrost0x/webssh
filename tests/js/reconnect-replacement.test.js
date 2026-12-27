@@ -10,7 +10,7 @@ function setup() {
     const manager = {
         sessions: {old: {connected: true}}, pendingReconnectSessionId: 'old',
         createPendingConnection() {}, clearPendingConnection() {},
-        takenOffers: new Map(), takeOffer() {}, returnOffer(id, result) { returned.push([id, result?.refused]); }, signInAccepted(id) { accepted.push(id); },
+        takenOffers: new Map(), offerAccepted() {}, takeOffer() {}, returnOffer(id, result) { returned.push([id, result?.refused]); }, signInAccepted(id) { accepted.push(id); },
         createSession(data) { this.sessions[data.session_id] = {}; return data.session_id; },
         removeSessionUI(id) { removed.push(id); delete this.sessions[id]; },
         getFirstEmptyPaneIndex: () => 0, resolvePaneForNewSession: pane => pane ?? 0, assignSessionToPane() {},
@@ -69,7 +69,8 @@ test('a form that no longer resumes the tmux session of the tab leaves it runnin
         submit();
         handlers.ssh_connected({session_id: 'new', client_request_id: sent[0].data.client_request_id, tmux_session_name: name});
         assert.deepEqual(kept, detached ? [['old', {keepWindow: true}]] : []);
-        assert.equal(sent.some(item => item.name === 'ssh_disconnect'), !detached);
+        // Detached as well: a plain close could end tmux if the new connection dropped again.
+        assert.deepEqual(sent.filter(item => item.name === 'ssh_disconnect').map(item => item.data.detach), detached ? [] : [true]);
     }
 });
 

@@ -162,6 +162,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 		return protocol.TerminalOpened{}, share.explain(err)
 	}
 	sh, tm := o.shell, o.tmux
+	reattached := plan.reattach || tm != nil && tm.reattach
 	if !m.commit(att) || peer.Context().Err() != nil {
 		release()
 		m.spawn(func() { m.finish("", p.UserID, sh, tm, endDiscard) })
@@ -182,7 +183,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// on any close (a revocation, an administrator, a shell that ends at
 	// once) writes SSH_SESSION_CLOSED from these fields, and the
 	// registration orders the write before those reads.
-	m.auditOpened(p, target, s, info, plan.reattach)
+	m.auditOpened(p, target, s, info, reattached)
 	err = m.registerOpened(actx, s, att)
 	m.recorded(s.id)
 	if err != nil {
@@ -198,7 +199,7 @@ func (m *Manager) open(ctx context.Context, peer protocol.Peer, req protocol.Ter
 	// Startup commands run after a connect, never on a tmux reattach. They
 	// are queued before the writer starts, so they are the first input.
 	var delivered <-chan error
-	if startup != "" && !plan.reattach {
+	if startup != "" && !reattached {
 		delivered = s.queueStartup(terminalInput(startup))
 	}
 	// Bind before the loops start: nothing is read yet, so the first

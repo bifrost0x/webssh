@@ -1125,7 +1125,7 @@
             clearPendingPane();
         }
 
-        SessionManager.takenOffers.delete(requestId);
+        SessionManager.offerAccepted(requestId, data);
         SessionManager.signInAccepted(requestId);
         const sessionId = SessionManager.createSession(data);
         window.TerminalManager?.markArrival?.(sessionId);
@@ -1158,7 +1158,7 @@
             } else {
                 // A newly attached tmux client must survive closing the old transport.
                 socket.emit('ssh_disconnect', {
-                    session_id: replacedSessionId, preserve_tmux: true,
+                    session_id: replacedSessionId, preserve_tmux: true, ...(replaced.useTmux ? {detach: true} : {}),
                     replacement_session_id: sessionId,
                 });
                 SessionManager.removeSessionUI(replacedSessionId, {keepWindow: true});
