@@ -8,6 +8,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
@@ -28,6 +29,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/realtime/protocol/protocoltest"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/store"
+	"github.com/bifrost0x/webssh/internal/vault"
 )
 
 const setupPassword = "key-setup-password-1"
@@ -543,6 +545,62 @@ func TestKeySetupWithAStoredKey(t *testing.T) {
 	}
 	if got := r.host.keys(t); got != line {
 		t.Errorf("authorized_keys is %q, want %q", got, line)
+	}
+}
+
+// After the wizard the host form can take the saved password back: the
+// target it confirms is the host as a password host, without the key.
+func TestKeySetupBackToTheSavedPassword(t *testing.T) {
+	r := newKeySetupRig(t)
+	r.answer(t, true)
+	out, perr := r.run(t, protocol.KeySetupRun{SavedPassword: true, StepUp: r.grant(t)})
+	if perr != nil || out.UnusedCredentialID == "" {
+		t.Fatalf("%+v %+v", out, perr)
+	}
+	ctx := principal.With(t.Context(), r.user)
+	assign := func(keyID any) error {
+		host := map[string]any{"name": "Box", "host": r.host.addr.IP.String(), "port": r.host.addr.Port, "username": "root", "auth_type": "password", "key_id": keyID}
+		resource := maps.Clone(host)
+		resource["id"] = r.hostID
+		payload := map[string]any{"resource_id": r.hostID, "credential_id": out.UnusedCredentialID, "confirm_target": true, "resource": resource, "target": host}
+		mutation := maps.Clone(payload)
+		mutation["method"] = vault.MethodAssign
+		body, _ := json.Marshal(map[string]any{"operation": "native", "mutation": mutation})
+		prepared, err := r.sys.vault.Prepare(ctx, body)
+		if err != nil {
+			return err
+		}
+		var in struct {
+			Intent string `json:"intent"`
+		}
+		_ = json.Unmarshal(prepared, &in)
+		step, err := r.sys.stepup.Begin(ctx, r.user, principal.ActionCredentialsVault, in.Intent, "account")
+		if err != nil {
+			return err
+		}
+		grant := step.Grant
+		if grant == "" {
+			if grant, err = r.sys.stepup.Prove(ctx, r.user, step.Intent, stepup.Proof{Method: "password", Secret: setupPassword}); err != nil {
+				return err
+			}
+		}
+		payload["intent"] = in.Intent
+		body, _ = json.Marshal(payload)
+		_, err = r.sys.vault.Apply(ctx, vault.MethodAssign, "", body, grant)
+		return err
+	}
+	if err := assign(out.KeyID); fault.CodeOf(err) != fault.CredentialTargetChanged || string(r.record(t)["auth_type"]) != `"key"` {
+		t.Fatalf("a target that still names the key: %v, host %s", err, r.record(t)["auth_type"])
+	}
+	if err := assign(nil); err != nil {
+		t.Fatal(err)
+	}
+	if rec := r.record(t); string(rec["auth_type"]) != `"password"` || string(rec["key_id"]) != "null" {
+		t.Errorf("host %s %s", rec["auth_type"], rec["key_id"])
+	}
+	pw, err := savedPasswords{r.sys.vault}.Password(ctx, 1, r.hostID)
+	if err != nil || pw != "host-secret" {
+		t.Errorf("saved password %q %v", pw, err)
 	}
 }
 

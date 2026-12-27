@@ -1980,6 +1980,7 @@ const ProfileManager = {
     async saveFromEditor({connect = false} = {}) {
         if (!window.socket || this.profileSavePending) return;
         const mode = document.getElementById('profileEditorPostConnectMode').value;
+        const authType = document.getElementById('profileEditorAuthType').value;
         const payload = {
             name: document.getElementById('profileEditorName').value.trim(),
             platform_icon: document.getElementById('profileEditorPlatformIcon')?.value || 'auto',
@@ -1990,8 +1991,10 @@ const ProfileManager = {
             username: document.getElementById('profileEditorUsername').value.includes(':')
                 ? document.getElementById('profileEditorUsername').value
                 : document.getElementById('profileEditorUsername').value.trim(),
-            auth_type: document.getElementById('profileEditorAuthType').value,
-            key_id: document.getElementById('profileEditorKeySelect').value || null,
+            auth_type: authType,
+            // The hidden key field keeps its value; the server refuses a
+            // password for a target that names a key.
+            key_id: (authType === 'key' && document.getElementById('profileEditorKeySelect').value) || null,
             jump_host_id: document.getElementById('profileEditorJumpHostSelect').value || null,
             socks_proxy_id: document.getElementById('profileEditorSocksProxySelect')?.value || null,
             startup_mode: mode,

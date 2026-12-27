@@ -60,6 +60,19 @@ test('saving a changed SSH destination uses the submitted target and cancelled e
  await assignment.fulfill({json:{enabled:true,profiles:[{...profile,host:'changed.invalid'}],credentials,legacy_vault:false,save_with_assignment:true,resource:{...profile,host:'changed.invalid'}}});
  expect(mutations).toHaveLength(1);expect(await page.evaluate(()=>window.__hostSaves)).toBe(0);await expect(page.locator('#profileEditorView')).toHaveClass(/hidden/);
 });
+test('a host that signs in with a key takes its saved password back without naming the key',async({page})=>{
+ await login(page,'e2e_admin',{workspace:false});
+ const profile={id:'back-to-password',name:'Back to password',host:'password.local',port:22,username:'passworduser',auth_type:'key',key_id:'key-before',jump_host_id:null};
+ await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,profiles:[profile],credentials:[{id:'named',name:'Saved before',uses:[]}],legacy_vault:false,save_with_assignment:true}}));
+ let mutation;await page.route('**/api/credentials/intents',route=>{mutation=route.request().postDataJSON().mutation;return route.fulfill({status:500,json:{code:'stopped'}});});
+ await page.evaluate(profile=>{window.openConnectionAssetManager('hosts');window.ProfileManager.profiles.push(profile);window.ProfileManager.openEditor(profile.id);},profile);
+ await expect(page.locator('#profileEditorKeySelect')).toHaveValue('key-before');
+ await page.locator('#profileEditorAuthType').selectOption('password');
+ await page.locator('#profileEditorCredential').selectOption('named');
+ await page.locator('#profileEditorForm button[type=submit]').first().click();
+ await expect.poll(()=>Boolean(mutation)).toBe(true);
+ expect([mutation.method,mutation.credential_id,mutation.target.auth_type,mutation.target.key_id,mutation.resource.key_id]).toEqual(['assign','named','password',null,null]);
+});
 test('mobile New password enters detail navigation and Back returns to the list',async({page})=>{
  await login(page,'e2e_admin',{workspace:false});await page.route('**/api/credentials/state',route=>route.fulfill({json:{enabled:true,credentials:[],profiles:[],legacy_vault:false}}));await page.setViewportSize({width:360,height:560});await page.evaluate(()=>window.openConnectionAssetManager('passwords'));await page.locator('[data-credential-new]').click();await expect(page.locator('.credential-back')).toBeVisible();await expect(page.locator('[data-credential-list]')).toBeHidden();await page.locator('.credential-back').click();await expect(page.locator('[data-credential-new]')).toBeVisible();
 });
