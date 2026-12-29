@@ -218,3 +218,24 @@ func TestDirectorySignInFollowsNext(t *testing.T) {
 		t.Fatalf("open redirect: %q", rec.Header().Get("Location"))
 	}
 }
+
+// An account that was unlinked from the directory while its sign-in was
+// under way gets no session and no known-device cookie.
+func TestDirectorySignInRefusesAnUnlinkedAccount(t *testing.T) {
+	t.Parallel()
+	e := newDeviceEnv(t)
+	acc := e.createUser(t, "owner", "localpass1")
+	d := &DirectorySignIn{Flow: e.flow, Provider: fakeDirectory{"owner", "dirpass1", acc.ID}, Rule: Rule{Limit: 1000, Window: time.Minute},
+		Still: func(_ context.Context, id int64) error {
+			if id != acc.ID {
+				t.Errorf("asked for account %d", id)
+			}
+			return fault.New(fault.AuthFailed, "")
+		}}
+	d.Register(e.mux)
+	b := e.browser()
+	b.do("POST", PathLDAPLogin, creds("owner", "dirpass1"))
+	if signedIn(b) || b.cookies["session_device"] != "" {
+		t.Fatalf("signed in: %v", b.cookies)
+	}
+}

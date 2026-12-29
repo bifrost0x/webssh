@@ -352,7 +352,8 @@ connection to end it through; WebSSH lists it in the security audit log as
 `TMUX_SESSION_NOT_ENDED` with host, port, SSH user and session name
 (`reason=detached`). The same entry with `reason=kill_unconfirmed` means the
 connection was open, but the host did not confirm that the session ended, for
-example because the connection had already dropped. End it on that host with
+example because the connection had already dropped; it is also written when the
+user closes a tab with **End tmux**. End it on that host with
 `tmux kill-session -t <name>`.
 
 ### Closing a tmux tab

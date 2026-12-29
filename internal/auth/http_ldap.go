@@ -36,6 +36,9 @@ type DirectorySignIn struct {
 	Active func(r *http.Request) bool
 	// Rule is LDAP_LOGIN_RATE_LIMIT per source address.
 	Rule Rule
+	// Still confirms, after the generation was read, that the account still
+	// has its directory identity (see ExternalSignIn.Still).
+	Still func(ctx context.Context, userID int64) error
 }
 
 // Register adds the route relative to APPLICATION_ROOT.
@@ -118,7 +121,13 @@ func (d *DirectorySignIn) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.Limiter.Release(reservation...)
-	if err := d.finish(w, r, userID, username); err != nil {
+	switch err := d.finish(w, r, userID, username); {
+	case fault.Is(err, fault.AuthFailed):
+		if f.Audit != nil {
+			f.Audit.Security("LDAP_LOGIN_REJECTED", "user", username, "ip", ip, "reason", "identity_unlinked")
+		}
+		d.page(w, r, http.StatusUnauthorized, msgLDAPInvalid)
+	case err != nil:
 		f.fail(w, r, err)
 	}
 }
@@ -133,6 +142,11 @@ func (d *DirectorySignIn) finish(w http.ResponseWriter, r *http.Request, userID 
 	acc, err := f.Accounts.Get(ctx, userID)
 	if err != nil {
 		return err
+	}
+	if d.Still != nil {
+		if err := d.Still(ctx, userID); err != nil {
+			return err
+		}
 	}
 	f.Devices.Remember(w, acc, DeviceLDAP, username)
 	p := Pending{UserID: userID, Generation: acc.AuthGeneration, PrimaryMethod: d.Provider.Name(), Assurance: session.Basic,

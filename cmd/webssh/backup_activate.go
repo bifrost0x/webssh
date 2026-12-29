@@ -55,6 +55,8 @@ func auditActivation(cfg config.Config, log *slog.Logger, j *backup.Journal) {
 		return
 	}
 	switch j.State {
+	case backup.RestoreInProgress:
+		// Nothing was decided yet; the next start tries again.
 	case backup.RestoreSucceeded:
 		a.Security("RESTORE_SUCCEEDED", "operation_id", j.OperationID)
 	default:

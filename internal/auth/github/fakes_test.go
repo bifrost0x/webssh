@@ -229,11 +229,19 @@ type fakeSignIn struct {
 	renewed int
 	noMFA   bool
 	failed  []string
+	// during runs where the flow reads the account, before Still.
+	during func()
 }
 
 func (f *fakeSignIn) SignInExternal(w http.ResponseWriter, r *http.Request, in auth.ExternalSignIn) error {
 	if f.noMFA {
 		return fault.New(fault.Forbidden, "")
+	}
+	if f.during != nil {
+		f.during()
+	}
+	if err := in.Still(r.Context()); err != nil {
+		return err
 	}
 	f.mu.Lock()
 	f.signed = append(f.signed, in.UserID)

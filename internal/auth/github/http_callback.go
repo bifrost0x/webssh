@@ -134,7 +134,12 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 		return
 	}
 	err = s.SignIn.SignInExternal(w, r, auth.ExternalSignIn{UserID: userID, Method: "github", Assurance: auth.AssuranceBasic,
-		Continuation: f.Continuation})
+		Continuation: f.Continuation, Still: s.stillLinked(p.UserID, userID)})
+	if errors.Is(err, errUnlinked) {
+		s.audit().Security(ctx, slog.LevelWarn, "GITHUB_LOGIN_FAILED", "github_user_id", p.UserID, "reason", "unlinked")
+		s.refuse(w, r, http.StatusForbidden, msgNotLinked)
+		return
+	}
 	if fault.Is(err, fault.Forbidden) {
 		s.refuse(w, r, http.StatusForbidden, msgNoLocalMFA)
 		return
@@ -144,6 +149,21 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, f auth.F
 		return
 	}
 	s.audit().Security(ctx, slog.LevelInfo, "GITHUB_LOGIN_SUCCESS", "user", acc.Username, "github_user_id", p.UserID)
+}
+
+// errUnlinked refuses a sign-in whose identity was unlinked meanwhile.
+var errUnlinked = fault.Wrap(fault.AuthenticationNeeded, errors.New("github: identity unlinked during the sign-in"), "")
+
+// stillLinked confirms at issue that the GitHub id still belongs to the
+// account.
+func (s *Service) stillLinked(githubID string, userID int64) func(context.Context) error {
+	return func(ctx context.Context) error {
+		owner, err := s.Account(ctx, auth.Identity{Subject: githubID})
+		if fault.Is(err, fault.NotFound) || err == nil && owner != userID {
+			return errUnlinked
+		}
+		return err
+	}
 }
 
 func (s *Service) account(ctx context.Context, userID int64) (Account, error) {

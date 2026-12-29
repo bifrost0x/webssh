@@ -285,6 +285,20 @@ func TestNotEnoughSpaceStopsUpFront(t *testing.T) {
 	}
 }
 
+// The user stores are in the write-ahead log and the database at once.
+func TestSpaceCheckCountsUserStoresTwice(t *testing.T) {
+	t.Parallel()
+	r := &run{l: mustLayout(t, copyGolden(t)), listing: Listing{Files: []FileStat{
+		{Path: "app.db", Size: 10}, {Path: "users/user_1/notes.json", Size: 1000}, {Path: "users/user_1/keys/id", Size: 100}}}}
+	const need = 3*10 + 2*1000 + 100 + spaceMargin
+	for free, ok := range map[uint64]bool{need: true, need - 1: false} {
+		r.o.freeSpace = func(string) (uint64, error) { return free, nil }
+		if err := r.checkSpace(); (err == nil) != ok {
+			t.Errorf("%d free: %v", free, err)
+		}
+	}
+}
+
 // A dry run reports without activating and leaves no material, database
 // or staging behind.
 func TestDryRun(t *testing.T) {

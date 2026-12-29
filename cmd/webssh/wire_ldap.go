@@ -45,6 +45,7 @@ func ldapArea() extension {
 			(&ldap.HTTP{Service: svc, AdminPanel: cfg.Accounts.AdminPanelEnabled, Limits: sys.factorLimits(),
 				StatusRule: auth.ParseRule(cfg.LDAP.LoginRateLimit, ruleLogin)}).Register(sys.edge.Mux())
 			(&auth.DirectorySignIn{Flow: sys.flow, Provider: svc, Rule: auth.ParseRule(cfg.LDAP.LoginRateLimit, ruleLogin),
+				Still:  svc.StillLinked,
 				Active: func(r *http.Request) bool { return ldapActive(r.Context(), sys, svc) }}).Register(sys.edge.Mux())
 			return nil
 		},

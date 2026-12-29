@@ -60,6 +60,8 @@ type fakeSignIn struct {
 	renewed []principal.Reason
 	failed  []string
 	db      *store.DB
+	// during runs where the flow reads the account, before Still.
+	during func()
 }
 
 func (s *fakeSignIn) RenewAfter(w http.ResponseWriter, r *http.Request, reason principal.Reason, change func(ctx context.Context, tx *store.Tx) error) error {
@@ -70,6 +72,12 @@ func (s *fakeSignIn) RenewAfter(w http.ResponseWriter, r *http.Request, reason p
 }
 
 func (s *fakeSignIn) SignInExternal(w http.ResponseWriter, r *http.Request, in auth.ExternalSignIn) error {
+	if s.during != nil {
+		s.during()
+	}
+	if err := in.Still(r.Context()); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	s.last = &in
 	s.mu.Unlock()

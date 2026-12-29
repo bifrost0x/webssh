@@ -114,7 +114,7 @@ the way out:
 | # | Message or code | Cause | Way out |
 |---|---|---|---|
 | U08 | `legacy_in_use` | 3.3 still runs on the volume, or its database or `operation.lock` is held. | Stop 3.3 and start 3.4 again. |
-| U09 | `not_enough_space` | The volume needs room for about three times `app.db`, plus the user directories, plus 64 MiB. | Free space on the volume. |
+| U09 | `not_enough_space` | The volume needs room for about three times `app.db`, plus the user directories, plus the JSON files in them once more, plus 64 MiB. | Free space on the volume. |
 | U10 | `secret_key_mismatch`, "SECRET_KEY does not match the stored data" | 3.3 received `SECRET_KEY` from the environment and 3.4 did not get the same value. | Pass the same `SECRET_KEY` to 3.4. |
 | U11 | `python_restore_unfinished` | A 3.3 restore did not finish. | Start 3.3 once to finish or roll back the restore, stop it, then start 3.4. |
 | U12 | for example `legacy_unsafe_path`, `legacy_unreadable`, `legacy_record_damaged` | A symbolic link, an unreadable or damaged file or an invalid record in the 3.3 data, for example a corrupt `app.db` or an SMB share record that contains a password, or a single stored secret that does not decrypt while `SECRET_KEY` decrypts the others (`legacy_record_damaged`). The message names the file, or the entity, account and record. | Fix or remove the named file in 3.3, then start 3.4 again. |

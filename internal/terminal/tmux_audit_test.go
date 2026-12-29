@@ -132,3 +132,23 @@ func TestBannerDecisionAudited(t *testing.T) {
 		t.Fatalf("jump host context missing: %q", line)
 	}
 }
+
+// The user ends tmux and the host does not confirm it.
+func TestUnconfirmedEndOfTmuxIsAudited(t *testing.T) {
+	r := newTmuxRig(t)
+	audit := &recordingAudit{}
+	r.m.audit = audit
+	r.next = func() *fakeHost { return &fakeHost{kill: 1, killStderr: "lost server"} }
+	peer := user(t, 1)
+	res := openTmux(t, r, peer, tmuxOpen(1, "r1", ""))
+	if werr := call(t, r.m, peer, protocol.TypeTerminalClose, protocol.SessionRef{SessionID: res.SessionID}, nil); werr != nil {
+		t.Fatal(werr)
+	}
+	h := r.host(t, 0)
+	eventually(t, "connection closed", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return h.closed == 1 })
+	events, kv := audit.only("TMUX_SESSION_NOT_ENDED")
+	if len(events) != 1 || !slices.Contains(kv[0], "kill_unconfirmed") || !slices.Contains(kv[0], any(res.Info.TmuxSessionName)) ||
+		!slices.Contains(kv[0], any("h.example")) {
+		t.Fatalf("audit %v %v", events, kv)
+	}
+}

@@ -16,6 +16,7 @@ function loadProfileManager(contextOverrides = {}) {
 
     const manager = context.window.ProfileManager;
     manager.__testWindow = context.window;
+    manager.__testDocument = context.document;
     manager.setKeys = function setKeys(keys) {
         this.keys = keys;
     };
@@ -717,4 +718,47 @@ test('a host with SSH key authentication and no key is marked at the key field w
     await manager.saveFromEditor();
     assert.equal(sent.length, 1);
     assert.equal(sent[0][1].key_id, 'key-1');
+});
+
+test('the host editor keeps a jump host that is not in the list', () => {
+    // Like a browser, the select takes only the value of an option it has.
+    const jump = {options: [], selected: '',
+        get value() { return this.selected; },
+        set value(value) { this.selected = this.options.some(option => option.value === value) ? value : ''; },
+        appendChild(option) { this.options.push(option); }, replaceChildren() { this.options = []; this.selected = ''; }};
+    const element = () => ({value: '', textContent: ''});
+    const manager = loadProfileManager({document: {createElement: element, querySelectorAll: () => [],
+        getElementById: id => (id === 'profileEditorJumpHostSelect' ? jump : null)}});
+    manager.renderEditorCommandPreview = () => {};
+    manager.selectEditorJumpHost('jump-1');
+    assert.equal(jump.value, 'jump-1');
+    assert.deepEqual(jump.options.map(option => option.value), ['jump-1']);
+    // The list arrives while the editor is open, first without the jump host.
+    const win = manager.__testWindow;
+    win.JumpHostManager = {loaded: true, jumpHosts: []};
+    manager.renderEditorSelects();
+    assert.equal(jump.value, 'jump-1');
+    win.JumpHostManager.jumpHosts = [{id: 'jump-1', name: 'Bastion', username: 'root', host: 'bastion', port: 22}];
+    manager.renderEditorSelects();
+    assert.equal(jump.value, 'jump-1');
+    assert.deepEqual(jump.options.map(option => option.value), ['', 'jump-1']);
+    manager.selectEditorJumpHost(null);
+    assert.equal(jump.value, '');
+
+    // Opening a host selects its jump host; the next one drops the placeholder.
+    const fields = new Map([['profileEditorJumpHostSelect', jump]]);
+    const context = manager.__testDocument;
+    context.getElementById = id => {
+        if (!fields.has(id)) fields.set(id, {value: '', dataset: {}, options: [], appendChild() {}, replaceChildren() {},
+            classList: {add() {}, remove() {}, contains() { return false; }}, reset() { jump.value = ''; }, focus() {}});
+        return fields.get(id);
+    };
+    win.ProfileLauncherUtils = require('../../static/js/profile-launcher-utils.js');
+    for (const name of ['setInlineKeyPanelExpanded', 'updateEditorVisibility', 'renderManagementList', 'renderKeysList']) manager[name] = () => {};
+    manager.profiles = [{id: 'a', jump_host_id: 'gone'}, {id: 'b'}];
+    manager.openEditor('a');
+    assert.equal(jump.value, 'gone');
+    manager.openEditor('b');
+    assert.equal(jump.value, '');
+    assert.deepEqual(jump.options.map(option => option.value), ['', 'jump-1']);
 });

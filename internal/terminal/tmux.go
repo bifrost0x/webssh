@@ -266,7 +266,16 @@ func (m *Manager) planTmux(ctx context.Context, owner int64, req protocol.OpenTa
 	if plan.displayName == "" {
 		plan.displayName = row.DisplayName.String
 	}
-	if row.Host != t.Hop.Host || row.Port != int64(t.Hop.Port) || row.Username != t.Hop.User {
+	// The same address behind another jump host can be another machine; a
+	// jump host that was saved again only has a new id, so the host decides.
+	// One that was edited keeps its id, and 3.3 stored a typed one without.
+	via := ""
+	if len(t.Jumps) > 0 {
+		via = t.Jumps[0].Host
+	}
+	otherJump := row.ReconnectRouteKnown && (row.JumpHostID.String != t.Display.JumpHostID ||
+		row.ViaJump.String != "" && row.ViaJump.String != via)
+	if row.Host != t.Hop.Host || row.Port != int64(t.Hop.Port) || row.Username != t.Hop.User || otherJump {
 		plan.moved = name
 		return plan, nil
 	}

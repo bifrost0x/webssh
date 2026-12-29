@@ -85,6 +85,7 @@
         const windowMode = layout === 'windows';
         const sessionId = sessionManager?.getActiveSession?.() || null;
         const assignments = sessionManager?.paneAssignments;
+        const noteRevision = browserWindow.notepadController?.revision?.();
         const state = {
             accountScope: scope,
             savedAt: now,
@@ -93,6 +94,7 @@
             primaryView: browserDocument.body?.dataset?.primaryWorkspace || 'workspaces',
             activeContext: browserWindow.workspaceLayoutController?.getState?.().activeContext || null,
             noteDraft: browserWindow.notepadController?.hasUnsaved?.() ? note?.value : null,
+            ...(Number.isInteger(noteRevision) ? {noteRevision} : {}),
             // Older clients read these fields on rollback. Keep a usable split
             // fallback; window geometry is already stored separately per session.
             layout: windowMode ? 1 : layout || null,
@@ -124,6 +126,7 @@
             const note = browserDocument.getElementById('sessionNotepad');
             if (note) {
                 note.value = state.noteDraft;
+                browserWindow.notepadController?.resume?.(state.noteRevision);
                 note.dispatchEvent(new browserWindow.Event('input', { bubbles: true }));
             }
         }

@@ -120,10 +120,14 @@ func (r *run) buildStaging(ctx context.Context) error {
 	return nil
 }
 
-// checkSpace is step 5: three times app.db plus the per-user stores plus
-// a margin must be free on the file system of the Go directory.
+// checkSpace is step 5: three times app.db plus the user directories plus
+// their JSON stores once more plus a margin must be free on the file
+// system of the Go directory.
+//
+// The stores count twice: they are written in one transaction, so before
+// the checkpoint ends they are in the write-ahead log and the database.
 func (r *run) checkSpace() error {
-	need := uint64(3*r.listing.size("app.db")+r.listing.bytesBelow("users")+r.extraSpace) + spaceMargin // #nosec G115 -- sizes are not negative
+	need := uint64(3*r.listing.size("app.db")+r.listing.bytesBelow("users")+r.listing.userStoreBytes()+r.extraSpace) + spaceMargin // #nosec G115 -- sizes are not negative
 	dir := r.l.goDir
 	if _, err := os.Lstat(dir); err != nil {
 		dir = r.l.dataDir

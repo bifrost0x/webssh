@@ -313,6 +313,9 @@ func backupRestore(ctx context.Context, args []string, s streams) int {
 		return refuseOnline(s)
 	}
 	if err != nil {
+		if j != nil && j.State == backup.RestoreInProgress {
+			err = fmt.Errorf("%w; the restore stays pending and continues at the next start", err)
+		}
 		return fail(s, err)
 	}
 	if j == nil || j.State != backup.RestoreSucceeded {

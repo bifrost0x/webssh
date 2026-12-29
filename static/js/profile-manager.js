@@ -1103,6 +1103,7 @@ const ProfileManager = {
                 window.JumpHostManager.updatePasswordVisibility();
             }
         }
+        document.getElementById('passwordInput').value = '';
         window.CredentialPicker?.restore?.('passwordInput');
         window.CredentialPicker?.restore?.('jumpHostPasswordInput');
         window.SocksProxyManager?.selectReference(document.getElementById('socksProxySelect'), profile.socks_proxy_id);
@@ -1618,12 +1619,15 @@ const ProfileManager = {
             key => `${key.name} (${key.key_type})`,
         );
         this.selectEditorKey(selectedKey);
+        const jumpSelect = document.getElementById('profileEditorJumpHostSelect');
+        const selectedJump = jumpSelect?.value;
         this._fillSelect(
-            document.getElementById('profileEditorJumpHostSelect'),
+            jumpSelect,
             window.JumpHostManager?.jumpHosts || [],
             this.t('connection.noJumpHost', 'None (direct connection)'),
             jump => `${jump.name} (${jump.username}@${jump.host}:${jump.port})`,
         );
+        this.selectEditorJumpHost(selectedJump);
         const socksSelect = document.getElementById('profileEditorSocksProxySelect');
         const selectedSocks = socksSelect?.value;
         this._fillSelect(socksSelect, window.SocksProxyManager?.socksProxies || [], this.t('connection.socksProxyNone', 'None'), proxy => `${proxy.name} (${proxy.host}:${proxy.port})`);
@@ -1659,6 +1663,21 @@ const ProfileManager = {
             select.appendChild(option);
         }
         select.value = keyId || '';
+    },
+
+    selectEditorJumpHost(jumpHostId) {
+        const select = document.getElementById('profileEditorJumpHostSelect');
+        if (!select) return;
+        if (jumpHostId && !Array.from(select.options).some(option => option.value === jumpHostId)) {
+            // A jump host that is not in the list (yet) must not turn into a direct route.
+            const option = document.createElement('option');
+            option.value = jumpHostId;
+            option.textContent = window.JumpHostManager?.loaded
+                ? this.t('connection.jumpHostMissing', 'Jump host missing')
+                : this.t('operations.loading', 'Loading…');
+            select.appendChild(option);
+        }
+        select.value = jumpHostId || '';
     },
 
     duplicateProfileName(name) {
@@ -1737,6 +1756,8 @@ const ProfileManager = {
                 header.append(close);
             }
         }
+        // The placeholder of a missing jump host belongs to the previous host.
+        this.selectEditorJumpHost(null);
         this.renderEditorSelects();
 
         document.getElementById('profileEditorForm')?.reset();
@@ -1760,7 +1781,7 @@ const ProfileManager = {
         document.getElementById('profileEditorAuthType').value = profile?.auth_type || 'password';
 
         this.selectEditorKey(profile?.key_id);
-        document.getElementById('profileEditorJumpHostSelect').value = profile?.jump_host_id || '';
+        this.selectEditorJumpHost(profile?.jump_host_id);
         window.SocksProxyManager?.selectReference(document.getElementById('profileEditorSocksProxySelect'), profile?.socks_proxy_id);
         document.getElementById('profileEditorPostConnectMode').value = profile
             ? this.inferPostConnectMode(profile)

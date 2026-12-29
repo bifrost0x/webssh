@@ -428,3 +428,22 @@ func TestDownloadReadsAVirtualFileToItsEnd(t *testing.T) {
 	}
 	e.idle()
 }
+
+// A file that is shortened while it is archived ends the download as
+// changed; one that never delivers its size (/sys) is no change.
+func TestArchiveOfAShortenedFileFails(t *testing.T) {
+	t.Parallel()
+	for _, cut := range []bool{true, false} {
+		e := newEnv(t)
+		e.a.PutShortFile("/d/f", []byte("ten bytes!"), 3, cut)
+		pr := e.prepare(transfer.PrepareRequest{SourceID: "sftp-session:a", Direction: transfer.Download, Path: "/d", Archive: true})
+		r := e.do(e.owner, http.MethodGet, pr.URL, nil, 0)
+		ev := e.ev.wait(t, pr.TransferID)
+		if r.aborted != cut || (ev.State == transfer.Completed) == cut {
+			t.Fatalf("cut %v: aborted %v, finished %+v", cut, r.aborted, ev)
+		}
+		if cut && (ev.Failure == nil || ev.Failure.Code != fault.SourceChanged) {
+			t.Fatalf("failure %+v", ev.Failure)
+		}
+	}
+}

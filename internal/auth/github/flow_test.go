@@ -64,6 +64,26 @@ func TestLoginLinkedAccount(t *testing.T) {
 	}
 }
 
+func TestLoginOfAnIdentityUnlinkedMeanwhile(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.configure(nil)
+	uid := e.accounts.add("alice", "")
+	e.link(uid, "1001", false)
+	e.signIn.during = func() {
+		if err := e.svc.DB.Write(t.Context(), func(tx *store.Tx) error {
+			_, err := tx.ExecContext(t.Context(), `DELETE FROM authgithub_identities WHERE user_id = ?`, uid)
+			return err
+		}); err != nil {
+			t.Error(err)
+		}
+	}
+	cb := e.authorize(e.do("GET", "/auth/github/login", "b1", none, nil, ""), "octo-alice")
+	if rec := e.do("GET", cb, "b1", none, nil, ""); !strings.Contains(rec.Body.String(), msgNotLinked) || len(e.signIn.signed) != 0 {
+		t.Fatalf("callback: %d %s %v", rec.Code, rec.Body, e.signIn.signed)
+	}
+}
+
 // The continuation of a sign-in stays on this host: next is reduced to a
 // local path before the flight is stored.
 func TestLoginContinuationStaysLocal(t *testing.T) {

@@ -30,8 +30,10 @@
                 const token = ++epoch;
                 Object.assign(state, {profileId, sessionId, content: null, loading: Boolean(profileId), saving: pendingSaves.has(profileId), dirty: false, error: null});
                 if (!profileId) { changed(); return; }
-                if (drafts.has(profileId) && !reload) {
-                    Object.assign(state, drafts.get(profileId), {loading: false});
+                // Only unsaved work is kept; a saved copy may have changed on another device.
+                const draft = drafts.get(profileId);
+                if (draft && (draft.dirty || draft.error || pendingSaves.has(profileId)) && !reload) {
+                    Object.assign(state, draft, {loading: false});
                     changed();
                     return;
                 }
@@ -43,7 +45,8 @@
                     drafts.set(profileId, {content, dirty: false, error: null});
                 } catch (error) {
                     if (token !== epoch) return;
-                    Object.assign(state, {loading: false, error: error.code || 'load_failed'});
+                    // Without an answer the copy read last is still worth showing.
+                    Object.assign(state, {content: reload ? null : draft?.content || null, loading: false, error: error.code || 'load_failed'});
                 }
                 changed();
             },

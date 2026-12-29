@@ -133,11 +133,15 @@ test('an in-flight directory action remains bound to its original open context',
 
 test('pending saves and their completion remain scoped to their host', async () => {
     const pending = new Map();
+    const stored = new Map();
     let renders = 0;
     const model = api().createController({
         request: async (id, body) => body
-            ? new Promise(resolve => pending.set(id, () => resolve({...body, revision: 2})))
-            : {revision: 1, notes: id, directories: [], command_sets: []},
+            ? new Promise(resolve => pending.set(id, () => {
+                stored.set(id, {...body, revision: 2});
+                resolve(stored.get(id));
+            }))
+            : stored.get(id) || {revision: 1, notes: id, directories: [], command_sets: []},
         changed: () => { renders += 1; },
     });
     await model.open('one');
@@ -225,4 +229,30 @@ test('the connect form keeps its saved host for a case-only difference and drops
         {proxy_jump: null, socks_proxy: {socks_proxy_id: 's'}}]) {
         assert.equal(profiles.connectionProfileId({...form, ...edit}), null, JSON.stringify(edit));
     }
+});
+
+test('reopening a saved context reads it again', async () => {
+    let revision = 1;
+    const model = api().createController({request: async () => (
+        {revision, notes: `revision ${revision}`, directories: [], command_sets: []})});
+    await model.open('one');
+    revision = 2;
+    await model.open('one');
+    assert.equal(model.state.content.notes, 'revision 2');
+});
+
+test('a saved context stays visible when it cannot be read again', async () => {
+    let online = true;
+    const model = api().createController({request: async () => {
+        if (!online) throw new Error('offline');
+        return {revision: 1, notes: 'read before', directories: [], command_sets: []};
+    }});
+    await model.open('one');
+    online = false;
+    await model.open('one');
+    assert.equal(model.state.content.notes, 'read before');
+    assert.equal(model.state.error, 'load_failed');
+    assert.equal(model.hasUnsaved(), false);
+    await model.open('two');
+    assert.equal(model.state.content, null);
 });

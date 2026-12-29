@@ -97,7 +97,7 @@ func TestReplaceCountsTheCopyOfTheOldDatabase(t *testing.T) {
 	}
 	r := &run{o: o, l: mustLayout(t, dir)}
 	r.listing, _ = scanSource(dir, nil, 0)
-	need := uint64(3*r.listing.size("app.db")+r.listing.bytesBelow("users")) + spaceMargin // #nosec G115 -- test sizes
+	need := uint64(3*r.listing.size("app.db")+r.listing.bytesBelow("users")+r.listing.userStoreBytes()) + spaceMargin // #nosec G115 -- test sizes
 	tight := o
 	tight.freeSpace = func(string) (uint64, error) { return need + uint64(info.Size()) - 1, nil } // #nosec G115 -- test sizes
 	if _, err := Replace(t.Context(), tight); stopCode(err) != CodeNoSpace {

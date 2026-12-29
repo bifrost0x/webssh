@@ -59,6 +59,17 @@ func (l Listing) bytesBelow(prefix string) int64 {
 	return n
 }
 
+// userStoreBytes sums the sizes of the JSON stores of the users.
+func (l Listing) userStoreBytes() int64 {
+	var n int64
+	for _, f := range l.Files {
+		if strings.HasPrefix(f.Path, "users/") && strings.HasSuffix(f.Path, ".json") {
+			n += f.Size
+		}
+	}
+	return n
+}
+
 func (l Listing) size(path string) int64 {
 	for _, f := range l.Files {
 		if f.Path == path {

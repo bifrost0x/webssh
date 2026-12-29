@@ -25,6 +25,10 @@ type node struct {
 	mtime time.Time
 	// virtual reports size 0 whatever the content (/proc on Linux).
 	virtual bool
+	// short limits a reader to deliver bytes of the reported size; cut also
+	// shortens the stored file once it is opened.
+	short, cut bool
+	deliver    int
 }
 
 // Backend is an in-memory source with POSIX semantics. The zero value is
@@ -78,6 +82,16 @@ func (b *Backend) PutFile(p string, data []byte) {
 	defer b.mu.Unlock()
 	b.mkdirAll(path.Dir(p))
 	b.nodes[p] = &node{data: bytes.Clone(data), mode: 0o100644, mtime: b.now()}
+}
+
+// PutShortFile stores a file whose readers end after n bytes. With cut the
+// file itself is shortened once it is opened (a log that is rotated);
+// without, it keeps reporting its size, like the files of /sys.
+func (b *Backend) PutShortFile(p string, data []byte, n int, cut bool) {
+	b.PutFile(p, data)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.nodes[p].short, b.nodes[p].deliver, b.nodes[p].cut = true, n, cut
 }
 
 // PutVirtualFile stores a file that reports size 0 but has content, like
@@ -262,11 +276,18 @@ func (b *Backend) Open(ctx context.Context, p string, r files.Range) (files.Read
 	case n.dir || n.link != "":
 		return nil, fault.New(fault.UnsupportedOperation, "")
 	}
-	data := n.data[min(max(r.Offset, 0), int64(len(n.data))):]
+	e, data := b.entry(p, n), n.data
+	if n.short {
+		data = data[:min(n.deliver, len(data))]
+	}
+	if n.cut {
+		n.data = data
+	}
+	data = data[min(max(r.Offset, 0), int64(len(data))):]
 	if r.Length >= 0 && r.Length < int64(len(data)) {
 		data = data[:r.Length]
 	}
-	return reader{bytes.NewReader(bytes.Clone(data)), b.entry(p, n)}, nil
+	return reader{bytes.NewReader(bytes.Clone(data)), e}, nil
 }
 
 // Write implements files.Backend. It reads src before it changes

@@ -1,6 +1,7 @@
 package oidc
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -82,7 +83,8 @@ func (h *HTTP) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = h.SignIn.SignInExternal(w, r, auth.ExternalSignIn{UserID: acc.ID, Method: methodOIDC,
-		Assurance: res.assessment.Level, StrongAt: res.assessment.AuthTime, Continuation: f.Continuation})
+		Assurance: res.assessment.Level, StrongAt: res.assessment.AuthTime, Continuation: f.Continuation,
+		Still: h.stillLinked(id, acc.ID)})
 	if err != nil {
 		if fe, ok := fault.From(err); ok && fe.Code == fault.Forbidden && fe.Message != "" {
 			h.audit("OIDC_LOCAL_MFA_UNAVAILABLE", "user", acc.Username)
@@ -140,6 +142,18 @@ func (h *HTTP) resolve(r *http.Request, id auth.Identity) (acc Account, status i
 		return Account{}, http.StatusForbidden, msgNotLinked
 	}
 	return acc, 0, ""
+}
+
+// stillLinked confirms at issue that the identity still belongs to the
+// account.
+func (h *HTTP) stillLinked(id auth.Identity, userID int64) func(context.Context) error {
+	return func(ctx context.Context) error {
+		owner, err := h.Links.Account(ctx, id)
+		if fault.Is(err, fault.NotFound) || err == nil && owner != userID {
+			return fault.New(fault.AuthenticationNeeded, "")
+		}
+		return err
+	}
 }
 
 // linkable checks that the account that started a link is unchanged:

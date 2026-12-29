@@ -133,6 +133,9 @@ func TestAdminUnlink(t *testing.T) {
 	f := newFixture(t)
 	f.linkUser(t, 7, "alice", "uuid-a", "pw-a")
 	row, _, _ := f.svc.IdentityOf(t.Context(), 7)
+	if err := f.svc.StillLinked(t.Context(), 7); err != nil {
+		t.Fatalf("linked account: %v", err)
+	}
 	target := "/admin/api/users/7/ldap-identities/1"
 	f.stepup.Issue(admin, principal.ActionLDAPUnlink, "7:1", "g")
 	if w := f.serve(t, "DELETE", target, `{"confirm_username":"alice","new_password":"short"}`, "g"); w.Code != 400 || !strings.Contains(w.Body.String(), "New password must be at least 8") {
@@ -147,6 +150,9 @@ func TestAdminUnlink(t *testing.T) {
 	}
 	if required, checked := f.revalidation(t, 7); required || !checked.IsZero() {
 		t.Fatal("revalidation state not dropped")
+	}
+	if err := f.svc.StillLinked(t.Context(), 7); !fault.Is(err, fault.AuthFailed) {
+		t.Fatalf("unlinked account: %v", err)
 	}
 }
 
