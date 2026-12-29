@@ -33,6 +33,7 @@ type fakeHost struct {
 	has        int
 	hasErr     error
 	hasStderr  string
+	list       int // status of the search in the session list
 	kill       int
 	killStderr string
 	holdHas    chan struct{} // when set, has-session waits for it
@@ -61,6 +62,8 @@ func (h *fakeHost) run(_ context.Context, line string, _ time.Duration) (int, []
 		return 0, nil, nil
 	case strings.Contains(line, "has-session"):
 		return h.has, []byte(h.hasStderr), h.hasErr
+	case strings.HasPrefix(line, tmuxListCommand):
+		return h.list, nil, nil
 	case strings.Contains(line, "kill-session"):
 		return h.kill, []byte(h.killStderr), nil
 	}
@@ -728,4 +731,72 @@ func TestImportPersistentKeepsValuesAsRead(t *testing.T) {
 	if err == nil {
 		t.Fatal("duplicate session id imported")
 	}
+}
+
+// The same address behind another jump host is another machine unless the
+// host has the session; the offer for the first one stays.
+func TestReattachBehindAnotherJumpHost(t *testing.T) {
+	const name = "webssh_u_h_example_22_0a0b0c0d"
+	for label, tc := range map[string]struct {
+		from, via string // of the stored row
+		to        string
+		has       int
+		stderr    string
+		list      int
+		unknown   bool
+		resumed   bool
+	}{
+		"jump host saved again":    {from: "site-a", to: "site-b", resumed: true},
+		"other machine":            {from: "site-a", to: "site-b", has: 1, stderr: "can't find session: " + name},
+		"route not known, as ever": {from: "site-a", to: "site-b", unknown: true, resumed: true},
+		"same jump host":           {from: "site-a", via: "site-a.example", to: "site-a", has: 1, resumed: true},
+		"edited jump host":         {from: "site-a", via: "old.example", to: "site-a", has: 1, stderr: "can't find session: " + name},
+		"typed in 3.3, now direct": {via: "old.example", has: 1, stderr: "can't find session: " + name},
+		"old tmux, session runs":   {from: "site-a", to: "site-b", has: 1, stderr: "can't find session: =" + name, resumed: true},
+		"old tmux, other machine":  {from: "site-a", to: "site-b", has: 1, stderr: "can't find session: =" + name, list: 1},
+	} {
+		t.Run(label, func(t *testing.T) {
+			r := newTmuxRig(t)
+			r.m.routes = anyJump{}
+			r.next = func() *fakeHost { return &fakeHost{has: tc.has, hasStderr: tc.stderr, list: tc.list} }
+			row := detachedRow("old", name)
+			row.JumpHostID = sql.NullString{String: tc.from, Valid: tc.from != ""}
+			row.ViaJump = sql.NullString{String: tc.via, Valid: tc.via != ""}
+			row.ReconnectRouteKnown = !tc.unknown
+			r.seed(t, row)
+			req := tmuxOpen(1, "r1", name)
+			req.Target.JumpHostID = tc.to
+			res := openTmux(t, r, user(t, 1), req)
+			if got := res.Info.TmuxSessionName == name; got != tc.resumed || res.TmuxRecreated {
+				t.Fatalf("name %q recreated %v", res.Info.TmuxSessionName, res.TmuxRecreated)
+			}
+			if kept := slices.Contains(rowIDs(r.rows(t, 1)), "old"); kept == tc.resumed {
+				t.Fatalf("old offer kept %v", kept)
+			}
+		})
+	}
+}
+
+// A tmux without exact targets is asked for its list of sessions.
+func TestShellEndOnATmuxWithoutExactTargets(t *testing.T) {
+	for list, offers := range map[int]int{0: 1, 1: 0, 127: 1} {
+		r := newTmuxRig(t)
+		h := &fakeHost{has: 1, list: list}
+		r.next = func() *fakeHost { return h }
+		res := openTmux(t, r, user(t, 1), tmuxOpen(1, "r1", ""))
+		h.mu.Lock()
+		h.hasStderr = "can't find session: =" + res.Info.TmuxSessionName
+		h.mu.Unlock()
+		_ = h.pty.Close()
+		eventually(t, "connection closed", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return h.closed == 1 })
+		if rows := r.rows(t, 1); len(rows) != offers {
+			t.Fatalf("list status %d: rows %+v", list, rows)
+		}
+	}
+}
+
+type anyJump struct{ SavedRoutes }
+
+func (anyJump) JumpHost(_ context.Context, _ int64, id string) (client.Hop, error) {
+	return client.Hop{Host: id + ".example", Port: 22, User: "j", Auth: client.Auth{KeyID: "k"}}, nil
 }

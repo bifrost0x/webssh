@@ -649,3 +649,16 @@ test('a login ended by the server leaves through the running guard once', () => 
     assert.equal(vm.runInContext('AuthSessionGuard.sessionEnded()', context), true);
     assert.equal(assigned.length, 1, 'a redirect under way is not repeated');
 });
+
+test('a note draft keeps the revision it is based on across a new sign-in', () => {
+    const sessionStorage = storage();
+    const calls = [];
+    const note = {value: 'draft', dispatchEvent: () => calls.push('input')};
+    const document = {body: {dataset: {connectionHistoryScope: 'account'}},
+        getElementById: id => (id === 'sessionNotepad' ? note : null)};
+    const browser = {Event: class {}, setTimeout() {}, location: {pathname: '/', search: '', hash: ''},
+        notepadController: {hasUnsaved: () => true, revision: () => 4, resume: revision => calls.push(revision)}};
+    guardModule.saveRestore(browser, document, sessionStorage, Date.now(), 'account');
+    guardModule.restore(browser, document, sessionStorage, 'account');
+    assert.deepEqual(calls, [4, 'input']);
+});

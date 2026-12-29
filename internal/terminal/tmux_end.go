@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"bytes"
 	"context"
 	"slices"
 	"time"
@@ -30,50 +29,9 @@ const (
 	// endDiscard abandons an attempt: a new tmux session ends, a
 	// reattached one stays.
 	endDiscard
-	// endRevoke ends tmux after access was revoked and reports a kill
-	// that was not confirmed.
+	// endRevoke ends tmux after access was revoked.
 	endRevoke
 )
-
-// tmuxGone are the tmux errors that mean the session no longer exists.
-var tmuxGone = [][]byte{[]byte("can't find session"), []byte("no server running"), []byte("session not found")}
-
-// saysTmuxGone reports whether stderr says that the session name is gone. A
-// tmux without exact targets looks for one called "=name", and its answer
-// says nothing about name.
-func saysTmuxGone(stderr []byte, name string) bool {
-	if bytes.Contains(stderr, []byte("="+name)) {
-		return false
-	}
-	return slices.ContainsFunc(tmuxGone, func(marker []byte) bool { return bytes.Contains(stderr, marker) })
-}
-
-// tmuxLost reports whether the host says that a tmux session to reattach
-// does not exist. Without a clear answer it is false. After a reboot tmux
-// has no socket; that does not count as a confirmed end in killTmux, since
-// a server whose socket was only deleted still runs.
-func tmuxLost(ctx context.Context, h remoteHost, name string) bool {
-	line, err := tmuxTargetCommand("has-session", name)
-	if err != nil {
-		return false
-	}
-	status, stderr, err := h.run(ctx, line, tmuxCmdTimeout)
-	if err != nil || status == 0 {
-		return false
-	}
-	noSocket := bytes.Contains(stderr, []byte("error connecting to ")) && bytes.Contains(stderr, []byte("(No such file or directory)"))
-	return noSocket || saysTmuxGone(stderr, name)
-}
-
-// tmuxHas reports whether the host confirms that the tmux session runs.
-func tmuxHas(ctx context.Context, h remoteHost, name string) bool {
-	line, err := tmuxTargetCommand("has-session", name)
-	if err != nil {
-		return false
-	}
-	status, _, err := h.run(ctx, line, tmuxCmdTimeout)
-	return err == nil && status == 0
-}
 
 // settling is a session that ended while its tmux row is not decided yet.
 type settling struct {
@@ -137,21 +95,21 @@ func (m *Manager) endTmux(id string, owner int64, tm *tmuxBinding, end endMode) 
 		// One row is enough: a reconnect detaches the session it replaces.
 		keep = !m.tmuxShared(id, owner, tm.name, true)
 	case endProbe:
-		line, err := tmuxTargetCommand("has-session", tm.name)
-		if err == nil {
-			var status int
-			status, _, err = tm.host.run(ctx, line, tmuxCmdTimeout)
-			keep = err != nil || status == 0
-		}
+		runs, known := tmuxRuns(ctx, tm.host, tm.name)
+		keep = runs || !known
 	case endKill, endRevoke:
 		keep = false
 		if m.tmuxShared(id, owner, tm.name, false) {
 			break
 		}
-		if !m.killTmux(ctx, tm) && end == endRevoke {
+		if !m.killTmux(ctx, tm) {
 			// The transport was gone or the kill did not finish, so the
 			// tmux session may still run (Python: TMUX_SESSION_NOT_ENDED).
-			m.tmuxNotEnded("user_id", owner, "reason", "kill_unconfirmed", "tmux_session", tm.name)
+			kv := []any{"user_id", owner, "reason", "kill_unconfirmed"}
+			if r, found, err := m.store.byName(ctx, owner, tm.name); err == nil && found {
+				kv = append(kv, "host", r.Host, "port", r.Port, "ssh_user", r.Username)
+			}
+			m.tmuxNotEnded(append(kv, "tmux_session", tm.name)...)
 		}
 	case endDiscard:
 		if !tm.reattach {

@@ -121,6 +121,16 @@ func messageOf(err error) string {
 // the session ("ldap").
 func (*Service) Name() string { return string(auth.ProviderLDAP) }
 
+// StillLinked refuses an account without an LDAP identity: it was unlinked
+// after Authenticate accepted the password.
+func (s *Service) StillLinked(ctx context.Context, userID int64) error {
+	_, found, err := s.IdentityOf(ctx, userID)
+	if err == nil && !found {
+		return errAuthFailed
+	}
+	return err
+}
+
 // IdentityOf returns the LDAP identity of an account, or found false.
 func (s *Service) IdentityOf(ctx context.Context, userID int64) (Identity, bool, error) {
 	var id Identity

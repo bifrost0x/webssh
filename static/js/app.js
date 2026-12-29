@@ -651,6 +651,9 @@
         SessionManager.pendingReconnectTmux = null;
         SessionManager.pendingReconnectHerdr = false;
         window.setPendingGuest(null, null);
+        // A password typed for one host must never be submitted to another.
+        const targetPassword = document.getElementById('passwordInput');
+        if (targetPassword) targetPassword.value = '';
         const jumpSelect = document.getElementById('jumpHostSelect');
         if (jumpSelect) jumpSelect.value = '';
         const jumpPassword = document.getElementById('jumpHostPasswordInput');
@@ -993,8 +996,12 @@
             socketProtocolMismatch.markCompatible();
             // Left by a reconnect that was lost with the connection.
             SessionManager.pendingDisplayName = null;
-            window.socket.emit('get_notepad');
-            window.notepadController?.reconnect();
+            if (window.notepadController) {
+                window.notepadController.load();
+                window.notepadController.reconnect();
+            } else {
+                window.socket.emit('get_notepad');
+            }
             window.CommandLibrary?.loadCommands();
             window.CommandSetManager?.load();
         }
@@ -2239,6 +2246,7 @@
         if (!notepad || !window.NotepadController) return;
         window.notepadController = window.NotepadController.create({
             socket: window.socket,
+            readFirst: true,
             read: () => notepad.value,
             write: value => { notepad.value = value; },
             status: state => {

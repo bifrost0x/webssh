@@ -24,6 +24,12 @@ type ExternalSignIn struct {
 	StrongAt time.Time
 	// Continuation is the local path to return to.
 	Continuation string
+	// Still confirms, after the generation was read, that the identity is
+	// still linked to the account; nil confirms it. Unlinking removes the
+	// identity and raises the generation in one transaction: committed
+	// before the check, Still fails; committed after it, the session
+	// refuses the old generation.
+	Still func(context.Context) error
 }
 
 // errNoLocalFactor is the refusal of oidc_routes.py when MFA is required
@@ -48,6 +54,11 @@ func (f *Flow) SignInExternal(w http.ResponseWriter, r *http.Request, in Externa
 	}
 	if acc.IsLocked {
 		return fault.New(fault.Forbidden, "External identity is not linked to an active account")
+	}
+	if in.Still != nil {
+		if err := in.Still(ctx); err != nil {
+			return err
+		}
 	}
 	p := Pending{UserID: in.UserID, Generation: acc.AuthGeneration, PrimaryMethod: in.Method,
 		Assurance: session.Assurance(in.Assurance), Continuation: SafeContinuation(in.Continuation)}

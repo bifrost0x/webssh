@@ -126,3 +126,28 @@ func (b *browser) request() *http.Request {
 	}
 	return r
 }
+
+// An identity that was unlinked while its sign-in was under way opens no
+// session and no factor step.
+func TestSignInExternalRefusesAnUnlinkedIdentity(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	uid := e.createUser(t, "alice", "fixture-pw1").ID
+	e.totp.enrolled[uid] = true
+	var got error
+	e.mux.HandleFunc("GET /test/unlinked", func(w http.ResponseWriter, r *http.Request) {
+		got = e.flow.SignInExternal(w, r, ExternalSignIn{UserID: uid, Method: "github", Assurance: AssuranceBasic,
+			Still: func(context.Context) error { return fault.New(fault.AuthenticationNeeded, "") }})
+	})
+	for _, mfa := range []bool{false, true} {
+		setMFA(t, e, uid, mfa)
+		b := e.browser()
+		b.do("GET", "/test/unlinked", nil)
+		if !fault.Is(got, fault.AuthenticationNeeded) || b.cookies["session"] != "" {
+			t.Fatalf("mfa %v: %v, session cookie %v", mfa, got, b.cookies["session"] != "")
+		}
+		if pu, err := e.flow.PendingUser(b.request()); err == nil {
+			t.Fatalf("mfa %v: pending sign-in of %d", mfa, pu)
+		}
+	}
+}

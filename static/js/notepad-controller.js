@@ -6,7 +6,7 @@
     'use strict';
 
     function create(options) {
-        const {socket, read, write, status} = options;
+        const {socket, read, write, status, readFirst = false} = options;
         const schedule = options.setTimeout || setTimeout;
         const cancel = options.clearTimeout || clearTimeout;
         let dirty = false;
@@ -15,6 +15,11 @@
         // Server revision of the text this page last read or stored; saves
         // carry it so that a newer note from another page is not replaced.
         let base;
+        // With readFirst nothing is saved before the stored note is known: a
+        // save without a revision replaces it unseen.
+        let known = !readFirst;
+        let loading = false;
+        let loadTimer;
         // Cleared for the rest of a connection when the server refuses the
         // revision member (a release that does not know it).
         let sendRevision = true;
@@ -32,12 +37,27 @@
             if (Number.isInteger(result?.revision)) base = result.revision;
             else if (result?.success === true) base = undefined;
         }
+        function load() {
+            if (!known && !loading) {
+                loading = true;
+                loadTimer = schedule(() => {
+                    loading = false;
+                    if (dirty) show('failed');
+                }, 10000);
+            }
+            socket.emit('get_notepad');
+        }
         function save() {
             cancel(timer);
             if (!dirty || pending) return;
             if (!socket.connected) return show('offline');
             // Autosave pauses until the user discards the draft.
             if (conflict) return show('conflict');
+            if (!known) {
+                show('saving');
+                if (!loading) load();
+                return;
+            }
             const text = read();
             // Match Python's Unicode character count, including astral characters.
             if (Array.from(text).length > 100000) return show('tooLarge');
@@ -83,6 +103,8 @@
         }
         socket.on('disconnect', () => {
             cancel(timer);
+            cancel(loadTimer);
+            loading = false;
             if (pending) cancel(pending.timer);
             pending = null;
             sendRevision = true;
@@ -102,7 +124,32 @@
                 // A reconnect read must never replace this page's local edits,
                 // even if an older read arrives after the save acknowledgement.
                 // The revision belongs to the text, so it is taken only with it.
-                if (edited && !reloading) return;
+                const first = !known;
+                known = true;
+                loading = false;
+                cancel(loadTimer);
+                if (edited && !reloading) {
+                    // The stored note is this very text: a save got through
+                    // whose answer was lost, by a drop or a new sign-in.
+                    if (text === read() && Number.isInteger(revision) && revision > base) {
+                        base = revision;
+                        if (conflict) {
+                            conflict = false;
+                            return save();
+                        }
+                    }
+                    if (!first) return;
+                    // The draft was written without having seen the stored note.
+                    if (Number.isInteger(revision)) {
+                        if (text !== '' && text !== read()) {
+                            cancel(timer);
+                            conflict = true;
+                            return show('conflict');
+                        }
+                        base = revision;
+                    }
+                    return save();
+                }
                 write(text);
                 base = Number.isInteger(revision) ? revision : undefined;
                 if (!reloading) return;
@@ -117,6 +164,14 @@
                 if (!conflict || !socket.connected) return;
                 reloading = true;
                 socket.emit('get_notepad');
+            },
+            load,
+            // The revision a draft is based on; it survives a new sign-in with the draft.
+            revision: () => base,
+            resume(revision) {
+                if (!Number.isInteger(revision)) return;
+                base = revision;
+                known = true;
             },
             reconnect: save,
             retry: save,

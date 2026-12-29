@@ -205,7 +205,9 @@ func freeName(name string, isDir bool, used map[string]struct{}) string {
 	}
 }
 
-// archiveFile adds one file of at most room bytes.
+// archiveFile adds one file of at most room bytes. A file that ends before
+// the size it had when it was opened has changed, unless the source still
+// reports that size: some virtual files (/sys on Linux) never deliver it.
 func (m *Manager) archiveFile(ctx context.Context, zw *zip.Writer, b files.Backend, e files.Entry, name string, buf []byte, room int64, progress func(int64)) (int64, error) {
 	rd, err := b.Open(ctx, e.Path, files.Range{Length: -1})
 	if err != nil {
@@ -234,10 +236,20 @@ func (m *Manager) archiveFile(ctx context.Context, zw *zip.Writer, b files.Backe
 			progress(n)
 		}
 		if rerr == io.EOF {
-			return n, nil
+			break
 		}
 		if rerr != nil {
 			return n, rerr
 		}
 	}
+	if opened := rd.Entry(); n < opened.Size {
+		now, err := b.Stat(ctx, e.Path, false)
+		if err != nil {
+			return n, err
+		}
+		if now.Size != opened.Size || !now.ModTime.Equal(opened.ModTime) {
+			return n, fault.New(fault.SourceChanged, "")
+		}
+	}
+	return n, nil
 }

@@ -413,8 +413,9 @@ front as well. The bytes read stay within the smaller of `MAX_ZIP_DOWNLOAD_SIZE`
 `QUOTA_TEMP_BYTES_PER_USER`; the start-up log warns when `MAX_ZIP_DOWNLOAD_SIZE` is
 not positive (every folder download is refused) or larger than that quota. A
 limit that is only exceeded while streaming, for
-example because a file grows, ends the download. Entries carry each file's
-modification time; a backslash in a name becomes `_`. When that gives the name
+example because a file grows, ends the download, and so does a file that is
+shortened while it is read. Entries carry each file's modification time; a
+backslash in a name becomes `_`. When that gives the name
 of another entry in the same folder, a number is added before the extension
 (`a_b (2).txt`), so extracting the archive overwrites nothing.
 

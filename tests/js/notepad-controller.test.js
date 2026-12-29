@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const test = require('node:test');
+const vm = require('node:vm');
 const {create} = require('../../static/js/notepad-controller');
 
-function harness() {
+function harness(options = {}) {
     const timers = new Map();
     const handlers = {};
     const requests = [];
@@ -10,7 +12,7 @@ function harness() {
     let next = 0;
     const socket = {connected: true, on: (name, handler) => { handlers[name] = handler; },
         emit: (name, payload, ack) => requests.push({name, payload, ack})};
-    const controller = create({socket, read: () => state.text,
+    const controller = create({...options, socket, read: () => state.text,
         write: value => { state.text = value; }, status: value => { state.status = value; },
         setTimeout: (fn, ms) => { const id = ++next; timers.set(id, {fn, ms}); return id; },
         clearTimeout: id => timers.delete(id)});
@@ -255,4 +257,100 @@ test('retries once without revision when the server refuses the member, for that
     h.controller.receive('mine, later', 6);
     h.controller.reconnect();
     assert.deepEqual(h.requests[3].payload, {text: 'mine, later'}, 'the base of an unapplied read is not taken');
+});
+
+test('a draft written before the first read never replaces an unseen note', () => {
+    const h = harness({readFirst: true});
+    h.edit('typed early'); h.tick(300);
+    assert.deepEqual(h.requests.map(request => request.name), ['get_notepad']);
+    h.controller.receive('from another page', 7);
+    assert.equal(h.state.status, 'conflict');
+    assert.equal(h.state.text, 'typed early');
+    h.edit('typed early, more'); h.tick(300);
+    assert.equal(h.requests.length, 1);
+    h.controller.discard();
+    h.controller.receive('from another page', 7);
+    assert.equal(h.state.text, 'from another page');
+    assert.equal(h.state.status, 'saved');
+});
+
+test('a draft written before the first read is saved when no note is stored', () => {
+    const h = harness({readFirst: true});
+    h.controller.load();
+    h.edit('first note'); h.tick(300);
+    assert.equal(h.requests.length, 1, 'the save waits for the read that is under way');
+    h.controller.receive('', 0);
+    assert.deepEqual(h.requests[1].payload, {text: 'first note', revision: 0});
+    h.requests[1].ack({success: true, revision: 1});
+    assert.equal(h.state.status, 'saved');
+});
+
+test('an unanswered first read ends as a failed save that can be retried', () => {
+    const h = harness({readFirst: true});
+    h.edit('draft'); h.tick(300); h.tick(10000);
+    assert.equal(h.state.status, 'failed');
+    h.controller.retry();
+    assert.deepEqual(h.requests.map(request => request.name), ['get_notepad', 'get_notepad']);
+    h.disconnect();
+    h.socket.connected = true; h.controller.load(); h.controller.reconnect();
+    assert.equal(h.requests.length, 3);
+});
+
+test('a resumed draft is saved against the revision it was based on', () => {
+    const h = harness({readFirst: true});
+    h.controller.resume(4);
+    h.edit('stored + mine');
+    h.controller.load(); h.controller.reconnect();
+    assert.deepEqual(h.requests[1].payload, {text: 'stored + mine', revision: 4});
+    h.controller.receive('from another page', 5);
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.equal(h.state.status, 'conflict');
+    assert.equal(h.state.text, 'stored + mine');
+});
+
+test('a draft that was stored before a new sign-in is no conflict with itself', () => {
+    const h = harness({readFirst: true});
+    h.controller.resume(4);
+    h.edit('mine');
+    h.controller.load(); h.controller.reconnect();
+    h.controller.receive('mine', 5);
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.deepEqual(h.requests[2].payload, {text: 'mine', revision: 5});
+    h.requests[2].ack({success: true, revision: 5});
+    assert.equal(h.state.status, 'saved');
+});
+
+test('a save whose answer was lost with the connection is no conflict with itself', () => {
+    const h = harness();
+    h.controller.receive('', 0);
+    h.edit('mine'); h.tick(300); h.disconnect();
+    h.socket.connected = true; h.controller.reconnect();
+    h.requests[1].ack({success: false, code: 'EDIT_CONFLICT'});
+    assert.equal(h.state.status, 'conflict');
+    h.controller.receive('mine', 1);
+    assert.deepEqual(h.requests[2].payload, {text: 'mine', revision: 1});
+    h.requests[2].ack({success: true, revision: 1});
+    assert.equal(h.state.status, 'saved');
+    // A read sent earlier that arrives late does not take the base back.
+    h.edit('more'); h.tick(300); h.requests[3].ack({success: true, revision: 2});
+    h.edit('mine'); h.tick(300); h.requests[4].ack({success: true, revision: 3});
+    h.controller.receive('mine', 1);
+    h.edit('last'); h.tick(300);
+    assert.deepEqual(h.requests[5].payload, {text: 'last', revision: 3});
+});
+
+test('the page reads the stored note before it saves', () => {
+    const source = fs.readFileSync(require.resolve('../../static/js/app.js'), 'utf8').replace(/\r\n/g, '\n');
+    const start = source.indexOf('    function setupNotepad() {');
+    const setup = source.slice(start, source.indexOf('\n    }\n', start) + 6);
+    const events = [];
+    const note = {value: '', listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; }};
+    const window = {NotepadController: {create: options => create({...options, setTimeout: fn => fn(), clearTimeout() {}})},
+        socket: {connected: true, on() {}, emit: name => events.push(name)}, i18n: {t: key => key}, addEventListener() {}};
+    vm.runInNewContext(`${setup}\nsetupNotepad();`, {window,
+        document: {getElementById: id => (id === 'sessionNotepad' ? note : null)}});
+    note.value = 'typed early';
+    note.listeners.input();
+    assert.ok(events.includes('get_notepad'));
+    assert.ok(!events.includes('save_notepad'));
 });

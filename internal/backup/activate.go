@@ -21,6 +21,11 @@ const (
 	PointPreviousSecret    = "previous-secret-kept"
 	PointSecretInstalled   = "secret-installed"
 	PointJournalDone       = "journal-finished"
+
+	PointRollbackStarted = "rollback-started"
+	PointRestoredAside   = "restored-database-aside"
+	PointDatabaseBack    = "previous-database-back"
+	PointRollbackDone    = "rollback-finished"
 )
 
 const (
@@ -64,7 +69,23 @@ func activate(dataDir string, now func() time.Time, point func(string)) (*Journa
 		j.State, j.Message, j.Code = RestoreRollbackFailed, "Interrupted restore has no safe reference; use the CLI recovery path", "restore_unsafe_journal"
 		return j, errors.Join(err, writeJournal(goDir, *j, now()))
 	}
-	applyErr := apply(dataDir, goDir, j, point)
+	dir := filepath.Join(goDir, j.Staged)
+	if !exists(dir) {
+		// Earlier releases removed the directory after a rollback even when
+		// its outcome could not be recorded. Nothing is left to apply.
+		j.State, j.Message, j.Code = RestoreFailed, "Restore failed; original state was restored", "restore_failed"
+		return j, errors.Join(errors.New("backup: the staging directory is gone"), writeJournal(goDir, *j, now()))
+	}
+	applyErr := errors.New("backup: an interrupted rollback was continued")
+	if !rollingBack(dir) {
+		// Without the marker nothing is moved; the next start tries again.
+		if err := markActivation(goDir, dir); err != nil {
+			return j, err
+		}
+	}
+	if !rollingBack(dir) {
+		applyErr = apply(dataDir, goDir, j, point)
+	}
 	if applyErr == nil {
 		j.State, j.Message, j.Code = RestoreSucceeded, msgRestored, ""
 		if err := keepReport(goDir, filepath.Join(goDir, j.Staged), now()); err != nil {
@@ -77,13 +98,24 @@ func activate(dataDir string, now func() time.Time, point func(string)) (*Journa
 		point(PointJournalDone)
 		return j, removeStale(dataDir, goDir, j)
 	}
-	if err := rollback(dataDir, goDir, j); err != nil {
+	hadDatabase, err := markRollback(dir)
+	if err != nil {
+		return j, errors.Join(applyErr, err)
+	}
+	point(PointRollbackStarted)
+	if err := rollback(dataDir, goDir, j, hadDatabase, point); err != nil {
 		j.State, j.Message, j.Code = RestoreRollbackFailed,
 			"Restore failed and the rollback failed; restore a backup with `webssh backup restore`", "restore_rollback_failed"
 		return j, errors.Join(applyErr, err, writeJournal(goDir, *j, now()))
 	}
+	point(PointRollbackDone)
 	j.State, j.Message, j.Code = RestoreFailed, "Restore failed; original state was restored", "restore_failed"
-	return j, errors.Join(applyErr, writeJournal(goDir, *j, now()), removeStale(dataDir, goDir, j))
+	if err := writeJournal(goDir, *j, now()); err != nil {
+		// The journal still says in progress: the next start needs the
+		// staging directory to see that the rollback is done.
+		return j, errors.Join(applyErr, err)
+	}
+	return j, errors.Join(applyErr, removeStale(dataDir, goDir, j))
 }
 
 // keepReport moves the migration report of a restored Python archive from
@@ -177,7 +209,7 @@ func applyMaterial(dataDir string, j *Journal, point func(string)) error {
 		return err
 	}
 	if current != nil && !exists(j.PreviousMaterial) {
-		if err := writePrivate(j.PreviousMaterial, current); err != nil {
+		if err := keepCopy(j.PreviousMaterial, current); err != nil {
 			return fmt.Errorf("backup: keep the previous material: %w", err)
 		}
 	}
@@ -208,7 +240,7 @@ func applySecret(dataDir, dir string, j *Journal, point func(string)) error {
 		return err
 	}
 	if current != nil && !exists(prev) {
-		if err := writePrivate(prev, current); err != nil {
+		if err := keepCopy(prev, current); err != nil {
 			return fmt.Errorf("backup: keep the previous SECRET_KEY: %w", err)
 		}
 	}
@@ -222,63 +254,6 @@ func applySecret(dataDir, dir string, j *Journal, point func(string)) error {
 	}
 	point(PointSecretInstalled)
 	return removeRegular(staged)
-}
-
-// rollback puts back the previous database and material of an activation
-// that failed.
-func rollback(dataDir, goDir string, j *Journal) error {
-	db := filepath.Join(goDir, keyring.DatabaseName)
-	dir := filepath.Join(goDir, j.Staged)
-	prev := filepath.Join(dir, previousDBName)
-	stagedLeft := exists(filepath.Join(dir, keyring.DatabaseName))
-	if !exists(prev) && !stagedLeft && exists(db) {
-		// The installation had no database: the restored one goes aside.
-		if err := os.Rename(db, filepath.Join(dir, failedDBName)); err != nil {
-			return err
-		}
-		if err := errors.Join(syncDir(goDir), syncDir(dir)); err != nil {
-			return err
-		}
-	}
-	if exists(prev) {
-		if exists(db) && !stagedLeft {
-			if err := os.Rename(db, filepath.Join(dir, failedDBName)); err != nil {
-				return err
-			}
-		}
-		if err := os.Rename(prev, db); err != nil {
-			return fmt.Errorf("backup: put back the previous database: %w", err)
-		}
-		for _, s := range sideSuffixes {
-			if exists(prev + s) {
-				if err := os.Rename(prev+s, db+s); err != nil {
-					return err
-				}
-			}
-		}
-		if err := errors.Join(syncDir(goDir), syncDir(dir)); err != nil {
-			return err
-		}
-	}
-	if prev := filepath.Join(dir, previousSecretName); j.Secret && exists(prev) {
-		secret, err := readSecretFile(prev)
-		if err != nil || secret == nil {
-			return errors.Join(errors.New("backup: the previous SECRET_KEY is unreadable"), err)
-		}
-		if err := installSecretFile(filepath.Join(dataDir, secretFileName), secret); err != nil {
-			return err
-		}
-	}
-	if j.PreviousMaterial != "" && exists(j.PreviousMaterial) {
-		material, err := keyring.ReadMaterialFile(j.PreviousMaterial)
-		if err != nil || material == nil {
-			return errors.Join(errors.New("backup: the previous material is unreadable"), err)
-		}
-		if err := keyring.InstallMaterial(dataDir, j.MaterialPath, material); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // removeStaged removes everything Stage may have written for an
@@ -336,7 +311,7 @@ func leftovers(dataDir string) []string {
 	return out
 }
 
-// removeStale removes the staging leftovers of finished restores: every. restore-* entry of the Go directory and of the state directory. Only
+// removeStale removes the staging leftovers of finished restores: every .restore-* entry of the Go directory and of the state directory. Only
 // a restore in progress (or one whose rollback failed) keeps its files.
 func removeStale(dataDir, goDir string, j *Journal) error {
 	if j.State.Blocking() {

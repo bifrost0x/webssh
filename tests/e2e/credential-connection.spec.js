@@ -138,3 +138,30 @@ test('a password assigned to the host needs no confirmation, neither to connect 
     await expect(page.locator('#connectionModal')).not.toHaveClass(/show/);
     expect(asked).toEqual([]);
 });
+
+test('a password typed for one host does not follow to the next host', async ({page}) => {
+    await login(page);
+    const profiles = await page.evaluate(() => window.ProfileManager.profiles
+        .filter(item => item.auth_type === 'password' && !item.jump_host_id && !item.socks_proxy_id).slice(0, 2).map(item => item.id));
+    expect(profiles).toHaveLength(2);
+    const modal = page.locator('#connectionModal');
+    const password = page.locator('#passwordInput');
+    // The launcher asks for the password of a host without a saved one.
+    await page.evaluate(id => window.launchProfileForPane(id, 0), profiles[0]);
+    await expect(modal).toHaveClass(/show/);
+    await password.fill('secret-of-first');
+    await page.keyboard.press('Escape');
+    await expect(modal).not.toHaveClass(/show/);
+    await page.evaluate(id => window.launchProfileForPane(id, 0), profiles[1]);
+    await expect(modal).toHaveClass(/show/);
+    await expect(password).toHaveValue('');
+    // Choosing another host while the form is open drops it as well.
+    await password.fill('secret-of-second');
+    await page.evaluate(id => window.selectConnectionProfile(id), profiles[0]);
+    await expect(password).toHaveValue('');
+    // So does leaving the saved host for a new connection.
+    await password.fill('secret-of-first');
+    await page.evaluate(() => window.selectConnectionProfile(null));
+    await expect(password).toHaveValue('');
+    await assertNoExternalRequests(page);
+});
