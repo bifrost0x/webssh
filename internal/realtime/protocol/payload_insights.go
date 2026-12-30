@@ -92,8 +92,8 @@ type ServiceMapScan struct {
 }
 
 // ServiceMapResult carries the map (servicemap.Map) or the reason there is
-// none: disabled, busy, rate_limited, unavailable, resource_shortage,
-// timeout or unsupported.
+// none: disabled, busy, occupied, rate_limited, unavailable,
+// resource_shortage, timeout, unsupported or too_large.
 type ServiceMapResult struct {
 	Success bool           `json:"success"`
 	Reason  string         `json:"reason,omitzero"`

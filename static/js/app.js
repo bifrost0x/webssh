@@ -2350,7 +2350,7 @@
             return button && !button.hidden && !button.disabled && button.getClientRects().length ? button : null;
         };
         const actions = [
-            { id: 'service-map', labelKey: 'serviceMap.title', descriptionKey: 'serviceMap.openHint', hint: '', available: () => window.ServiceMap, action: () => window.ServiceMap.openActive() },
+            { id: 'service-map', labelKey: 'serviceMap.title', descriptionKey: 'serviceMap.openHint', hint: '', available: () => window.ServiceMap?.openActive, action: () => window.ServiceMap.openActive() },
             { id: 'view-overview', labelKey: 'overview.title', hint: '', available: () => navButton('overviewNavBtn'), action: () => navButton('overviewNavBtn')?.click() },
             { id: 'view-workspaces', labelKey: 'navigation.workspaces', hint: '', available: () => navButton('workspaceNavBtn'), action: () => navButton('workspaceNavBtn')?.click() },
             { id: 'view-hosts', labelKey: 'connectionAssets.hosts', hint: '', available: () => document.getElementById('manageProfilesBtn'), action: () => document.getElementById('manageProfilesBtn')?.click() },

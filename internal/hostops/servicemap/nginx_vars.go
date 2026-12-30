@@ -1,6 +1,7 @@
 package servicemap
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -14,9 +15,7 @@ func (v vars) with(block []directive) vars {
 		return v
 	}
 	out := make(vars, len(v)+4)
-	for k, x := range v {
-		out[k] = x
-	}
+	maps.Copy(out, v)
 	seen := map[string]bool{}
 	for _, d := range block {
 		if d.name != "set" || len(d.args) != 2 {

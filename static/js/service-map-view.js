@@ -177,7 +177,7 @@
                 card(3, data, Layout.card(column), {name: names[0].split('/').at(-1) || names[0], full: names.join(', '),
                     sub: stored.length > 1 ? t('more', '+{count} more', {count: stored.length - 1}) : ''});
             }
-            const beside = model.findings.find(finding => finding.node === id && ['data_port_open', 'around_webserver'].includes(finding.code));
+            const beside = model.findings.find(finding => finding.node === id && ['data_port_open', 'engine_open', 'around_webserver'].includes(finding.code));
             if (beside) {
                 pasts.add(beside.severity);
                 line('past', Layout.past(column), [ref], `is-${beside.severity}`);

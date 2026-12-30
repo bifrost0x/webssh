@@ -1,6 +1,7 @@
 package servicemap
 
 import (
+	"maps"
 	"net"
 	"slices"
 	"strings"
@@ -179,9 +180,7 @@ func (r *caddyReader) block(sites []Route, nodes []caddyNode, outer map[string]c
 		return
 	}
 	matchers := map[string]caddyMatcher{}
-	for k, v := range outer {
-		matchers[k] = v
-	}
+	maps.Copy(matchers, outer)
 	for _, n := range nodes {
 		if len(n.words) > 0 && strings.HasPrefix(n.words[0], "@") {
 			m := caddyMatch(n.words[1:], caddyMatcher{})

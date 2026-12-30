@@ -113,3 +113,35 @@ func TestListenerOfAContainer(t *testing.T) {
 		t.Error("unpublished port")
 	}
 }
+
+// The certificate is read whether or not its issuer is trusted, and also
+// from a server that then refuses the connection.
+func TestPresentedLeaf(t *testing.T) {
+	cert := leafFor(t, "a.test", time.Now().Add(24*time.Hour))
+	parsed, err := x509.ParseCertificate(cert.Certificate[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	trusted := x509.NewCertPool()
+	trusted.AddCert(parsed)
+	for name, c := range map[string]struct {
+		roots *x509.CertPool
+		auth  tls.ClientAuthType
+		max   uint16
+	}{
+		"trusted": {trusted, tls.NoClientCert, tls.VersionTLS13}, "unknown issuer": {x509.NewCertPool(), tls.NoClientCert, tls.VersionTLS13},
+		"client certificate, 1.3": {trusted, tls.RequireAnyClientCert, tls.VersionTLS13}, "client certificate, 1.2": {trusted, tls.RequireAnyClientCert, tls.VersionTLS12},
+	} {
+		near, far := net.Pipe()
+		go func() {
+			_ = tls.Server(far, &tls.Config{Certificates: []tls.Certificate{cert}, ClientAuth: c.auth, MinVersion: tls.VersionTLS12, MaxVersion: c.max}).HandshakeContext(t.Context())
+			_ = far.Close()
+		}()
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		if leaf := presentedLeaf(ctx, near, "a.test", c.roots); leaf == nil || !leaf.Equal(parsed) {
+			t.Errorf("%s: %v", name, leaf)
+		}
+		cancel()
+		_ = near.Close()
+	}
+}

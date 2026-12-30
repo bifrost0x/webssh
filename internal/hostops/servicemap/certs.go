@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"math"
 	"net"
 	"net/netip"
@@ -212,20 +213,7 @@ func readCert(ctx context.Context, dial Dial, j certJob) (c *Cert, refused bool)
 	// A forwarded channel has no deadlines; closing it ends the handshake.
 	stop := context.AfterFunc(ctx, func() { _ = raw.Close() })
 	defer stop()
-	var leaf *x509.Certificate
-	conn := tls.Client(raw, &tls.Config{
-		ServerName: j.domain,
-		// The certificate is what is examined. Nothing is sent over this
-		// connection, so an untrusted issuer is a result and no risk.
-		InsecureSkipVerify: true, // #nosec G402 -- see above
-		VerifyConnection: func(s tls.ConnectionState) error {
-			if len(s.PeerCertificates) > 0 {
-				leaf = s.PeerCertificates[0]
-			}
-			return nil
-		},
-	})
-	_ = conn.HandshakeContext(ctx)
+	leaf := presentedLeaf(ctx, raw, j.domain, nil)
 	if leaf == nil {
 		return unchecked, false
 	}
@@ -234,4 +222,27 @@ func readCert(ctx context.Context, dial Dial, j certJob) (c *Cert, refused bool)
 		issuer = leaf.Issuer.Organization[0]
 	}
 	return &Cert{Status: "ok", NotAfter: leaf.NotAfter.Unix(), lifetime: leaf.NotAfter.Sub(leaf.NotBefore), Matches: leaf.VerifyHostname(j.domain) == nil, Issuer: clean(issuer, 80)}, false
+}
+
+// presentedLeaf returns the certificate a server presents for a domain,
+// also when the check against the roots (nil: those of the system) fails:
+// an issuer nobody trusts is a result here. Nothing is sent afterwards.
+func presentedLeaf(ctx context.Context, raw net.Conn, domain string, roots *x509.CertPool) *x509.Certificate {
+	var chain []*x509.Certificate
+	err := tls.Client(raw, &tls.Config{
+		ServerName: domain,
+		RootCAs:    roots,
+		MinVersion: tls.VersionTLS12,
+		VerifyConnection: func(s tls.ConnectionState) error {
+			chain = s.PeerCertificates
+			return nil
+		},
+	}).HandshakeContext(ctx)
+	if rejected, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+		chain = rejected.UnverifiedCertificates
+	}
+	if len(chain) == 0 {
+		return nil
+	}
+	return chain[0]
 }

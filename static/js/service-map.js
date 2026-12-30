@@ -72,7 +72,7 @@
     }
 
     function createDialog(sessionId, session, opener) {
-        const state = {view: root.innerWidth < NARROW ? 'list' : 'map', page: 0, selected: null, whatIf: false, only: false, busy: false, reason: ''};
+        const state = {view: root.innerWidth <= NARROW ? 'list' : 'map', page: 0, selected: null, whatIf: false, only: false, busy: false, reason: ''};
         // The host to connect again, should this session end.
         const hosts = root.ProfileManager?.profiles || [];
         const owner = root.SavedHostRoute.ownerId(session, hosts);
@@ -121,7 +121,7 @@
             const at = state.selected ? pagesNow().findIndex(page => Model.shows(model(), page, ref)) : -1;
             if (at >= 0 && !Model.shows(model(), pagesNow()[state.page] || [], ref)) state.page = at;
             render();
-            if (root.innerWidth < NARROW) (state.selected ? side.querySelector('.sm-back') : main).focus?.();
+            if (root.innerWidth <= NARROW) (state.selected ? side.querySelector('.sm-back') : main).focus?.();
         };
 
         async function scan() {
@@ -233,7 +233,7 @@
             if (state.busy) {
                 note.append(node('strong', '', t('scanning', 'Reading the server…')),
                     node('p', '', t('scanningHint', 'This only reads, with the rights of the SSH user {user}.', {user: session.username})));
-                main.replaceChildren(...(root.innerWidth < NARROW ? [] : [View.waiting(columnsNow().good)]));
+                main.replaceChildren(...(root.innerWidth <= NARROW ? [] : [View.waiting(columnsNow().good)]));
             } else if (!alive()) {
                 note.append(icon('link_off', 'sm-failed'), node('strong', '', t('lostEmpty', 'No connection to the server. The X-ray view reads live and needs an open SSH session.')), ...wayToSession());
                 main.replaceChildren();
@@ -644,5 +644,7 @@
     const readable = host => root.HostPlatform?.resolve(host)?.id !== 'windows';
     const available = id => Boolean(sessionOf(id)?.connected) && !sessionOf(id).guest && root.socket?.connected !== false && readable(hostOf(id));
 
-    root.ServiceMap = {open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, available};
+    // The ways to the map come from service-map-entry.js. Without it there are none,
+    // and the lists of hosts that ask for one still have to appear.
+    root.ServiceMap = {offered: () => false, open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, available};
 }(window));

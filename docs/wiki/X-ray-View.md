@@ -113,4 +113,5 @@ group amounts to root.
 - Traefik options whose value is an argument of its own (`--configFile /x.yml`)
   are not read; write them with `=`. The source shows as incomplete.
 - Containers opened through a Proxmox host are not read.
-- Ten readings a minute per account, one at a time per server.
+- Ten readings a minute per account, one at a time per server. At the same time
+  two per account and four in all.

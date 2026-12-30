@@ -132,6 +132,44 @@ func TestServiceMapBusy(t *testing.T) {
 	}
 }
 
+// One account cannot take the places of the others.
+func TestServiceMapPlaces(t *testing.T) {
+	m, _, _ := newMaps(t, true)
+	first, second := m.place(1), m.place(1)
+	if first == "" || second == "" || m.place(2) == "" {
+		t.Fatal("no place")
+	}
+	if res := runScan(t, m, asAlice(), "s1"); res.Reason != "occupied" {
+		t.Errorf("third scan of an account %+v", res)
+	}
+	m.busy.release(first)
+	for range mapsAtOnce {
+		m.slots <- struct{}{}
+	}
+	if res := runScan(t, m, asAlice(), "s1"); res.Reason != "occupied" {
+		t.Errorf("all places taken %+v", res)
+	}
+	<-m.slots
+	for range 2 {
+		if res := runScan(t, m, asAlice(), "s1"); !res.Success {
+			t.Errorf("a free place %+v", res)
+		}
+	}
+}
+
+type switchedOff struct{ asked int }
+
+func (s *switchedOff) ServiceMapEnabled(context.Context) bool { s.asked++; return s.asked == 1 }
+
+// A map that was still being read when the switch went off is not shown.
+func TestServiceMapSwitchedOffMeanwhile(t *testing.T) {
+	m, _, a := newMaps(t, true)
+	m.Switch = &switchedOff{}
+	if res := runScan(t, m, asAlice(), "s1"); res.Success || res.Reason != "disabled" || !strings.HasSuffix(a.events[len(a.events)-1], "outcome=disabled") {
+		t.Errorf("%+v %q", res, a.events)
+	}
+}
+
 func TestServiceMapFailures(t *testing.T) {
 	for _, tc := range []struct {
 		out  string

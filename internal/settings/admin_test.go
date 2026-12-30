@@ -311,8 +311,7 @@ func TestAdminRequirePostQuantum(t *testing.T) {
 	}
 }
 
-// Sharing hosts is off by default, only an administrator with a step-up
-// grant turns it on, and turning it on is audited as a warning.
+// The same rules apply to the X-ray view.
 func TestAdminServiceMap(t *testing.T) {
 	t.Parallel()
 	f := newAdmin(t, Environment{})
@@ -336,6 +335,8 @@ func TestAdminServiceMap(t *testing.T) {
 	}
 }
 
+// Sharing hosts is off by default, only an administrator with a step-up
+// grant turns it on, and turning it on is audited as a warning.
 func TestAdminHostSharing(t *testing.T) {
 	t.Parallel()
 	f := newAdmin(t, Environment{})

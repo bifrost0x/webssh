@@ -634,3 +634,22 @@ test('the page of a host on a phone leads to the map', async ({page}) => {
     await link.click();
     await ready(page);
 });
+
+test('hosts appear when a file of the map does not load', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    const failures = [];
+    page.on('pageerror', error => failures.push(error.message));
+    await page.route(/service-map-entry[^/]*\.js/, route => route.abort());
+    for (const layout of ['dashboard', 'classic']) {
+        await overviewLayout(page, layout);
+        await page.goto('/');
+        await expect.poll(() => page.evaluate(() => Boolean(window.ProfileManager?.profilesLoaded))).toBe(true);
+        expect(await page.evaluate(() => [Boolean(window.ServiceMap), Boolean(window.ServiceMap?.openHost)])).toEqual([true, false]);
+        await openView(page, 'overview');
+        const name = await page.evaluate(() => window.ProfileManager.profiles[0].name);
+        await expect(page.getByText(name, {exact: true}).filter({visible: true}).first()).toBeVisible();
+    }
+    await overviewLayout(page, 'dashboard');
+    expect(failures).toEqual([]);
+});

@@ -229,3 +229,29 @@ func TestSwappedContainersAreAChange(t *testing.T) {
 		t.Error("not marked")
 	}
 }
+
+// A proxy of the engine is no database, and a job that has to finish is
+// told apart from a service that was stopped.
+func TestEngineProxyAndJobs(t *testing.T) {
+	c := &container{ID: strings.Repeat("a", 64), Name: "proxy", Image: "tecnativa/docker-socket-proxy:0.3", State: "running"}
+	c.forwards = []Bind{{HostPort: 2375, Port: 2375, Protocol: "tcp", Everyone: true}}
+	b := &builder{m: &Map{}, w: &world{nodes: map[string]Node{}, engine: engineFacts{containers: []*container{c}}}}
+	b.checks()
+	if len(b.m.Findings) != 1 || b.m.Findings[0].Code != "engine_open" || b.m.Findings[0].Port != 2375 {
+		t.Errorf("findings %+v", b.m.Findings)
+	}
+	service := func(id, name, state, depends string) string {
+		return `|{"id":"` + strings.Repeat(id, 64) + `","name":"/` + name + `","state":"` + state + `","labels":[["com.docker.compose.project","p"],["com.docker.compose.service","` + name + `"],["com.docker.compose.depends_on","` + depends + `"],null]}` + "\n"
+	}
+	report := mapMarker + "\n@begin docker\n" + service("a", "app", "running", "job:service_completed_successfully:false,db:service_healthy:false") +
+		service("b", "job", "exited", "") + service("c", "db", "exited", "") + "@count 3\n@end docker ok\n@end map ok\n"
+	m, ok := Build(t.Context(), report, testTime)
+	if !ok || len(m.Links) != 2 {
+		t.Fatalf("%v %+v", ok, m)
+	}
+	for _, l := range m.Links {
+		if l.Once != strings.Contains(l.To, "bbb") {
+			t.Errorf("link %+v", l)
+		}
+	}
+}

@@ -36,7 +36,13 @@
     function findingsOf(model, ref) {
         const [kind, id] = split(ref);
         if (kind === 'node') return model.findings.filter(item => item.node === id);
-        if (kind === 'route') return model.findings.filter(item => item.route === id);
+        if (kind === 'route') {
+            // One certificate serves every path of a domain; its finding names one of them.
+            const own = model.routes.find(route => route.id === id);
+            const same = other => own?.cert && other?.cert && domainRef(own) === domainRef(other) && JSON.stringify(own.cert) === JSON.stringify(other.cert);
+            return model.findings.filter(item => item.route === id
+                || (String(item.code).startsWith('cert_') && same(model.routes.find(route => route.id === item.route))));
+        }
         if (kind === 'domain') {
             const own = new Set(model.routes.filter(route => domainRef(route) === ref).map(route => route.id));
             return model.findings.filter(item => own.has(item.route));
@@ -122,7 +128,7 @@
      * a start dependency, which says nothing about later. A web server is
      * left out there, since it goes on serving the rest, and so is a job that
      * has done its work. Entries that cannot be assigned are counted apart,
-     * and so are those a second target serves as well.
+     * and so are those a second running target serves for the same requests.
      */
     function affected(model, id) {
         const nodes = new Set([id]);
@@ -137,21 +143,25 @@
             size = all.size;
             for (const link of model.links) {
                 const on = model.nodes.get(link.to);
-                const done = on.state === 'exited' && !on.exit_code;
+                const done = link.once && on.state === 'exited' && !on.exit_code;
                 if (link.kind === 'depends' && all.has(link.to) && !done && !model.nodes.get(link.from).proxy) all.add(link.from);
             }
             spread(all);
         }
         const serves = (route, set) => set.has(route.to) || set.has(route.proxy);
-        const entry = route => `${route.proxy}\n${route.domain}\n${route.path}`;
-        const elsewhere = new Set(model.routes.filter(route => !serves(route, all) && route.to).map(entry));
+        const entry = route => [route.proxy, route.domain, route.path, Boolean(route.tls)].join('\n');
+        const runs = node => node.kind !== 'container' || node.state === 'running';
+        const outside = set => new Set(model.routes
+            .filter(route => route.to && !route.conditional && !serves(route, set) && runs(model.nodes.get(route.to))).map(entry));
+        const [beyondCertain, beyondAll] = [outside(nodes), outside(all)];
+        const spared = (route, elsewhere) => !route.conditional && elsewhere.has(entry(route));
         const hit = model.routes.filter(route => serves(route, all));
-        const kept = hit.filter(route => all.has(route.proxy) || !elsewhere.has(entry(route)));
+        const kept = hit.filter(route => !spared(route, beyondAll));
         // An entry ends in a network several containers share: which of them answers was not read.
         const inside = new Set([...all].map(node => model.nodes.get(node)?.net_of).filter(Boolean));
         const open = route => route.kind === 'forward' && !serves(route, all) && (!route.to || inside.has(route.to));
-        const certain = kept.filter(route => serves(route, nodes));
-        const likely = {nodes: new Set([...all].filter(node => !nodes.has(node))), routes: kept.filter(route => !serves(route, nodes))};
+        const certain = kept.filter(route => serves(route, nodes) && !spared(route, beyondCertain));
+        const likely = {nodes: new Set([...all].filter(node => !nodes.has(node))), routes: kept.filter(route => !certain.includes(route))};
         nodes.delete(id);
         return {nodes, routes: certain, likely, spared: hit.length - kept.length, unresolved: model.routes.filter(open).length};
     }

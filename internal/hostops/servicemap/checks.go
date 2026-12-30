@@ -79,7 +79,10 @@ func sameBlock(x, y Route) bool { return x.block != 0 && x.block == y.block }
 
 // dataStores are images of databases by the last element of their name.
 var dataStores = []string{"postgres", "postgresql", "postgis", "timescaledb", "mysql", "mariadb", "percona", "mongo", "mongodb", "redis", "valkey",
-	"keydb", "memcached", "elasticsearch", "opensearch", "influxdb", "clickhouse-server", "couchdb", "cassandra", "neo4j", "etcd", "docker-socket-proxy"}
+	"keydb", "memcached", "elasticsearch", "opensearch", "influxdb", "clickhouse-server", "couchdb", "cassandra", "neo4j", "etcd"}
+
+// engineProxies are images that pass the interface of the engine on.
+var engineProxies = []string{"docker-socket-proxy", "socket-proxy"}
 
 func (b *builder) find(f Finding) { b.m.Findings = append(b.m.Findings, f) }
 
@@ -128,6 +131,8 @@ func (b *builder) checks() {
 			switch {
 			case slices.Contains(dataStores, c.base()):
 				b.find(Finding{Code: "data_port_open", Severity: SeverityCritical, Node: c.nodeID(), Port: p.HostPort})
+			case slices.Contains(engineProxies, c.base()):
+				b.find(Finding{Code: "engine_open", Severity: SeverityCritical, Node: c.nodeID(), Port: p.HostPort})
 			case routed[c.nodeID()][p.Port]:
 				b.find(Finding{Code: "around_webserver", Severity: SeverityWarning, Node: c.nodeID(), Port: p.HostPort})
 			}

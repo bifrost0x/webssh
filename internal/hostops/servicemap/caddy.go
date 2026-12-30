@@ -101,17 +101,17 @@ func caddyLines(src string) ([]caddyLine, bool) {
 				end := strings.Index(src[j:], "\n")
 				for end >= 0 {
 					rest := src[j+end+1:]
-					stop := strings.IndexByte(rest, '\n')
+					before, _, ok := strings.Cut(rest, "\n")
 					text := rest
-					if stop >= 0 {
-						text = rest[:stop]
+					if ok {
+						text = before
 					}
 					line++
 					end += 1 + len(text)
 					if t := strings.TrimSpace(text); t == mark {
 						break
 					}
-					if stop < 0 {
+					if !ok {
 						return nil, false
 					}
 				}

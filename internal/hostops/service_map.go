@@ -25,6 +25,7 @@ const (
 	mapMaxResult    = 2 << 20
 	mapsPerMin      = 10
 	mapsAtOnce      = 4
+	mapsPerAccount  = 2 // at once, so that one account cannot hold all places
 	mapAnswerTime   = 30 * time.Second
 )
 
@@ -90,11 +91,16 @@ func (s *ServiceMaps) scan(ctx context.Context, _ protocol.Peer, req protocol.Se
 		return no("busy")
 	}
 	defer s.busy.release(key)
+	place := s.place(p.UserID)
+	if place == "" {
+		return no("occupied")
+	}
+	defer s.busy.release(place)
 	select {
 	case s.slots <- struct{}{}:
 		defer func() { <-s.slots }()
 	default:
-		return no("busy")
+		return no("occupied")
 	}
 	if !s.rate.allow(p.UserID, s.clock()) {
 		return no("rate_limited")
@@ -104,6 +110,10 @@ func (s *ServiceMaps) scan(ctx context.Context, _ protocol.Peer, req protocol.Se
 	if reason != "" {
 		s.audit("SERVICE_MAP_RESULT", "user", p.Username, "session_id", req.SessionID, "outcome", reason)
 		return no(reason)
+	}
+	if !s.Switch.ServiceMapEnabled(ctx) {
+		s.audit("SERVICE_MAP_RESULT", "user", p.Username, "session_id", req.SessionID, "outcome", "disabled")
+		return no("disabled")
 	}
 	if s.App != nil {
 		for i := range m.Nodes {
@@ -120,6 +130,18 @@ func (s *ServiceMaps) scan(ctx context.Context, _ protocol.Peer, req protocol.Se
 	}
 	s.audit("SERVICE_MAP_RESULT", "user", p.Username, "session_id", req.SessionID, "outcome", "completed", "sources", sourceList(m))
 	return protocol.ServiceMapResult{Success: true, Map: raw}, nil
+}
+
+// place takes one of the places of an account; "" means all are in use.
+// No host has a name that begins with a zero byte.
+func (s *ServiceMaps) place(user int64) string {
+	for i := range mapsPerAccount {
+		key := "\x00" + strconv.FormatInt(user, 10) + "\x00" + strconv.Itoa(i)
+		if s.busy.take(key) {
+			return key
+		}
+	}
+	return ""
 }
 
 // sourceList names what was read and how far: kinds and states only.

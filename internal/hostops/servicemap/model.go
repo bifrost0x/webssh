@@ -158,6 +158,8 @@ type Link struct {
 	To   string `json:"to"`
 	Kind string `json:"kind"`
 	At   string `json:"at,omitzero"`
+	// Once marks a start dependency on a job that has to finish first.
+	Once bool `json:"once,omitzero"`
 }
 
 // Port is one listener of the host.

@@ -293,7 +293,7 @@ func (b *builder) links() {
 		project := c.labels["com.docker.compose.project"]
 		seen := map[string]bool{}
 		for entry := range strings.SplitSeq(c.labels["com.docker.compose.depends_on"], ",") {
-			service, _, _ := strings.Cut(entry, ":")
+			service, condition, _ := strings.Cut(entry, ":")
 			if service == "" || seen[service] {
 				continue
 			}
@@ -302,7 +302,7 @@ func (b *builder) links() {
 				if len(b.m.Links) >= maxLinks {
 					return
 				}
-				b.m.Links = append(b.m.Links, Link{From: c.nodeID(), To: d.nodeID(), Kind: LinkDepends})
+				b.m.Links = append(b.m.Links, Link{From: c.nodeID(), To: d.nodeID(), Kind: LinkDepends, Once: strings.HasPrefix(condition, "service_completed_successfully")})
 			}
 		}
 	}

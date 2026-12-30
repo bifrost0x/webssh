@@ -81,7 +81,7 @@ test('unclear entries are counted, not hidden, and a second target spares an ent
     const web = load('web-01');
     assert.equal(Model.affected(web, [...web.nodes.values()].find(node => node.kind === 'container').id).unresolved, 4);
     const map = {
-        nodes: [{id: 'w', kind: 'webserver', proxy: 'nginx'}, {id: 'a', kind: 'container', name: 'a'}, {id: 'b', kind: 'container', name: 'b'}],
+        nodes: [{id: 'w', kind: 'webserver', proxy: 'nginx'}, {id: 'a', kind: 'container', name: 'a', state: 'running'}, {id: 'b', kind: 'container', name: 'b', state: 'running'}],
         routes: ['a', 'b'].map(to => ({id: to, proxy: 'w', kind: 'forward', domain: 'x.test', path: '/', to})),
     };
     const {routes, spared} = Model.affected(Model.read(map), 'a');
@@ -93,14 +93,46 @@ test('a start dependency does not take a web server or a finished job along', ()
     const box = (id, more = {}) => ({id, kind: 'container', name: id, state: 'running', ...more});
     const to = (domain, node) => ({id: domain, proxy: 'w', kind: 'forward', domain, path: '/', to: node});
     const model = Model.read({
-        nodes: [box('w', {proxy: 'nginx'}), box('a'), box('b'), box('job', {state: 'exited'}), box('db', {state: 'exited', exit_code: 1})],
-        links: [['w', 'a'], ['b', 'job'], ['b', 'db']].map(([from, end]) => ({from, to: end, kind: 'depends'})),
+        nodes: [box('w', {proxy: 'nginx'}), box('a'), box('b'), box('job', {state: 'exited'}), box('db', {state: 'exited', exit_code: 0})],
+        links: [['w', 'a'], ['b', 'job', true], ['b', 'db']].map(([from, end, once]) => ({from, to: end, kind: 'depends', once})),
         routes: [to('a.test', 'a'), to('b.test', 'b')],
     });
     assert.deepEqual(Model.affected(model, 'a').routes.map(item => item.domain), ['a.test']);
     assert.equal(Model.affected(model, 'a').likely.routes.length, 0);
     assert.equal(Model.affected(model, 'job').likely.nodes.size, 0);
     assert.deepEqual(Model.affected(model, 'db').likely.routes.map(item => item.domain), ['b.test']);
+});
+
+test('only a running target for the same requests spares an entry', () => {
+    const affected = (change, links = []) => {
+        const map = {
+            nodes: [{id: 'w', kind: 'webserver', proxy: 'nginx'}, ...['a', 'b'].map(id => ({id, kind: 'container', name: id, state: 'running'}))],
+            routes: ['a', 'b'].map(to => ({id: to, proxy: 'w', kind: 'forward', domain: 'x.test', path: '/', to})), links,
+        };
+        change(map);
+        const {routes, likely, spared} = Model.affected(Model.read(map), 'a');
+        return [routes.length, likely.routes.length, spared];
+    };
+    assert.deepEqual(affected(() => {}), [0, 0, 1]);
+    assert.deepEqual(affected(map => { map.nodes[2].state = 'exited'; }), [1, 0, 0]);
+    assert.deepEqual(affected(map => { map.routes[0].conditional = true; }), [1, 0, 0]);
+    assert.deepEqual(affected(map => { map.routes[1].conditional = true; }), [1, 0, 0]);
+    assert.deepEqual(affected(map => { map.routes[0].tls = true; }), [1, 0, 0]);
+    // The other target only waits for this one at the start.
+    assert.deepEqual(affected(() => {}, [{from: 'b', to: 'a', kind: 'depends'}]), [0, 2, 0]);
+});
+
+test('every path of a domain shows what is wrong with its certificate', () => {
+    const cert = {status: 'ok', not_after: 1, issuer: 'Lab CA'};
+    const route = (id, path, more = {}) => ({id, proxy: 'w', kind: 'static', domain: 'x.test', path, tls: true, cert: {...cert}, ...more});
+    const model = Model.read({
+        nodes: [{id: 'w', kind: 'webserver', proxy: 'nginx'}],
+        routes: [route('one', '/'), route('two', '/api'), route('three', '/new', {cert: {...cert, not_after: 2}}), route('four', '/', {domain: 'y.test'})],
+        findings: [{code: 'cert_expired', severity: 'critical', route: 'one'}, {code: 'competing', severity: 'warning', route: 'one'}],
+    });
+    const codes = id => Model.findingsOf(model, `route:${id}`).map(item => item.code);
+    assert.deepEqual(['one', 'two', 'three', 'four'].map(codes), [['cert_expired', 'competing'], ['cert_expired'], [], []]);
+    assert.equal(Model.findingsOf(model, 'domain:w x.test').length, 2);
 });
 
 test('a shared network falls with its owner, not with a guest', () => {

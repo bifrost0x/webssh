@@ -6,6 +6,7 @@
     const Model = root.ServiceMapModel;
     const t = (key, fallback, values) => root.i18n?.t(`serviceMap.${key}`, fallback, values) ?? fallback;
     const WEB = {nginx: 'nginx', npm: 'Nginx Proxy Manager', npmplus: 'NPMplus', caddy: 'Caddy', traefik: 'Traefik'};
+    const webOf = kind => (Object.hasOwn(WEB, kind) ? WEB[kind] : '');
     const KINDS = {container: ['kindContainer', 'Container'], webserver: ['layerWeb', 'Web server'], program: ['kindProgram', 'Program'],
         remote: ['kindRemote', 'Other machine'], volume: ['kindVolume', 'Storage']};
 
@@ -40,11 +41,17 @@
             const key = [title, finding.node, finding.port].join('\n');
             return !seen.has(key) && seen.add(key);
         });
+        const titles = new Map();
+        for (const {title, finding} of found) {
+            const alike = titles.get(title) || {count: 0, ports: new Set()};
+            alike.count += 1;
+            alike.ports.add(finding.port);
+            titles.set(title, alike);
+        }
         return found.map(entry => {
-            const alike = found.filter(({title}) => title === entry.title);
-            const ports = new Set(alike.map(({finding}) => finding.port));
+            const {count, ports} = titles.get(entry.title);
             const detail = ports.size > 1 ? entry.finding.port : entry.finding.node && nodeName(model.nodes.get(entry.finding.node));
-            return alike.length > 1 && detail ? {...entry, title: `${entry.title} (${detail})`} : entry;
+            return count > 1 && detail ? {...entry, title: `${entry.title} (${detail})`} : entry;
         });
     }
 
@@ -82,7 +89,7 @@
     }
 
     function sourceName(model, source) {
-        const name = WEB[source.kind] || t(`source.${source.kind}`, source.kind);
+        const name = webOf(source.kind) || t(`source.${source.kind}`, source.kind);
         const holder = source.node && model.nodes.get(source.node);
         return holder && nodeName(holder) !== name ? `${name} · ${nodeName(holder)}` : name;
     }
@@ -105,5 +112,5 @@
     }
 
     root.ServiceMapText = {t, nodeName, domainName, entryName, kindName, refName, findingText, findingList, targetName, reason, level,
-        isDown, badge, stateName, evidence, sourceName, when, moment, ago, webName: node => WEB[node?.proxy] || nodeName(node)};
+        isDown, badge, stateName, evidence, sourceName, when, moment, ago, webName: node => webOf(node?.proxy) || nodeName(node)};
 }(window));
