@@ -215,6 +215,10 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                     <label class="admin-switch"><input type="checkbox" id="pasteOnRightClickInput" aria-labelledby="pasteOnRightClickInputLabel" aria-describedby="pasteOnRightClickInputHint"><span data-i18n="common.enabled">Enabled</span></label>
                 </div>
                 <div class="admin-settings-row">
+                    <div role="group" aria-labelledby="terminalKeysLabel" aria-describedby="terminalKeysHint"><strong id="terminalKeysLabel" data-i18n="settings.terminalKeys">Terminal keys on touch screens</strong><p id="terminalKeysHint" class="admin-muted" data-i18n="settings.terminalKeysHint">Shown below the terminal on phones and tablets. Hold an arrow key to repeat it. Saved in this browser.</p><div class="terminal-key-choice" id="terminalKeyChoice"></div></div>
+                    <button type="button" class="btn btn-secondary" id="terminalKeysReset" data-i18n="settings.terminalKeysReset">Default keys</button>
+                </div>
+                <div class="admin-settings-row">
                     <div><strong id="directorySyncDefaultLabel" data-i18n="settings.directorySyncDefault">Synchronize folders with terminal by default</strong><p id="directorySyncDefaultHint" class="admin-muted" data-i18n="settings.directorySyncDefaultHint">Applies when opening or reloading the workspace.</p></div>
                     <label class="admin-switch"><input type="checkbox" id="directorySyncDefaultInput" aria-labelledby="directorySyncDefaultLabel" aria-describedby="directorySyncDefaultHint"><span data-i18n="common.enabled">Enabled</span></label>
                 </div>
@@ -558,6 +562,7 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
     <script src="{{$.Asset "js/account-controls.js"}}"></script>
     <script src="{{$.Asset "js/support-report.js"}}"></script>
     <script src="{{$.Asset "js/theme-editor.js"}}"></script>
+    <script src="{{$.Asset "js/terminal-key-row.js"}}"></script>
     <script src="{{$.Asset "js/settings-center.js"}}"></script>
     <script src="{{$.Asset "js/security-ui.js"}}"></script>
     <script src="{{$.Asset "js/effective-host-trust.js"}}"></script>
