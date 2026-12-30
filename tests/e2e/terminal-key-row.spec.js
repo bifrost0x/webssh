@@ -105,6 +105,78 @@ test.describe('touch phone', () => {
         await expect(input).toHaveValue('draft');
     });
 
+    for (const width of [320, 360, 390]) {
+        test(`every key is in sight at ${width}px`, async ({page}) => {
+            await page.setViewportSize({width, height: 740});
+            await openSession(page);
+            await expect(key(page, 'paste')).toBeVisible();
+            const boxes = await page.locator('#mobileKeyRow button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().toJSON()));
+            expect(boxes).toHaveLength(14);
+            // The rows stand close together and leave the height to the terminal.
+            const rows = new Set(boxes.map(box => box.top)).size;
+            expect((await page.locator('#mobileKeyRow').boundingBox()).height).toBeLessThanOrEqual(rows * 50);
+            for (const box of boxes) {
+                expect(box.left).toBeGreaterThanOrEqual(0);
+                expect(box.right).toBeLessThanOrEqual(width);
+                expect(box.bottom).toBeLessThanOrEqual(740);
+                expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+            }
+        });
+    }
+
+    test('a held arrow key repeats until it is released', async ({page}) => {
+        await openSession(page);
+        const cdp = await page.context().newCDPSession(page);
+        const {x, y, width, height} = await key(page, 'left').boundingBox();
+        const touchPoints = [{x: x + width / 2, y: y + height / 2}];
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints});
+        await expect.poll(() => page.evaluate(() => window.__input.length)).toBeGreaterThan(3);
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        const sent = await takeInput(page);
+        expect(sent.replaceAll('\x1b[D', '')).toBe('');
+        await page.waitForTimeout(300);
+        expect(await takeInput(page)).toBe('');
+        // A short tap afterwards is one press again.
+        await key(page, 'left').tap();
+        expect(await takeInput(page)).toBe('\x1b[D');
+        // The key stops with its terminal.
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints});
+        await expect.poll(() => page.evaluate(() => window.__input.length)).toBeGreaterThan(1);
+        await page.evaluate(() => { SessionManager.getActiveTerminal = () => null; });
+        await page.waitForTimeout(150);
+        await takeInput(page);
+        await page.waitForTimeout(300);
+        expect(await takeInput(page)).toBe('');
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    });
+
+    test('the settings choose the keys', async ({page}) => {
+        await openSession(page);
+        const shown = () => page.locator('#mobileKeyRow [data-terminal-key]').evaluateAll(buttons => buttons.map(button => button.dataset.terminalKey).join());
+        const usual = await shown();
+        const settings = await page.context().newPage();
+        await settings.goto('/settings#preferences');
+        const choice = settings.locator('#terminalKeyChoice');
+        await expect(choice.getByRole('checkbox', {name: 'Arrow up'})).toBeChecked();
+        await expect(choice.getByRole('checkbox', {name: 'F10', exact: true})).not.toBeChecked();
+        expect(await settings.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await choice.getByRole('checkbox', {name: 'F10', exact: true}).tap();
+        await choice.getByRole('checkbox', {name: 'Copy Selection'}).tap();
+        await expect(settings.locator('#settingsPreferenceStatus')).toHaveText('Setting saved.');
+        // The open workspace follows, and so does the next visit of the settings.
+        await expect.poll(shown).toBe(usual.replace(',copy,', ',f10,'));
+        await key(page, 'f10').tap();
+        expect(await takeInput(page)).toBe('\x1b[21~');
+        await settings.reload();
+        await expect(choice.getByRole('checkbox', {name: 'F10', exact: true})).toBeChecked();
+        const checked = choice.getByRole('checkbox', {checked: true});
+        for (let left = await checked.count(); left > 0; left -= 1) await checked.first().tap();
+        await expect.poll(shown).toBe('');
+        await settings.locator('#terminalKeysReset').tap();
+        await expect.poll(shown).toBe(usual);
+        await settings.close();
+    });
+
     test('Send with an empty input presses Enter', async ({page}) => {
         await openSession(page);
         await page.locator('#mobileCommandToggle').tap();
@@ -148,6 +220,26 @@ test.describe('touch phone', () => {
         expect(bar.y + bar.height).toBeLessThanOrEqual(780);
         await page.locator('#mobileInputCloseBtn').tap();
         await expect.poll(rows).toBe(before);
+    });
+});
+
+for (const width of [500, 900, 1280, 1920]) {
+    test(`a computer gets no terminal keys at ${width}px`, async ({page}) => {
+        await page.setViewportSize({width, height: 800});
+        await openSession(page);
+        await expect(page.locator('.terminal-pane.active .xterm-screen')).toBeVisible();
+        await expect(page.locator('#mobileKeyRow [data-terminal-key]:visible')).toHaveCount(0);
+    });
+}
+
+test.describe('tablet', () => {
+    test.use({viewport: {width: 820, height: 1180}, hasTouch: true, isMobile: true});
+    test('a tablet shows every key beside its list of sessions', async ({page}) => {
+        await openSession(page);
+        const tops = await page.locator('#mobileKeyRow button:visible').evaluateAll(buttons => buttons
+            .map(button => button.getBoundingClientRect()).filter(box => box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight).map(box => box.top));
+        expect(tops).toHaveLength(14);
+        expect(new Set(tops).size).toBeLessThanOrEqual(2);
     });
 });
 

@@ -104,15 +104,20 @@ On a phone the session tools open as a sheet. Pull its handle up for the full
 height or down to close it.
 
 The keyboard button below the terminal opens the command field. On touch screens
-a row of keys that phone keyboards lack stands beside it:
+the keys that phone keyboards lack stand beside it:
 
 - Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
-  text in the command field, without Enter, so the shell can complete it.
+  text in the command field, without Enter, so the shell can complete it. Hold an
+  arrow key to repeat it.
 - Ctrl applies to the next character you type: tap Ctrl, then `c`, to interrupt
   a program.
 - `/`, `|`, `-` and `~` are typed into the terminal, or combined with Ctrl.
 - Copy copies the terminal selection; double-tap a word to select it. Paste
   inserts the clipboard.
+
+**Settings → Preferences → Terminal keys on touch screens** selects the keys. Home,
+End, Page up, Page down, Delete and F1 to F12 are off by default. The choice is
+saved in this browser, so a phone and a tablet can differ.
 
 ### Scrolling in persistent tmux sessions
 
