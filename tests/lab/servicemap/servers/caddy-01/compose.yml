@@ -1,0 +1,27 @@
+name: reader
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes: ["./caddy:/etc/caddy:ro", "caddy:/data", "/srv/www:/srv/www:ro"]
+  miniflux:
+    image: miniflux/miniflux:2
+    container_name: miniflux
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: miniflux, WHOAMI_PORT_NUMBER: "8080"}
+    depends_on: [db]
+  freshrss:
+    image: freshrss/freshrss:1
+    container_name: freshrss
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: freshrss}
+    volumes: ["rss:/var/www/FreshRSS/data"]
+  db:
+    image: postgres:17
+    container_name: miniflux-db
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: miniflux-db, WHOAMI_PORT_NUMBER: "5432"}
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes: {caddy: {}, rss: {}, db: {}}

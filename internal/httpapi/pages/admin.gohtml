@@ -316,6 +316,10 @@
                         <label class="admin-switch"><input type="checkbox" id="settingAutomation" aria-describedby="automationSettingHint{{if not $.AutomationSecure}} automationHttpsHint{{end}}" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
                     </div>
                     <div class="admin-settings-row" data-runtime-feature="server_operations_enabled" hidden></div>
+                    <div class="admin-settings-row">
+                        <div><label for="settingServiceMap"><strong data-i18n="admin.serviceMap">X-ray view</strong></label><p id="serviceMapSettingHint" class="admin-muted" data-i18n="admin.serviceMapHint">Shows what runs on a connected server and how it hangs together: entries of the web servers, containers, data and open ports. WebSSH only reads for this, with the rights of the SSH user, changes nothing on the server and does not store the result. Every scan is written to the audit log. Reload open workspaces after a change. Disabled by default.</p></div>
+                        <label class="admin-switch"><input type="checkbox" id="settingServiceMap" aria-describedby="serviceMapSettingHint" disabled><span class="admin-switch-on" data-i18n="common.enabled">Enabled</span><span class="admin-switch-off" data-i18n="common.disabled">Disabled</span></label>
+                    </div>
                 </div>
                 <div class="admin-settings-surface">
                     <div class="admin-settings-intro"><h3 data-i18n="admin.featureInterface">Interface</h3></div>

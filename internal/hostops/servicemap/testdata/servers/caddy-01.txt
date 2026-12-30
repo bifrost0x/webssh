@@ -1,0 +1,441 @@
+@webssh-map 1
+@begin host
+|uid=0
+|name=caddy-01
+
+@end host ok
+@begin addresses
+|lo 127.0.0.1/8
+|lo ::1/128
+|eth0 172.19.0.5/16
+|docker0 172.31.0.1/24
+|br-b5ca7bd40ba3 172.30.0.1/24
+|br-b5ca7bd40ba3 fe80::68d6:55ff:fe46:7d03/64
+|veth7752f2c fe80::64a2:d1ff:fe6f:e105/64
+|veth90d513d fe80::bcb2:9fff:fe31:ff5d/64
+|vethda3382f fe80::9036:2dff:fef2:c16b/64
+|veth2be748d fe80::74fb:36ff:fe5f:6620/64
+
+@end addresses ok
+@begin programs
+
+@end programs ok
+@begin ports
+|ss Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+|ss udp   UNCONN 0      0         127.0.0.11:59041      0.0.0.0:*   
+|ss tcp   LISTEN 0      4096         0.0.0.0:443        0.0.0.0:*    users:(("docker-proxy",pid=492,fd=8))
+|ss tcp   LISTEN 0      4096         0.0.0.0:80         0.0.0.0:*    users:(("docker-proxy",pid=478,fd=8))
+|ss tcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=37,fd=6))
+|ss tcp   LISTEN 0      4096      127.0.0.11:44499      0.0.0.0:*   
+|ss tcp   LISTEN 0      4096            [::]:443           [::]:*    users:(("docker-proxy",pid=500,fd=8))
+|ss tcp   LISTEN 0      4096            [::]:80            [::]:*    users:(("docker-proxy",pid=484,fd=8))
+|ss tcp   LISTEN 0      128             [::]:22            [::]:*    users:(("sshd",pid=37,fd=7))
+
+@end ports ok
+@begin hosts
+|127.0.0.1	localhost
+|::1	localhost ip6-localhost ip6-loopback
+|fe00::	ip6-localnet
+|ff00::	ip6-mcastprefix
+|ff02::1	ip6-allnodes
+|ff02::2	ip6-allrouters
+|172.19.0.5	caddy-01
+
+@end hosts ok
+@begin docker
+|{"id":"81f80c05b8c950cdb0a08c2eb48317a5e818ff29f873ecf59fabbd10f9be90d4","name":"/miniflux","image":"miniflux/miniflux:2","state":"running","started":"2026-12-29T18:16:33.039616254Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"reader_default","networks":[{"name":"reader_default","id":"b5ca7bd40ba321fa1e3401ef51c5fb97d1aaf6a2f0d7c86808fee8bc3b76e844","aliases":["miniflux","miniflux"],"ip":"172.30.0.5","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[null],"labels":[["com.docker.compose.depends_on","db:service_started:false"],["com.docker.compose.project","reader"],["com.docker.compose.service","miniflux"],null],"options":[null],"envnames":[null]}
+|{"id":"65e773d34f440ca068380ab90654b752695bd4988fc7dca10e6cc61c77203bde","name":"/caddy","image":"caddy:2-alpine","state":"running","started":"2026-12-29T18:16:32.483019078Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"reader_default","networks":[{"name":"reader_default","id":"b5ca7bd40ba321fa1e3401ef51c5fb97d1aaf6a2f0d7c86808fee8bc3b76e844","aliases":["caddy","caddy"],"ip":"172.30.0.2","ip6":""},null],"ports":{"2019/tcp":null,"443/tcp":[{"HostIp":"0.0.0.0","HostPort":"443"},{"HostIp":"::","HostPort":"443"}],"443/udp":null,"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"80"},{"HostIp":"::","HostPort":"80"}]},"bindings":{"443/tcp":[{"HostIp":"","HostPort":"443"}],"80/tcp":[{"HostIp":"","HostPort":"80"}]},"extrahosts":[],"mounts":[{"type":"volume","name":"reader_caddy","source":"/var/lib/docker/volumes/reader_caddy/_data","target":"/data"},{"type":"bind","name":"","source":"/srv/caddy","target":"/etc/caddy"},{"type":"bind","name":"","source":"/srv/www","target":"/srv/www"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","reader"],["com.docker.compose.service","caddy"],null],"options":[null],"envnames":[null]}
+|{"id":"19c8e65e359e913e69190da41e624eaa1670cf789dfc4c60080fedd17a52ac51","name":"/miniflux-db","image":"postgres:17","state":"running","started":"2026-12-29T18:16:32.793847206Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"reader_default","networks":[{"name":"reader_default","id":"b5ca7bd40ba321fa1e3401ef51c5fb97d1aaf6a2f0d7c86808fee8bc3b76e844","aliases":["miniflux-db","db"],"ip":"172.30.0.4","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[{"type":"volume","name":"reader_db","source":"/var/lib/docker/volumes/reader_db/_data","target":"/var/lib/postgresql/data"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","reader"],["com.docker.compose.service","db"],null],"options":[null],"envnames":[null]}
+|{"id":"27bf31527b7dae4e9e12b724d155ea3ecb1990b546e84acd2a616b215dfaf83b","name":"/freshrss","image":"freshrss/freshrss:1","state":"running","started":"2026-12-29T18:16:32.665908072Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"reader_default","networks":[{"name":"reader_default","id":"b5ca7bd40ba321fa1e3401ef51c5fb97d1aaf6a2f0d7c86808fee8bc3b76e844","aliases":["freshrss","freshrss"],"ip":"172.30.0.3","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[{"type":"volume","name":"reader_rss","source":"/var/lib/docker/volumes/reader_rss/_data","target":"/var/www/FreshRSS/data"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","reader"],["com.docker.compose.service","freshrss"],null],"options":[null],"envnames":[null]}
+
+@count 4
+|=81f80c05b8c950cdb0a08c2eb48317a5e818ff29f873ecf59fabbd10f9be90d4 running 2026-12-29T18:16:33.039616254Z
+|=65e773d34f440ca068380ab90654b752695bd4988fc7dca10e6cc61c77203bde running 2026-12-29T18:16:32.483019078Z
+|=19c8e65e359e913e69190da41e624eaa1670cf789dfc4c60080fedd17a52ac51 running 2026-12-29T18:16:32.793847206Z
+|=27bf31527b7dae4e9e12b724d155ea3ecb1990b546e84acd2a616b215dfaf83b running 2026-12-29T18:16:32.665908072Z
+
+@end docker ok
+@begin config nginx host
+@root /etc/nginx
+@file /etc/nginx/fastcgi.conf
+|
+|fastcgi_param  SCRIPT_FILENAME    $document_root$fastcgi_script_name;
+|fastcgi_param  QUERY_STRING       $query_string;
+|fastcgi_param  REQUEST_METHOD     $request_method;
+|fastcgi_param  CONTENT_TYPE       $content_type;
+|fastcgi_param  CONTENT_LENGTH     $content_length;
+|
+|fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+|fastcgi_param  REQUEST_URI        $request_uri;
+|fastcgi_param  DOCUMENT_URI       $document_uri;
+|fastcgi_param  DOCUMENT_ROOT      $document_root;
+|fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+|fastcgi_param  REQUEST_SCHEME     $scheme;
+|fastcgi_param  HTTPS              $https if_not_empty;
+|
+|fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+|fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+|
+|fastcgi_param  REMOTE_ADDR        $remote_addr;
+|fastcgi_param  REMOTE_PORT        $remote_port;
+|fastcgi_param  SERVER_ADDR        $server_addr;
+|fastcgi_param  SERVER_PORT        $server_port;
+|fastcgi_param  SERVER_NAME        $server_name;
+|
+|# PHP only, required if PHP was built with --enable-force-cgi-redirect
+|fastcgi_param  REDIRECT_STATUS    200;
+
+@eof
+@file /etc/nginx/fastcgi_params
+|
+|fastcgi_param  QUERY_STRING       $query_string;
+|fastcgi_param  REQUEST_METHOD     $request_method;
+|fastcgi_param  CONTENT_TYPE       $content_type;
+|fastcgi_param  CONTENT_LENGTH     $content_length;
+|
+|fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+|fastcgi_param  REQUEST_URI        $request_uri;
+|fastcgi_param  DOCUMENT_URI       $document_uri;
+|fastcgi_param  DOCUMENT_ROOT      $document_root;
+|fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+|fastcgi_param  REQUEST_SCHEME     $scheme;
+|fastcgi_param  HTTPS              $https if_not_empty;
+|
+|fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+|fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+|
+|fastcgi_param  REMOTE_ADDR        $remote_addr;
+|fastcgi_param  REMOTE_PORT        $remote_port;
+|fastcgi_param  SERVER_ADDR        $server_addr;
+|fastcgi_param  SERVER_PORT        $server_port;
+|fastcgi_param  SERVER_NAME        $server_name;
+|
+|# PHP only, required if PHP was built with --enable-force-cgi-redirect
+|fastcgi_param  REDIRECT_STATUS    200;
+
+@eof
+@file /etc/nginx/mime.types
+|
+|types {
+|    text/html                                        html htm shtml;
+|    text/css                                         css;
+|    text/xml                                         xml;
+|    image/gif                                        gif;
+|    image/jpeg                                       jpeg jpg;
+|    application/javascript                           js;
+|    application/atom+xml                             atom;
+|    application/rss+xml                              rss;
+|
+|    text/mathml                                      mml;
+|    text/plain                                       txt;
+|    text/vnd.sun.j2me.app-descriptor                 jad;
+|    text/vnd.wap.wml                                 wml;
+|    text/x-component                                 htc;
+|
+|    image/avif                                       avif;
+|    image/png                                        png;
+|    image/svg+xml                                    svg svgz;
+|    image/tiff                                       tif tiff;
+|    image/vnd.wap.wbmp                               wbmp;
+|    image/webp                                       webp;
+|    image/x-icon                                     ico;
+|    image/x-jng                                      jng;
+|    image/x-ms-bmp                                   bmp;
+|
+|    font/woff                                        woff;
+|    font/woff2                                       woff2;
+|
+|    application/java-archive                         jar war ear;
+|    application/json                                 json;
+|    application/mac-binhex40                         hqx;
+|    application/msword                               doc;
+|    application/pdf                                  pdf;
+|    application/postscript                           ps eps ai;
+|    application/rtf                                  rtf;
+|    application/vnd.apple.mpegurl                    m3u8;
+|    application/vnd.google-earth.kml+xml             kml;
+|    application/vnd.google-earth.kmz                 kmz;
+|    application/vnd.ms-excel                         xls;
+|    application/vnd.ms-fontobject                    eot;
+|    application/vnd.ms-powerpoint                    ppt;
+|    application/vnd.oasis.opendocument.graphics      odg;
+|    application/vnd.oasis.opendocument.presentation  odp;
+|    application/vnd.oasis.opendocument.spreadsheet   ods;
+|    application/vnd.oasis.opendocument.text          odt;
+|    application/vnd.openxmlformats-officedocument.presentationml.presentation
+|                                                     pptx;
+|    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+|                                                     xlsx;
+|    application/vnd.openxmlformats-officedocument.wordprocessingml.document
+|                                                     docx;
+|    application/vnd.wap.wmlc                         wmlc;
+|    application/wasm                                 wasm;
+|    application/x-7z-compressed                      7z;
+|    application/x-cocoa                              cco;
+|    application/x-java-archive-diff                  jardiff;
+|    application/x-java-jnlp-file                     jnlp;
+|    application/x-makeself                           run;
+|    application/x-perl                               pl pm;
+|    application/x-pilot                              prc pdb;
+|    application/x-rar-compressed                     rar;
+|    application/x-redhat-package-manager             rpm;
+|    application/x-sea                                sea;
+|    application/x-shockwave-flash                    swf;
+|    application/x-stuffit                            sit;
+|    application/x-tcl                                tcl tk;
+|    application/x-x509-ca-cert                       der pem crt;
+|    application/x-xpinstall                          xpi;
+|    application/xhtml+xml                            xhtml;
+|    application/xspf+xml                             xspf;
+|    application/zip                                  zip;
+|
+|    application/octet-stream                         bin exe dll;
+|    application/octet-stream                         deb;
+|    application/octet-stream                         dmg;
+|    application/octet-stream                         iso img;
+|    application/octet-stream                         msi msp msm;
+|
+|    audio/midi                                       mid midi kar;
+|    audio/mpeg                                       mp3;
+|    audio/ogg                                        ogg;
+|    audio/x-m4a                                      m4a;
+|    audio/x-realaudio                                ra;
+|
+|    video/3gpp                                       3gpp 3gp;
+|    video/mp2t                                       ts;
+|    video/mp4                                        mp4;
+|    video/mpeg                                       mpeg mpg;
+|    video/quicktime                                  mov;
+|    video/webm                                       webm;
+|    video/x-flv                                      flv;
+|    video/x-m4v                                      m4v;
+|    video/x-mng                                      mng;
+|    video/x-ms-asf                                   asx asf;
+|    video/x-ms-wmv                                   wmv;
+|    video/x-msvideo                                  avi;
+|}
+
+@eof
+@file /etc/nginx/nginx.conf
+|# /etc/nginx/nginx.conf
+|
+|user nginx;
+|
+|# Set number of worker processes automatically based on number of CPU cores.
+|worker_processes auto;
+|
+|# Configures a timeout for a graceful shutdown of worker processes (e.g. after
+|# a reload). When it expires, nginx closes all the connections still open.
+|# By default, there is no timeout, so old workers can run for a very long time.
+|#worker_shutdown_timeout 1m;
+|
+|# Enables the use of JIT for regular expressions to speed-up their processing.
+|pcre_jit on;
+|
+|# Configures default error logger.
+|error_log /var/log/nginx/error.log warn;
+|
+|# Includes files with directives to load dynamic modules.
+|include /etc/nginx/modules/*.conf;
+|
+|# Include files with config snippets into the root context.
+|include /etc/nginx/conf.d/*.conf;
+|
+|events {
+|	# The maximum number of simultaneous connections that can be opened by
+|	# a worker process.
+|	worker_connections 1024;
+|}
+|
+|http {
+|	# Includes mapping of file name extensions to MIME types of responses
+|	# and defines the default type.
+|	include /etc/nginx/mime.types;
+|	default_type application/octet-stream;
+|
+|	# Name servers used to resolve names at runtime (e.g. a variable in
+|	# proxy_pass or tcpsocket in Lua modules). Names in the configuration
+|	# are resolved at startup using the system resolver instead.
+|	# resolver 1.1.1.1 1.0.0.1 [2606:4700:4700::1111] [2606:4700:4700::1001];
+|
+|	# The init script generates a resolver from /etc/resolv.conf to
+|	# /run/nginx/resolver.conf. The wildcard prevents an error when it
+|	# doesn't exist. Use it or set resolver yourself, not both here.
+|	# include /run/nginx/resolver*.conf;
+|
+|	# Don't tell nginx version to the clients. Default is 'on'.
+|	server_tokens off;
+|
+|	# Specifies the maximum accepted body size of a client request, as
+|	# indicated by the request header Content-Length. If the stated content
+|	# length is greater than this size, then the client receives the HTTP
+|	# error code 413. Set to 0 to disable. Default is '1m'.
+|	#client_max_body_size 1m;
+|
+|	# Reset connections closed because of a timeout (or with code 444) instead
+|	# of closing them normally, so the socket memory is freed immediately.
+|	# Default is 'off'.
+|	reset_timedout_connection on;
+|
+|	# Sendfile copies data between one FD and other from within the kernel,
+|	# which is more efficient than read() + write(). Default is off.
+|	sendfile on;
+|
+|	# Causes nginx to attempt to send its HTTP response head in one packet,
+|	# instead of using partial frames. Default is 'off'.
+|	tcp_nopush on;
+|
+|
+|	# Enables the specified protocols. Default is TLSv1.2 TLSv1.3.
+|	#ssl_protocols TLSv1.2 TLSv1.3;
+|
+|	# Enables the specified ciphers for TLSv1.2 (TLSv1.3 cipher suites are
+|	# not affected). The default is 'HIGH:!aNULL:!MD5'.
+|	# TIP: To allow only ECDHE key exchange (forward secrecy) and AEAD
+|	#  ciphers, use: ECDHE+AESGCM:ECDHE+CHACHA20
+|	#ssl_ciphers HIGH:!aNULL:!MD5;
+|
+|	# Enables a shared SSL cache with size that can hold around 8000 sessions.
+|	# The cache is also used to automatically generate and rotate keys for TLS
+|	# session tickets. Default is 'none'.
+|	ssl_session_cache shared:SSL:2m;
+|
+|	# Specifies a time during which a client may reuse the session parameters
+|	# (it also determines how long the session ticket keys are used).
+|	# Default is '5m'.
+|	ssl_session_timeout 10m;
+|
+|
+|	# Enables or disables gzipping of responses. Default is 'off'.
+|	# NOTE: Compressing responses with secrets (e.g. CSRF tokens) over HTTPS
+|	#  may make them vulnerable to the BREACH attack.
+|	#gzip off;
+|
+|	# Minimum length of a response (from Content-Length) to be gzipped.
+|	# Default is '20'.
+|	gzip_min_length 1024;
+|
+|	# Enables gzipping of responses for the specified MIME types.
+|	# Default is 'text/html'.
+|	gzip_types
+|		application/atom+xml
+|		application/javascript
+|		application/json
+|		application/rss+xml
+|		application/xml
+|		image/svg+xml
+|		text/css
+|		text/javascript
+|		text/plain
+|		text/xml;
+|
+|	# Set the Vary HTTP header as defined in the RFC 2616. Default is 'off'.
+|	gzip_vary on;
+|
+|
+|	# Helper variable for proxying websockets.
+|	map $http_upgrade $connection_upgrade {
+|		default upgrade;
+|		'' close;
+|	}
+|
+|
+|	# Specifies the main log format.
+|	log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+|			'$status $body_bytes_sent "$http_referer" '
+|			'"$http_user_agent" "$http_x_forwarded_for"';
+|
+|	# Sets the path and format of the access log.
+|	access_log /var/log/nginx/access.log main;
+|
+|
+|	# Includes virtual hosts configs.
+|	include /etc/nginx/http.d/*.conf;
+|}
+
+@eof
+@file /etc/nginx/scgi_params
+|
+|scgi_param  REQUEST_METHOD     $request_method;
+|scgi_param  REQUEST_URI        $request_uri;
+|scgi_param  QUERY_STRING       $query_string;
+|scgi_param  CONTENT_TYPE       $content_type;
+|
+|scgi_param  DOCUMENT_URI       $document_uri;
+|scgi_param  DOCUMENT_ROOT      $document_root;
+|scgi_param  SCGI               1;
+|scgi_param  SERVER_PROTOCOL    $server_protocol;
+|scgi_param  REQUEST_SCHEME     $scheme;
+|scgi_param  HTTPS              $https if_not_empty;
+|
+|scgi_param  REMOTE_ADDR        $remote_addr;
+|scgi_param  REMOTE_PORT        $remote_port;
+|scgi_param  SERVER_PORT        $server_port;
+|scgi_param  SERVER_NAME        $server_name;
+
+@eof
+@file /etc/nginx/uwsgi_params
+|
+|uwsgi_param  QUERY_STRING       $query_string;
+|uwsgi_param  REQUEST_METHOD     $request_method;
+|uwsgi_param  CONTENT_TYPE       $content_type;
+|uwsgi_param  CONTENT_LENGTH     $content_length;
+|
+|uwsgi_param  REQUEST_URI        $request_uri;
+|uwsgi_param  PATH_INFO          $document_uri;
+|uwsgi_param  DOCUMENT_ROOT      $document_root;
+|uwsgi_param  SERVER_PROTOCOL    $server_protocol;
+|uwsgi_param  REQUEST_SCHEME     $scheme;
+|uwsgi_param  HTTPS              $https if_not_empty;
+|
+|uwsgi_param  REMOTE_ADDR        $remote_addr;
+|uwsgi_param  REMOTE_PORT        $remote_port;
+|uwsgi_param  SERVER_PORT        $server_port;
+|uwsgi_param  SERVER_NAME        $server_name;
+
+@eof
+
+@end config nginx host ok
+@begin config caddy 65e773d34f440ca068380ab90654b752695bd4988fc7dca10e6cc61c77203bde
+@root /etc/caddy
+@file /etc/caddy/Caddyfile
+|{
+|	local_certs
+|	skip_install_trust
+|}
+|
+|(common) {
+|	encode gzip
+|	header -Server
+|}
+|
+|import sites/*.caddy
+|
+|www.lab.test {
+|	import common
+|	root * /srv/www
+|	file_server
+|}
+
+@eof
+@file /etc/caddy/sites/reader.caddy
+|flux.lab.test {
+|	import common
+|	handle_path /rss/* {
+|		reverse_proxy freshrss:80
+|	}
+|	handle {
+|		reverse_proxy miniflux:8080 {
+|			header_up X-Real-IP {remote_host}
+|		}
+|	}
+|}
+|
+|http://rss.lab.test {
+|	reverse_proxy freshrss
+|}
+
+@eof
+
+@end config caddy 65e773d34f440ca068380ab90654b752695bd4988fc7dca10e6cc61c77203bde ok
+@end map ok

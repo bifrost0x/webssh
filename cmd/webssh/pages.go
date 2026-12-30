@@ -127,6 +127,7 @@ func (pg *pages) base(r *http.Request, u *signedIn) (httpapi.PageData, *settings
 	d.WebSSHVersion = buildinfo.Read().Version
 	d.SupportLinksEnabled = app.SupportLinksEnabled
 	d.HostSharingEnabled = app.Policy.HostSharing
+	d.ServiceMapEnabled = app.Policy.ServiceMap
 	d.TailscaleSSHAllowed = pg.tailscaleAllowed != nil && pg.tailscaleAllowed(u.p)
 	d.HostDiscoveryAvailable = pg.discoveryAvailable != nil && pg.discoveryAvailable(ctx, u.p)
 	d.TmuxEnabled = pg.tmux && page.TmuxEnabled

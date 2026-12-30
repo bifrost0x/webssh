@@ -135,6 +135,9 @@ func segmentStarts(ref string) []int {
 	return starts
 }
 
+// ServiceOfImage names the service an image reference belongs to, or "".
+func ServiceOfImage(ref string) string { return matchImage(strings.ToLower(ref)) }
+
 // matchImage returns the service of a lower-cased image reference, or "".
 func matchImage(ref string) string {
 	starts := segmentStarts(ref)

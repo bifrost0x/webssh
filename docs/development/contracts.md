@@ -526,12 +526,13 @@ server or two local sources; nothing written).
 | `gateway.input` | client | `internal/ssh/gateway` | `GatewayInput` | `ssh_gateway_input` |
 | `gateway.ack` | client | `internal/ssh/gateway` | `GatewayAck` | `ssh_gateway_ack` |
 
-### Message types (insights, inventory, herdr)
+### Message types (insights, inventory, service map, herdr)
 
 | Type | Direction | Owner | Payload | Page event |
 |---|---|---|---|---|
 | `insights.sample` | client | `internal/hostops` | `InsightsSample` → `InsightsResult` | `request_session_insights`, answered by the event `session_insights` |
 | `inventory.sample` | client | `internal/hostops` | `InventorySample` → `InventoryResult` | `request_session_runtime_inventory`, answered by the event `session_runtime_inventory` |
+| `servicemap.scan` | client | `internal/hostops` | `ServiceMapScan` → `ServiceMapResult` | `request_service_map` (acknowledgement) |
 | `herdr.snapshot` | client | `internal/hostops` | `HerdrSnapshot` → `HerdrResult` | `request_herdr_snapshot` (acknowledgement) |
 
 ### Message types (discovery)

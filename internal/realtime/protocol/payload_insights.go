@@ -10,10 +10,11 @@ import "encoding/json/jsontext"
 const (
 	TypeInsightsSample  = "insights.sample"
 	TypeInventorySample = "inventory.sample"
+	TypeServiceMapScan  = "servicemap.scan"
 	TypeHerdrSnapshot   = "herdr.snapshot"
 )
 
-// SessionSampleMaxPayload bounds the requests of the three types.
+// SessionSampleMaxPayload bounds the requests of these types.
 const SessionSampleMaxPayload = 1 << 10
 
 // InsightsSample asks for one Linux sample of a session
@@ -83,4 +84,18 @@ type HerdrAgent struct {
 	Label  string `json:"label"`
 	CWD    string `json:"cwd"`
 	Status string `json:"status"`
+}
+
+// ServiceMapScan asks for the service map of a session's host.
+type ServiceMapScan struct {
+	SessionID string `json:"session_id"`
+}
+
+// ServiceMapResult carries the map (servicemap.Map) or the reason there is
+// none: disabled, busy, occupied, rate_limited, unavailable,
+// resource_shortage, timeout, unsupported or too_large.
+type ServiceMapResult struct {
+	Success bool           `json:"success"`
+	Reason  string         `json:"reason,omitzero"`
+	Map     jsontext.Value `json:"map,omitzero"`
 }

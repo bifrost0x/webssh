@@ -132,6 +132,12 @@
         if (shown === profile.id && current) fillNotes(current, profile);
     }
 
+    function mapAction(profile) {
+        const element = action(profile, 'service-map', 'layers', t('serviceMap.title', 'X-ray view'));
+        element.title = root.ServiceMap.hostHint();
+        return element;
+    }
+
     /** Shows a host, or nothing without one. The notes are only read while the view is visible. */
     function render(profile) {
         const view = root.document.getElementById('profileDetailView');
@@ -160,6 +166,7 @@
         const actions = node('div', 'detail-actions');
         actions.append(action(profile, 'connect', 'terminal', t('connection.connect', 'Connect'), 'btn btn-primary'),
             action(profile, 'files', 'folder_open', t('workFirst.openFiles', 'Open Files')),
+            ...(root.ServiceMap?.offered(profile) ? [mapAction(profile)] : []),
             action(profile, 'edit', 'edit', t('common.edit', 'Edit')),
             iconAction(profile, 'duplicate', 'library_add', t('profiles.duplicate', 'Duplicate')),
             ...(root.HostSharing ? [iconAction(profile, 'share', 'group_add', t('hostSharing.share', 'Share'))] : []),

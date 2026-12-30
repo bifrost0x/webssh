@@ -24,6 +24,7 @@
                     </div>
                     <button id="compactReconnectAction" type="button" hidden><span class="material-icons" aria-hidden="true">refresh</span><span data-i18n="session.reconnect">Reconnect</span></button>
                     <button id="compactMonitorAction" type="button"><span class="material-icons" aria-hidden="true">monitor_heart</span><span data-i18n="workspaceContext.diagnostics">Diagnostics</span></button>
+                    {{if $.ServiceMapEnabled}}<button id="compactMapAction" type="button"><span class="material-icons" aria-hidden="true">layers</span><span data-i18n="serviceMap.title">X-ray view</span></button>{{end}}
                     <button id="mobileToolsAction" type="button"><span class="material-icons" aria-hidden="true">edit_note</span><span data-i18n="workspaceContext.notes">Notes</span></button>
                     <button id="mobileSearchAction" type="button"><span class="material-icons" aria-hidden="true">search</span><span data-i18n="shortcuts.searchTerminal">Search in Terminal</span></button>
                     <button id="mobileBroadcastAction" type="button"><span class="material-icons" aria-hidden="true">cell_tower</span><span data-i18n="broadcast.toggle">Broadcast to all open sessions</span></button>

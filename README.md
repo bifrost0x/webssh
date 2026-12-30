@@ -118,7 +118,7 @@ depth.
 - Session-aware Files, Commands, Diagnostics, and Notes contexts.
 - **Active Session Monitoring** for supported Linux resource and runtime data.
 - **Expanded Diagnostics** for resource history, processes, systemd services,
-  and Docker containers.
+  Docker containers, and an [X-ray view](https://github.com/bifrost0x/webssh/wiki/X-ray-View) from domain to data.
 - **Clipboard-Only Service Actions** that prepare allowlisted commands without
   executing the service change inside WebSSH.
 

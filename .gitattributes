@@ -12,3 +12,4 @@
 static/js/i18n/** linguist-documentation
 static/vendor/** linguist-vendored
 third_party/** linguist-vendored
+internal/hostops/servicemap/testdata/servers/* text eol=lf

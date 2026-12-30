@@ -254,6 +254,8 @@
                 [byId('compactMonitorAction'), 'contextDiagnosticsTab']].forEach(([button, tabId]) => {
                 if (button) button.disabled = Boolean(byId(tabId)?.disabled);
             });
+            const map = byId('compactMapAction');
+            if (map) map.disabled = !windowRef.ServiceMap?.available(workspaceSession());
         }
 
         function setCommandOpen(open) {
@@ -343,6 +345,7 @@
             listen(elements.files, 'click', () => openTool('contextFilesTab'));
             listen(elements.commands, 'click', () => openTool('contextCommandsTab'));
             listen(byId('compactMonitorAction'), 'click', () => openTool('contextDiagnosticsTab'));
+            listen(byId('compactMapAction'), 'click', () => windowRef.ServiceMap?.open(workspaceSession(), byId('compactSessionMenuBtn')));
             listen(byId('compactReconnectAction'), 'click', () => sessionManager.requestReconnect(workspaceSession()));
             listen(byId('compactCloseAction'), 'click', () => sessionManager.requestCloseSession(workspaceSession()));
             listen(byId('compactManageHosts'), 'click', () => byId('manageProfilesBtn')?.click());

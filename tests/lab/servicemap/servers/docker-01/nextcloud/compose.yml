@@ -1,0 +1,25 @@
+name: nextcloud
+services:
+  app:
+    image: nextcloud:31
+    container_name: nextcloud
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: nextcloud}
+    volumes: ["files:/var/www/html/data"]
+    depends_on: [db, cache]
+    networks: [proxy, default]
+  db:
+    image: postgres:17
+    container_name: nextcloud-db
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: nextcloud-db, WHOAMI_PORT_NUMBER: "5432", POSTGRES_PASSWORD: never-leave-the-server}
+    ports: ["5432:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+  cache:
+    image: redis:8
+    container_name: nextcloud-redis
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: nextcloud-redis, WHOAMI_PORT_NUMBER: "6379"}
+volumes: {files: {}, db: {}}
+networks:
+  proxy: {external: true}

@@ -6,6 +6,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/audit"
 	"github.com/bifrost0x/webssh/internal/auth/stepup"
 	"github.com/bifrost0x/webssh/internal/hostops"
+	"github.com/bifrost0x/webssh/internal/hosts"
 	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/terminal"
 )
@@ -26,17 +27,20 @@ func serveropsArea() extension {
 			diag := &hostops.Diagnostics{Sessions: live, Switches: switches, Herdr: herdrGrants{sys}, Log: sys.log,
 				HerdrPerMinute: sys.cfg.Terminal.MaxConnectionsPerUser * 12}
 			sys.realtime.Mount(diag.Routes()...)
+			maps := &hostops.ServiceMaps{Sessions: live, Switch: switches, Audit: sys.audit, App: hosts.ServiceOfImage, Log: sys.log}
+			sys.realtime.Mount(maps.Routes()...)
 			return nil
 		},
 	}
 }
 
 var (
-	_ hostops.Sessions      = liveSessions{}
-	_ hostops.Switches      = serverSwitches{}
-	_ hostops.HerdrOverview = herdrGrants{}
-	_ hostops.StepUp        = (*stepup.Service)(nil)
-	_ hostops.Auditor       = (*audit.Logger)(nil)
+	_ hostops.Sessions         = liveSessions{}
+	_ hostops.Switches         = serverSwitches{}
+	_ hostops.HerdrOverview    = herdrGrants{}
+	_ hostops.ServiceMapSwitch = serverSwitches{}
+	_ hostops.StepUp           = (*stepup.Service)(nil)
+	_ hostops.Auditor          = (*audit.Logger)(nil)
 )
 
 // fixtureLive finds the Herdr fixture sessions of the end-to-end build
@@ -59,7 +63,7 @@ func (l liveSessions) Live(owner int64, id string) (hostops.Live, bool) {
 		}
 		return hostops.Live{}, false
 	}
-	return hostops.Live{Exec: s.Conn, Host: s.Host, Port: s.Port, Username: s.Username, ProfileID: s.ProfileID,
+	return hostops.Live{Exec: s.Conn, Forward: s.Conn.DialListener, Host: s.Host, Port: s.Port, Username: s.Username, ProfileID: s.ProfileID,
 		Herdr: s.Herdr, UseHerdr: s.UseHerdr, Done: s.Done}, true
 }
 
@@ -78,6 +82,11 @@ func (w serverSwitches) app(ctx context.Context) (settings.App, bool) {
 func (w serverSwitches) ServerOperationsEnabled(ctx context.Context) bool {
 	app, ok := w.app(ctx)
 	return ok && app.RuntimeFeature("server_operations_enabled").Enabled
+}
+
+func (w serverSwitches) ServiceMapEnabled(ctx context.Context) bool {
+	app, ok := w.app(ctx)
+	return ok && app.Policy.ServiceMap
 }
 
 func (w serverSwitches) HerdrEnabled(ctx context.Context) bool {

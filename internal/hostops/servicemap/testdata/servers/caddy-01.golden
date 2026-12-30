@@ -1,0 +1,23 @@
+host caddy-01 root=true unstable=false complete=true
+source docker - ok files=0 []
+source ports - ok files=0 []
+source caddy caddy ok files=2 []
+node container caddy caddy:2-alpine state=running proxy=caddy networks=[reader_default] shares=0 0.0.0.0:80->80/tcp :::80->80/tcp 0.0.0.0:443->443/tcp :::443->443/tcp
+node container freshrss freshrss/freshrss:1 state=running proxy= networks=[reader_default] shares=0
+node container miniflux miniflux/miniflux:2 state=running proxy= networks=[reader_default] shares=0
+node container miniflux-db postgres:17 state=running proxy= networks=[reader_default] shares=0
+node volume reader_caddy  state= proxy= networks=[] shares=0
+node volume /srv/caddy  state= proxy= networks=[] shares=0
+node volume /srv/www  state= proxy= networks=[] shares=0
+node volume reader_rss  state= proxy= networks=[] shares=0
+node volume reader_db  state= proxy= networks=[] shares=0
+route flux.lab.test/rss/* forward tls=true "freshrss:80" -> freshrss  conditional=false /etc/caddy/sites/reader.caddy:4 
+route flux.lab.test/ forward tls=true "miniflux:8080" -> miniflux  conditional=false /etc/caddy/sites/reader.caddy:7 
+route rss.lab.test/ forward tls=false "freshrss:80" -> freshrss  conditional=false /etc/caddy/sites/reader.caddy:14 
+route www.lab.test/ static tls=true "" -> -  conditional=false /etc/caddy/Caddyfile:16 
+link mount caddy -> reader_caddy /data
+link mount caddy -> /srv/caddy /etc/caddy
+link mount caddy -> /srv/www /srv/www
+link mount freshrss -> reader_rss /var/www/FreshRSS/data
+link depends miniflux -> miniflux-db 
+link mount miniflux-db -> reader_db /var/lib/postgresql/data

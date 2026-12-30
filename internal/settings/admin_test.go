@@ -311,6 +311,30 @@ func TestAdminRequirePostQuantum(t *testing.T) {
 	}
 }
 
+// The same rules apply to the X-ray view.
+func TestAdminServiceMap(t *testing.T) {
+	t.Parallel()
+	f := newAdmin(t, Environment{})
+	if _, body := f.do(t, f.admin, http.MethodGet, "", false); body[SettingServiceMap] != false {
+		t.Fatalf("default %v", body[SettingServiceMap])
+	}
+	if code, _ := f.do(t, principaltest.User(2), http.MethodPost, `{"service_map_enabled":true}`, true); code != 403 {
+		t.Fatalf("user %d", code)
+	}
+	if code, body := f.do(t, f.admin, http.MethodPost, `{"service_map_enabled":true}`, false); code != 403 || body["code"] != "step_up_required" {
+		t.Fatalf("without step-up %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.ServiceMap {
+		t.Fatal("changed by a refused request")
+	}
+	if code, body := f.post(t, `{"service_map_enabled":true}`); code != 200 || body[SettingServiceMap] != true {
+		t.Fatalf("on %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); !app.Policy.ServiceMap || app.Policy.HostSharing {
+		t.Fatalf("policy %+v", app.Policy)
+	}
+}
+
 // Sharing hosts is off by default, only an administrator with a step-up
 // grant turns it on, and turning it on is audited as a warning.
 func TestAdminHostSharing(t *testing.T) {

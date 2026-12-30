@@ -1,0 +1,421 @@
+{
+ "scanned_at": 1798568057,
+ "hostname": "edge-01",
+ "root": false,
+ "unstable": false,
+ "complete": true,
+ "sources": [
+  {
+   "kind": "docker",
+   "status": "ok"
+  },
+  {
+   "kind": "ports",
+   "status": "ok"
+  },
+  {
+   "kind": "traefik",
+   "node": "c:d1e4e9579518",
+   "status": "ok",
+   "files": 2
+  },
+  {
+   "kind": "certificates",
+   "status": "ok"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "c:d2c31764b36d",
+   "kind": "container",
+   "name": "gitea",
+   "image": "gitea/gitea:1.24",
+   "state": "running",
+   "started": "2026-12-29T18:11:48.7943273Z",
+   "project": "apps",
+   "service": "gitea",
+   "networks": [
+    "apps_default",
+    "web"
+   ]
+  },
+  {
+   "id": "c:149e06fedaab",
+   "kind": "container",
+   "name": "gitea-db",
+   "image": "postgres:17",
+   "state": "running",
+   "started": "2026-12-29T18:11:48.630786172Z",
+   "project": "apps",
+   "service": "gitea-db",
+   "networks": [
+    "apps_default"
+   ]
+  },
+  {
+   "id": "c:b43e9a2705c0",
+   "kind": "container",
+   "name": "home-assistant",
+   "image": "homeassistant/home-assistant:2026",
+   "state": "running",
+   "started": "2026-12-29T18:11:49.217513973Z",
+   "project": "apps",
+   "service": "home-assistant",
+   "networks": [
+    "web"
+   ]
+  },
+  {
+   "id": "c:1ce8d9dc948c",
+   "kind": "container",
+   "name": "kuma",
+   "image": "uptime-kuma:2",
+   "state": "exited",
+   "exit_code": 2,
+   "finished": "2026-12-29T18:11:49.421045169Z",
+   "project": "apps",
+   "service": "kuma",
+   "networks": [
+    "web"
+   ]
+  },
+  {
+   "id": "c:3bab5770b96b",
+   "kind": "container",
+   "name": "n8n",
+   "image": "n8nio/n8n:2",
+   "state": "running",
+   "started": "2026-12-29T18:11:48.402760447Z",
+   "project": "apps",
+   "service": "n8n",
+   "networks": [
+    "web"
+   ],
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 5678,
+     "port": 5678,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 5678,
+     "port": 5678,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "c:d1e4e9579518",
+   "kind": "container",
+   "name": "traefik",
+   "image": "traefik:v3.6",
+   "state": "running",
+   "started": "2026-12-29T18:11:47.9574399Z",
+   "project": "traefik",
+   "service": "traefik",
+   "proxy": "traefik",
+   "networks": [
+    "web"
+   ],
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 80,
+     "port": 80,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 80,
+     "port": 80,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "0.0.0.0",
+     "host_port": 443,
+     "port": 443,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 443,
+     "port": 443,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "r:192.0.2.40",
+   "kind": "remote",
+   "name": "192.0.2.40"
+  },
+  {
+   "id": "v:apps_gitea",
+   "kind": "volume",
+   "name": "apps_gitea"
+  },
+  {
+   "id": "v:apps_gitea-db",
+   "kind": "volume",
+   "name": "apps_gitea-db"
+  },
+  {
+   "id": "b:/srv/homeassistant",
+   "kind": "volume",
+   "name": "/srv/homeassistant",
+   "bind": true
+  },
+  {
+   "id": "v:apps_n8n",
+   "kind": "volume",
+   "name": "apps_n8n"
+  },
+  {
+   "id": "b:/srv/traefik/dynamic",
+   "kind": "volume",
+   "name": "/srv/traefik/dynamic",
+   "bind": true
+  },
+  {
+   "id": "b:/srv/traefik/traefik.yml",
+   "kind": "volume",
+   "name": "/srv/traefik/traefik.yml",
+   "bind": true
+  }
+ ],
+ "routes": [
+  {
+   "id": "d0",
+   "proxy": "c:d1e4e9579518",
+   "kind": "forward",
+   "domain": "git.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "gitea:3000",
+   "to": "c:d2c31764b36d",
+   "source": {
+    "label": "traefik.http.routers.gitea.rule",
+    "node": "c:d2c31764b36d"
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1830103910,
+    "matches": false,
+    "issuer": "TRAEFIK DEFAULT CERT"
+   }
+  },
+  {
+   "id": "d1",
+   "proxy": "c:d1e4e9579518",
+   "kind": "forward",
+   "domain": "uptime.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "kuma:3001",
+   "to": "c:1ce8d9dc948c",
+   "source": {
+    "label": "traefik.http.routers.kuma.rule",
+    "node": "c:1ce8d9dc948c"
+   }
+  },
+  {
+   "id": "d2",
+   "proxy": "c:d1e4e9579518",
+   "kind": "forward",
+   "domain": "n8n.lab.test",
+   "path": "/",
+   "tls": false,
+   "conditional": true,
+   "target": "n8n:5678",
+   "to": "c:3bab5770b96b",
+   "source": {
+    "label": "traefik.http.routers.n8n.rule",
+    "node": "c:3bab5770b96b"
+   }
+  },
+  {
+   "id": "d3",
+   "proxy": "c:d1e4e9579518",
+   "kind": "forward",
+   "domain": "home.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "home-assistant:8123",
+   "to": "c:b43e9a2705c0",
+   "source": {
+    "file": "/etc/traefik/dynamic/home.yml",
+    "line": 3,
+    "node": "c:d1e4e9579518"
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1830103910,
+    "matches": false,
+    "issuer": "TRAEFIK DEFAULT CERT"
+   }
+  },
+  {
+   "id": "d4",
+   "proxy": "c:d1e4e9579518",
+   "kind": "forward",
+   "domain": "nas.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "192.0.2.40:5000",
+   "to": "r:192.0.2.40",
+   "source": {
+    "file": "/etc/traefik/dynamic/home.yml",
+    "line": 10,
+    "node": "c:d1e4e9579518"
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "c:d2c31764b36d",
+   "to": "v:apps_gitea",
+   "kind": "mount",
+   "at": "/data"
+  },
+  {
+   "from": "c:d2c31764b36d",
+   "to": "c:149e06fedaab",
+   "kind": "depends"
+  },
+  {
+   "from": "c:149e06fedaab",
+   "to": "v:apps_gitea-db",
+   "kind": "mount",
+   "at": "/var/lib/postgresql/data"
+  },
+  {
+   "from": "c:b43e9a2705c0",
+   "to": "b:/srv/homeassistant",
+   "kind": "mount",
+   "at": "/config"
+  },
+  {
+   "from": "c:3bab5770b96b",
+   "to": "v:apps_n8n",
+   "kind": "mount",
+   "at": "/data/n8n"
+  },
+  {
+   "from": "c:d1e4e9579518",
+   "to": "b:/srv/traefik/dynamic",
+   "kind": "mount",
+   "at": "/etc/traefik/dynamic"
+  },
+  {
+   "from": "c:d1e4e9579518",
+   "to": "b:/srv/traefik/traefik.yml",
+   "kind": "mount",
+   "at": "/etc/traefik/traefik.yml"
+  }
+ ],
+ "ports": [
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 22,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 22,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 80,
+   "scope": "all",
+   "node": "c:d1e4e9579518"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 80,
+   "scope": "all",
+   "node": "c:d1e4e9579518"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 443,
+   "scope": "all",
+   "node": "c:d1e4e9579518"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 443,
+   "scope": "all",
+   "node": "c:d1e4e9579518"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 5678,
+   "scope": "all",
+   "node": "c:3bab5770b96b"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 5678,
+   "scope": "all",
+   "node": "c:3bab5770b96b"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.11",
+   "port": 36391,
+   "scope": "local"
+  },
+  {
+   "protocol": "udp",
+   "address": "127.0.0.11",
+   "port": 60691,
+   "scope": "local"
+  }
+ ],
+ "findings": [
+  {
+   "code": "target_stopped",
+   "severity": "critical",
+   "node": "c:1ce8d9dc948c",
+   "route": "d1"
+  },
+  {
+   "code": "around_webserver",
+   "severity": "warning",
+   "node": "c:3bab5770b96b",
+   "port": 5678
+  },
+  {
+   "code": "cert_mismatch",
+   "severity": "warning",
+   "route": "d0"
+  },
+  {
+   "code": "cert_mismatch",
+   "severity": "warning",
+   "route": "d3"
+  },
+  {
+   "code": "engine_access",
+   "severity": "info",
+   "node": "c:d1e4e9579518"
+  }
+ ]
+}

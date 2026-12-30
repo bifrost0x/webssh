@@ -1,0 +1,458 @@
+{
+ "scanned_at": 1798568025,
+ "hostname": "web-01",
+ "root": true,
+ "unstable": false,
+ "complete": true,
+ "sources": [
+  {
+   "kind": "docker",
+   "status": "ok"
+  },
+  {
+   "kind": "ports",
+   "status": "ok"
+  },
+  {
+   "kind": "nginx",
+   "node": "w:nginx",
+   "status": "ok",
+   "files": 9
+  },
+  {
+   "kind": "certificates",
+   "status": "ok"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "c:513190d5f9e1",
+   "kind": "container",
+   "name": "blog-app-1",
+   "image": "ghost:6",
+   "state": "running",
+   "started": "2026-12-29T18:11:47.975632935Z",
+   "project": "blog",
+   "service": "app",
+   "networks": [
+    "blog_default"
+   ],
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8082,
+     "port": 2368,
+     "protocol": "tcp",
+     "everyone": false
+    },
+    {
+     "address": "::1",
+     "host_port": 8082,
+     "port": 2368,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "c:b73340b740c1",
+   "kind": "container",
+   "name": "blog-db-1",
+   "image": "mariadb:11",
+   "state": "running",
+   "started": "2026-12-29T18:11:47.769854409Z",
+   "project": "blog",
+   "service": "db",
+   "networks": [
+    "blog_default"
+   ],
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 3306,
+     "port": 3306,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "c:dbe4e51ef752",
+   "kind": "container",
+   "name": "shop-api-1",
+   "image": "shop-api:4",
+   "state": "running",
+   "started": "2026-12-29T18:11:47.271757475Z",
+   "project": "shop",
+   "service": "api",
+   "networks": [
+    "shop_default"
+   ],
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8083,
+     "port": 9000,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "c:4ac5e0177e2f",
+   "kind": "container",
+   "name": "shop-app-1",
+   "image": "shop-frontend:4",
+   "state": "running",
+   "started": "2026-12-29T18:11:47.079454961Z",
+   "project": "shop",
+   "service": "app",
+   "networks": [
+    "shop_default"
+   ],
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8081,
+     "port": 80,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "c:c273efa5adb2",
+   "kind": "container",
+   "name": "shop-db-1",
+   "image": "postgres:17",
+   "state": "running",
+   "started": "2026-12-29T18:11:46.885447738Z",
+   "project": "shop",
+   "service": "db",
+   "networks": [
+    "shop_default"
+   ]
+  },
+  {
+   "id": "w:nginx",
+   "kind": "webserver",
+   "name": "nginx",
+   "state": "running",
+   "proxy": "nginx"
+  },
+  {
+   "id": "v:blog_content",
+   "kind": "volume",
+   "name": "blog_content"
+  },
+  {
+   "id": "v:blog_db",
+   "kind": "volume",
+   "name": "blog_db"
+  },
+  {
+   "id": "v:shop_db",
+   "kind": "volume",
+   "name": "shop_db"
+  }
+ ],
+ "routes": [
+  {
+   "id": "d0",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "blog.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "[::1]:8082",
+   "to": "c:513190d5f9e1",
+   "source": {
+    "file": "/etc/nginx/http.d/blog.conf",
+    "line": 6
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1799349108,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d1",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "intern.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "127.0.0.1:8082",
+   "to": "c:513190d5f9e1",
+   "source": {
+    "file": "/etc/nginx/http.d/blog.conf",
+    "line": 13
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1803755508,
+    "matches": false,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d2",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "stage.lab.test",
+   "path": "/",
+   "tls": false,
+   "reason": "variable",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 8
+   }
+  },
+  {
+   "id": "d3",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "wiki.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8099",
+   "reason": "no_listener",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 13
+   }
+  },
+  {
+   "id": "d4",
+   "proxy": "w:nginx",
+   "kind": "static",
+   "domain": "status.lab.test",
+   "path": "/",
+   "tls": false,
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 18
+   }
+  },
+  {
+   "id": "d5",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "twice.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8081",
+   "reason": "competing",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 23
+   }
+  },
+  {
+   "id": "d6",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "twice.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8082",
+   "reason": "competing",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 28
+   }
+  },
+  {
+   "id": "d7",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "shop.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "127.0.0.1:8081",
+   "to": "c:4ac5e0177e2f",
+   "source": {
+    "file": "/etc/nginx/http.d/shop.conf",
+    "line": 2
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1805483508,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d8",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "shop.lab.test",
+   "path": "/api/",
+   "tls": true,
+   "target": "127.0.0.1:8083",
+   "to": "c:dbe4e51ef752",
+   "source": {
+    "file": "/etc/nginx/http.d/shop.conf",
+    "line": 21
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1805483508,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "c:513190d5f9e1",
+   "to": "v:blog_content",
+   "kind": "mount",
+   "at": "/var/lib/ghost/content"
+  },
+  {
+   "from": "c:513190d5f9e1",
+   "to": "c:b73340b740c1",
+   "kind": "depends"
+  },
+  {
+   "from": "c:b73340b740c1",
+   "to": "v:blog_db",
+   "kind": "mount",
+   "at": "/var/lib/mysql"
+  },
+  {
+   "from": "c:dbe4e51ef752",
+   "to": "c:c273efa5adb2",
+   "kind": "depends"
+  },
+  {
+   "from": "c:c273efa5adb2",
+   "to": "v:shop_db",
+   "kind": "mount",
+   "at": "/var/lib/postgresql/data"
+  }
+ ],
+ "ports": [
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 22,
+   "scope": "all",
+   "program": "sshd"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 22,
+   "scope": "all",
+   "program": "sshd"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 80,
+   "scope": "all",
+   "program": "nginx"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 80,
+   "scope": "all",
+   "program": "nginx"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 443,
+   "scope": "all",
+   "program": "nginx"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 443,
+   "scope": "all",
+   "program": "nginx"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 3306,
+   "scope": "local",
+   "node": "c:b73340b740c1"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8081,
+   "scope": "local",
+   "node": "c:4ac5e0177e2f"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8082,
+   "scope": "local",
+   "node": "c:513190d5f9e1"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::1",
+   "port": 8082,
+   "scope": "local",
+   "node": "c:513190d5f9e1"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8083,
+   "scope": "local",
+   "node": "c:dbe4e51ef752"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.11",
+   "port": 39973,
+   "scope": "local"
+  },
+  {
+   "protocol": "udp",
+   "address": "127.0.0.11",
+   "port": 41703,
+   "scope": "local"
+  }
+ ],
+ "findings": [
+  {
+   "code": "no_listener",
+   "severity": "critical",
+   "route": "d3",
+   "port": 8099
+  },
+  {
+   "code": "competing",
+   "severity": "warning",
+   "route": "d5"
+  },
+  {
+   "code": "competing",
+   "severity": "warning",
+   "route": "d6"
+  },
+  {
+   "code": "cert_expires",
+   "severity": "warning",
+   "route": "d0",
+   "days": 9
+  },
+  {
+   "code": "cert_mismatch",
+   "severity": "warning",
+   "route": "d1"
+  }
+ ]
+}

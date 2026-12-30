@@ -1,0 +1,30 @@
+host web-01 root=true unstable=false complete=true
+source docker - ok files=0 []
+source ports - ok files=0 []
+source nginx nginx ok files=9 []
+node container blog-app-1 ghost:6 state=running proxy= networks=[blog_default] shares=0 127.0.0.1:8082->2368/tcp ::1:8082->2368/tcp
+node container blog-db-1 mariadb:11 state=running proxy= networks=[blog_default] shares=0 127.0.0.1:3306->3306/tcp
+node container shop-api-1 shop-api:4 state=running proxy= networks=[shop_default] shares=0 127.0.0.1:8083->9000/tcp
+node container shop-app-1 shop-frontend:4 state=running proxy= networks=[shop_default] shares=0 127.0.0.1:8081->80/tcp
+node container shop-db-1 postgres:17 state=running proxy= networks=[shop_default] shares=0
+node webserver nginx  state=running proxy=nginx networks=[] shares=0
+node volume blog_content  state= proxy= networks=[] shares=0
+node volume blog_db  state= proxy= networks=[] shares=0
+node volume shop_db  state= proxy= networks=[] shares=0
+route blog.lab.test/ forward tls=true "[::1]:8082" -> blog-app-1  conditional=false /etc/nginx/http.d/blog.conf:6 
+route intern.lab.test/ forward tls=true "127.0.0.1:8082" -> blog-app-1  conditional=false /etc/nginx/http.d/blog.conf:13 
+route stage.lab.test/ forward tls=false "" -> - variable conditional=false /etc/nginx/http.d/misc.conf:8 
+route wiki.lab.test/ forward tls=false "127.0.0.1:8099" -> - no_listener conditional=false /etc/nginx/http.d/misc.conf:13 
+route status.lab.test/ static tls=false "" -> -  conditional=false /etc/nginx/http.d/misc.conf:18 
+route twice.lab.test/ forward tls=false "127.0.0.1:8081" -> - competing conditional=false /etc/nginx/http.d/misc.conf:23 
+route twice.lab.test/ forward tls=false "127.0.0.1:8082" -> - competing conditional=false /etc/nginx/http.d/misc.conf:28 
+route shop.lab.test/ forward tls=true "127.0.0.1:8081" -> shop-app-1  conditional=false /etc/nginx/http.d/shop.conf:2 
+route shop.lab.test/api/ forward tls=true "127.0.0.1:8083" -> shop-api-1  conditional=false /etc/nginx/http.d/shop.conf:21 
+link mount blog-app-1 -> blog_content /var/lib/ghost/content
+link depends blog-app-1 -> blog-db-1 
+link mount blog-db-1 -> blog_db /var/lib/mysql
+link depends shop-api-1 -> shop-db-1 
+link mount shop-db-1 -> shop_db /var/lib/postgresql/data
+finding critical no_listener - d3 port=8099
+finding warning competing - d5 port=0
+finding warning competing - d6 port=0

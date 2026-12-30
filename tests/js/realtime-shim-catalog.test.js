@@ -13,7 +13,7 @@ test('every mapped event targets a type of the v1 catalog', () => {
         'keys.rename', 'keys.replace', 'keys.delete', 'hosts.key_setup.run', 'hosts.key_setup.cancel', 'settings.theme.set', 'settings.confirm_close.set',
         'settings.disconnect_action.set', 'notes.get', 'notes.save',
         'prompt.respond', 'gateway.input', 'gateway.ack',
-        'insights.sample', 'inventory.sample', 'herdr.snapshot',
+        'insights.sample', 'inventory.sample', 'servicemap.scan', 'herdr.snapshot',
         'files.list', 'files.list.cancel', 'files.home', 'files.preview', 'files.preview.image', 'files.edit.open',
         'files.edit.save', 'files.mkdir', 'files.create', 'files.rename', 'files.delete', 'files.source.close',
         'files.quick.open', 'files.quick.cancel', 'files.quick.close', 'files.session.probe', 'files.session.directory',
@@ -383,6 +383,11 @@ test('insights, the inventory and Herdr reach the server and answer as Python di
     const inventory = ws.lastRequest('inventory.sample');
     assert.deepEqual(plain(inventory.p), {session_id: '', request_id: 'r2'}, 'only strings reach the server');
     ws.reply(inventory.id, {success: false, session_id: '', request_id: '', error: 'Runtime inventory unavailable'});
+    let map;
+    socket.emit('request_service_map', {session_id: 's1', extra: 'x'}, ack => { map = ack; });
+    const scan = ws.lastRequest('servicemap.scan');
+    assert.deepEqual(plain(scan.p), {session_id: 's1'});
+    ws.reply(scan.id, {success: false, reason: 'busy'});
     let herdr;
     socket.emit('request_herdr_snapshot', {session_id: 's1'}, ack => { herdr = ack; });
     const snapshot = ws.lastRequest('herdr.snapshot');
@@ -393,6 +398,7 @@ test('insights, the inventory and Herdr reach the server and answer as Python di
         ['insights', {success: true, session_id: 's1', request_id: 'r1', stats: {os_name: 'Linux'}}],
         ['inventory', {success: false, session_id: '', request_id: '', error: 'Runtime inventory unavailable'}],
     ]);
+    assert.deepEqual(plain(map), {success: false, reason: 'busy'});
     assert.deepEqual(plain(herdr), {success: false, agents: [], truncated: false, reason: 'not_enabled'});
     socket.disconnect();
 });

@@ -97,6 +97,10 @@
                             <span data-i18n="workspaceContext.notes">Notes</span>
                         </button>
                     </div>
+                    {{if $.ServiceMapEnabled}}<button class="context-workspace-tab context-map-button" id="contextMapBtn" type="button" aria-haspopup="dialog" disabled>
+                        <span class="material-icons" aria-hidden="true">layers</span>
+                        <span data-i18n="serviceMap.title">X-ray view</span>
+                    </button>{{end}}
                     <button class="context-workspace-close material-icons" id="contextWorkspaceClose" type="button" aria-label="Close session tools" title="Close session tools" data-i18n-aria-label="workspace.closeTools" data-i18n-title="workspace.closeTools">close</button>
                 </div>
 

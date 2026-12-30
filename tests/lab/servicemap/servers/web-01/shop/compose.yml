@@ -1,0 +1,19 @@
+name: shop
+services:
+  app:
+    image: shop-frontend:4
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: shop-app}
+    ports: ["127.0.0.1:8081:80"]
+  api:
+    image: shop-api:4
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: shop-api, WHOAMI_PORT_NUMBER: "9000"}
+    ports: ["127.0.0.1:8083:9000"]
+    depends_on: [db]
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: shop-db, WHOAMI_PORT_NUMBER: "5432"}
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes: {db: {}}

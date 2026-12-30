@@ -1,0 +1,16 @@
+name: blog
+services:
+  app:
+    image: ghost:6
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: blog-app, WHOAMI_PORT_NUMBER: "2368"}
+    ports: ["127.0.0.1:8082:2368", "[::1]:8082:2368"]
+    volumes: ["content:/var/lib/ghost/content"]
+    depends_on: [db]
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: blog-db, WHOAMI_PORT_NUMBER: "3306"}
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: ["db:/var/lib/mysql"]
+volumes: {content: {}, db: {}}

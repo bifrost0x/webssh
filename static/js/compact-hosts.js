@@ -267,6 +267,13 @@
             files.append(icon('folder_open'));
             const start = button('compact-cta-main', `connect:${id}`, () => connect(host));
             start.append(icon('terminal'), node('span', '', host.sessionId ? tw('open', 'Open') : t('connection.actionConnect', 'Connect')));
+            if (win.ServiceMap?.offered(profile)) {
+                const map = button('compact-map-link', `map:${id}`, () => win.ServiceMap.openHost(id, map));
+                const text = node('span', 'compact-copy');
+                text.append(node('strong', '', t('serviceMap.title', 'X-ray view')), node('small', '', win.ServiceMap.hostHint()));
+                map.append(icon('layers'), text, icon('chevron_right'));
+                head.append(map);
+            }
             const actions = node('div', 'compact-cta');
             actions.append(files, start);
             const body = node('div', 'compact-host-body');

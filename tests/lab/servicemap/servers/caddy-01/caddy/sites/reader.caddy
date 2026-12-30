@@ -1,0 +1,15 @@
+flux.lab.test {
+	import common
+	handle_path /rss/* {
+		reverse_proxy freshrss:80
+	}
+	handle {
+		reverse_proxy miniflux:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
+
+http://rss.lab.test {
+	reverse_proxy freshrss
+}

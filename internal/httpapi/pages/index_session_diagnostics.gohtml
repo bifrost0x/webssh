@@ -66,6 +66,11 @@
                 </details>
 
                 <div class="session-resource-cards">
+                    {{if $.ServiceMapEnabled}}<button type="button" class="session-resource-card" id="sessionDiagnosticsMapCard">
+                        <span class="material-icons" aria-hidden="true">layers</span>
+                        <span class="session-resource-card-copy"><strong data-i18n="serviceMap.title">X-ray view</strong><small data-i18n="serviceMap.openHint">Shows what runs on this server and how it hangs together</small></span>
+                        <span class="material-icons" aria-hidden="true">chevron_right</span>
+                    </button>{{end}}
                     <button type="button" class="session-resource-card" id="sessionDiagnosticsServiceCard" data-resource-kind="service">
                         <span class="material-icons" aria-hidden="true">settings_suggest</span>
                         <span class="session-resource-card-copy"><strong data-i18n="serverOps.services">Services</strong><small id="sessionDiagnosticsServiceSummary">—</small></span>

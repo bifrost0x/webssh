@@ -1,0 +1,56 @@
+name: apps
+services:
+  gitea:
+    image: gitea/gitea:1.24
+    container_name: gitea
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: gitea, WHOAMI_PORT_NUMBER: "3000"}
+    volumes: ["gitea:/data"]
+    depends_on: [gitea-db]
+    networks: [web, default]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.gitea.rule: Host(`git.lab.test`)
+      traefik.http.routers.gitea.entrypoints: websecure
+      traefik.http.routers.gitea.tls: "true"
+      traefik.http.services.gitea.loadbalancer.server.port: "3000"
+      traefik.http.middlewares.gitea-auth.basicauth.users: "admin:$$apr1$$never$$leaves.the.server"
+  gitea-db:
+    image: postgres:17
+    container_name: gitea-db
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: gitea-db, WHOAMI_PORT_NUMBER: "5432"}
+    volumes: ["gitea-db:/var/lib/postgresql/data"]
+  n8n:
+    image: n8nio/n8n:2
+    container_name: n8n
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: n8n, WHOAMI_PORT_NUMBER: "5678"}
+    ports: ["5678:5678"]
+    volumes: ["n8n:/data/n8n"]
+    networks: [web]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.n8n.rule: Host(`n8n.lab.test`) && !PathPrefix(`/webhook-test`)
+      traefik.http.routers.n8n.entrypoints: web
+      traefik.http.services.n8n.loadbalancer.server.port: "5678"
+  home-assistant:
+    image: homeassistant/home-assistant:2026
+    container_name: home-assistant
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: home-assistant, WHOAMI_PORT_NUMBER: "8123"}
+    volumes: ["/srv/homeassistant:/config"]
+    networks: [web]
+  kuma:
+    image: uptime-kuma:2
+    container_name: kuma
+    environment: {WHOAMI_NAME: kuma, WHOAMI_PORT_NUMBER: "3001"}
+    networks: [web]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.kuma.rule: Host(`uptime.lab.test`)
+      traefik.http.routers.kuma.entrypoints: web
+      traefik.http.services.kuma.loadbalancer.server.port: "3001"
+volumes: {gitea: {}, gitea-db: {}, n8n: {}}
+networks:
+  web: {external: true}

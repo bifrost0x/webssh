@@ -1,0 +1,603 @@
+{
+ "scanned_at": 1798567992,
+ "hostname": "docker-01",
+ "root": true,
+ "unstable": false,
+ "complete": true,
+ "sources": [
+  {
+   "kind": "docker",
+   "status": "ok"
+  },
+  {
+   "kind": "ports",
+   "status": "ok"
+  },
+  {
+   "kind": "npm",
+   "node": "c:c5553ad55d49",
+   "status": "ok",
+   "files": 7
+  }
+ ],
+ "nodes": [
+  {
+   "id": "c:8332456d132d",
+   "kind": "container",
+   "name": "grafana",
+   "image": "grafana/grafana:12",
+   "state": "running",
+   "started": "2026-12-29T18:12:05.643534192Z",
+   "project": "tools",
+   "service": "grafana",
+   "networks": [
+    "tools_default"
+   ],
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 3000,
+     "port": 3000,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 3000,
+     "port": 3000,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "c:ccf009c68544",
+   "kind": "container",
+   "name": "immich_postgres",
+   "image": "ghcr.io/immich-app/postgres:16",
+   "state": "running",
+   "started": "2026-12-29T18:12:04.725456583Z",
+   "project": "immich",
+   "service": "database",
+   "networks": [
+    "immich_default"
+   ]
+  },
+  {
+   "id": "c:a88aeb653b56",
+   "kind": "container",
+   "name": "immich_server",
+   "image": "ghcr.io/immich-app/immich-server:v2",
+   "state": "running",
+   "started": "2026-12-29T18:12:04.876434625Z",
+   "project": "immich",
+   "service": "immich-server",
+   "networks": [
+    "immich_default",
+    "proxy"
+   ]
+  },
+  {
+   "id": "c:9a98bea0dc1a",
+   "kind": "container",
+   "name": "jellyfin",
+   "image": "jellyfin/jellyfin:10",
+   "state": "running",
+   "started": "2026-12-29T18:12:05.350614054Z",
+   "project": "tools",
+   "service": "jellyfin",
+   "networks": [
+    "proxy"
+   ]
+  },
+  {
+   "id": "c:d8c2d9045bba",
+   "kind": "container",
+   "name": "nextcloud",
+   "image": "nextcloud:31",
+   "state": "running",
+   "started": "2026-12-29T18:12:04.377293795Z",
+   "project": "nextcloud",
+   "service": "app",
+   "networks": [
+    "nextcloud_default",
+    "proxy"
+   ]
+  },
+  {
+   "id": "c:445a51bcf2d4",
+   "kind": "container",
+   "name": "nextcloud-db",
+   "image": "postgres:17",
+   "state": "running",
+   "started": "2026-12-29T18:12:04.228765674Z",
+   "project": "nextcloud",
+   "service": "db",
+   "networks": [
+    "nextcloud_default"
+   ],
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 5432,
+     "port": 5432,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 5432,
+     "port": 5432,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "c:26b1b80e00c6",
+   "kind": "container",
+   "name": "nextcloud-redis",
+   "image": "redis:8",
+   "state": "running",
+   "started": "2026-12-29T18:12:04.098216782Z",
+   "project": "nextcloud",
+   "service": "cache",
+   "networks": [
+    "nextcloud_default"
+   ]
+  },
+  {
+   "id": "c:c5553ad55d49",
+   "kind": "container",
+   "name": "npm",
+   "image": "jc21/nginx-proxy-manager:latest",
+   "state": "running",
+   "started": "2026-12-29T18:12:03.781738802Z",
+   "project": "npm",
+   "service": "npm",
+   "proxy": "npm",
+   "networks": [
+    "proxy"
+   ],
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 80,
+     "port": 80,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 80,
+     "port": 80,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "0.0.0.0",
+     "host_port": 81,
+     "port": 81,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 81,
+     "port": 81,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "0.0.0.0",
+     "host_port": 443,
+     "port": 443,
+     "protocol": "tcp",
+     "everyone": true
+    },
+    {
+     "address": "::",
+     "host_port": 443,
+     "port": 443,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "c:278858d5c8b8",
+   "kind": "container",
+   "name": "paperless",
+   "image": "ghcr.io/paperless-ngx/paperless-ngx:2",
+   "state": "exited",
+   "exit_code": 2,
+   "finished": "2026-12-29T18:12:05.853677134Z",
+   "project": "tools",
+   "service": "paperless",
+   "networks": [
+    "proxy"
+   ]
+  },
+  {
+   "id": "c:3d1506f64a65",
+   "kind": "container",
+   "name": "vaultwarden",
+   "image": "vaultwarden/server:1.34",
+   "state": "running",
+   "started": "2026-12-29T18:12:05.185233235Z",
+   "project": "tools",
+   "service": "vaultwarden",
+   "networks": [
+    "proxy"
+   ]
+  },
+  {
+   "id": "v:tools_grafana",
+   "kind": "volume",
+   "name": "tools_grafana"
+  },
+  {
+   "id": "v:immich_pgdata",
+   "kind": "volume",
+   "name": "immich_pgdata"
+  },
+  {
+   "id": "b:/srv/photos",
+   "kind": "volume",
+   "name": "/srv/photos",
+   "bind": true
+  },
+  {
+   "id": "b:/srv/media",
+   "kind": "volume",
+   "name": "/srv/media",
+   "bind": true
+  },
+  {
+   "id": "v:nextcloud_files",
+   "kind": "volume",
+   "name": "nextcloud_files"
+  },
+  {
+   "id": "v:nextcloud_db",
+   "kind": "volume",
+   "name": "nextcloud_db"
+  },
+  {
+   "id": "b:/srv/npm/data",
+   "kind": "volume",
+   "name": "/srv/npm/data",
+   "bind": true
+  },
+  {
+   "id": "b:/srv/npm/letsencrypt",
+   "kind": "volume",
+   "name": "/srv/npm/letsencrypt",
+   "bind": true
+  },
+  {
+   "id": "b:/runtime/password",
+   "kind": "volume",
+   "name": "/runtime/password",
+   "bind": true
+  },
+  {
+   "id": "v:tools_paperless",
+   "kind": "volume",
+   "name": "tools_paperless"
+  },
+  {
+   "id": "v:tools_vault",
+   "kind": "volume",
+   "name": "tools_vault"
+  }
+ ],
+ "routes": [
+  {
+   "id": "d0",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "cloud.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "nextcloud:80",
+   "to": "c:d8c2d9045bba",
+   "source": {
+    "file": "/data/nginx/proxy_host/1.conf",
+    "line": 67,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d1",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "photos.lab.test",
+   "path": "/share",
+   "tls": false,
+   "target": "jellyfin:8096",
+   "to": "c:9a98bea0dc1a",
+   "source": {
+    "file": "/data/nginx/proxy_host/2.conf",
+    "line": 58,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d2",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "photos.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "immich-server:2283",
+   "to": "c:a88aeb653b56",
+   "source": {
+    "file": "/data/nginx/proxy_host/2.conf",
+    "line": 96,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d3",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "vault.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "vaultwarden:80",
+   "to": "c:3d1506f64a65",
+   "source": {
+    "file": "/data/nginx/proxy_host/3.conf",
+    "line": 67,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d4",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "grafana.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "172.31.0.1:3000",
+   "to": "c:8332456d132d",
+   "source": {
+    "file": "/data/nginx/proxy_host/4.conf",
+    "line": 67,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d5",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "docs.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "paperless:8000",
+   "to": "c:278858d5c8b8",
+   "source": {
+    "file": "/data/nginx/proxy_host/5.conf",
+    "line": 67,
+    "node": "c:c5553ad55d49"
+   }
+  },
+  {
+   "id": "d6",
+   "proxy": "c:c5553ad55d49",
+   "kind": "forward",
+   "domain": "media.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "jellyfin:8096",
+   "to": "c:9a98bea0dc1a",
+   "source": {
+    "file": "/data/nginx/proxy_host/6.conf",
+    "line": 67,
+    "node": "c:c5553ad55d49"
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "c:8332456d132d",
+   "to": "v:tools_grafana",
+   "kind": "mount",
+   "at": "/var/lib/grafana"
+  },
+  {
+   "from": "c:ccf009c68544",
+   "to": "v:immich_pgdata",
+   "kind": "mount",
+   "at": "/var/lib/postgresql/data"
+  },
+  {
+   "from": "c:a88aeb653b56",
+   "to": "b:/srv/photos",
+   "kind": "mount",
+   "at": "/data"
+  },
+  {
+   "from": "c:a88aeb653b56",
+   "to": "c:ccf009c68544",
+   "kind": "depends"
+  },
+  {
+   "from": "c:9a98bea0dc1a",
+   "to": "b:/srv/media",
+   "kind": "mount",
+   "at": "/media"
+  },
+  {
+   "from": "c:d8c2d9045bba",
+   "to": "v:nextcloud_files",
+   "kind": "mount",
+   "at": "/var/www/html/data"
+  },
+  {
+   "from": "c:d8c2d9045bba",
+   "to": "c:26b1b80e00c6",
+   "kind": "depends"
+  },
+  {
+   "from": "c:d8c2d9045bba",
+   "to": "c:445a51bcf2d4",
+   "kind": "depends"
+  },
+  {
+   "from": "c:445a51bcf2d4",
+   "to": "v:nextcloud_db",
+   "kind": "mount",
+   "at": "/var/lib/postgresql/data"
+  },
+  {
+   "from": "c:c5553ad55d49",
+   "to": "b:/srv/npm/data",
+   "kind": "mount",
+   "at": "/data"
+  },
+  {
+   "from": "c:c5553ad55d49",
+   "to": "b:/srv/npm/letsencrypt",
+   "kind": "mount",
+   "at": "/etc/letsencrypt"
+  },
+  {
+   "from": "c:c5553ad55d49",
+   "to": "b:/runtime/password",
+   "kind": "mount",
+   "at": "/run/lab-password"
+  },
+  {
+   "from": "c:278858d5c8b8",
+   "to": "v:tools_paperless",
+   "kind": "mount",
+   "at": "/usr/src/paperless/data"
+  },
+  {
+   "from": "c:3d1506f64a65",
+   "to": "v:tools_vault",
+   "kind": "mount",
+   "at": "/data"
+  }
+ ],
+ "ports": [
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 22,
+   "scope": "all",
+   "program": "sshd"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 22,
+   "scope": "all",
+   "program": "sshd"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 80,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 80,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 81,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 81,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 443,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 443,
+   "scope": "all",
+   "node": "c:c5553ad55d49"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 3000,
+   "scope": "all",
+   "node": "c:8332456d132d"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 3000,
+   "scope": "all",
+   "node": "c:8332456d132d"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 5432,
+   "scope": "all",
+   "node": "c:445a51bcf2d4"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 5432,
+   "scope": "all",
+   "node": "c:445a51bcf2d4"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.11",
+   "port": 39821,
+   "scope": "local"
+  },
+  {
+   "protocol": "udp",
+   "address": "127.0.0.11",
+   "port": 57788,
+   "scope": "local"
+  }
+ ],
+ "findings": [
+  {
+   "code": "target_stopped",
+   "severity": "critical",
+   "node": "c:278858d5c8b8",
+   "route": "d5"
+  },
+  {
+   "code": "data_port_open",
+   "severity": "critical",
+   "node": "c:445a51bcf2d4",
+   "port": 5432
+  },
+  {
+   "code": "around_webserver",
+   "severity": "warning",
+   "node": "c:8332456d132d",
+   "port": 3000
+  }
+ ]
+}

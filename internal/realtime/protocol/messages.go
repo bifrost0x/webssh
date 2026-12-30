@@ -134,6 +134,7 @@ var v1 = []MessageType{
 	// Areas "insights", "inventory" and "herdr" (payload_insights.go).
 	{TypeInsightsSample, ClientRequest, "internal/hostops"},
 	{TypeInventorySample, ClientRequest, "internal/hostops"},
+	{TypeServiceMapScan, ClientRequest, "internal/hostops"},
 	{TypeHerdrSnapshot, ClientRequest, "internal/hostops"},
 
 	// Area "hostops.discovery" (payload_discovery.go).
