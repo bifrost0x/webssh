@@ -38,6 +38,7 @@
 .sm-sign > span:last-child { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .sm-sign .material-icons, .sm-network .material-icons { flex: none; color: var(--ws2-text-secondary); font-size: 18px; }
 .sm-network { position: absolute; top: 0; left: 18px; display: flex; align-items: center; gap: 7px; height: 22px; font-size: 13px; font-weight: 650; transition: opacity .4s; pointer-events: none; }
+.sm-blank { position: absolute; top: 0; display: flex; align-items: center; margin: 0; color: var(--ws2-text-secondary); font-size: 13px; }
 .sm-server { position: absolute; top: 0; border: 1px solid var(--ws2-border-strong); border-radius: 8px; background: color-mix(in srgb, var(--ws2-text) 7%, var(--ws2-panel)); }
 .sm-card { --sm-tone: var(--ws2-text-muted); --sm-share: 9%; --sm-face: color-mix(in srgb, var(--sm-tone) var(--sm-share), var(--ws2-surface)); position: absolute; top: 0; display: flex; align-items: center; gap: 9px; height: 68px; margin: 0; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--sm-tone) 75%, var(--ws2-border-strong)); border-radius: 8px; background: var(--sm-face); color: var(--ws2-text); font: inherit; text-align: start; cursor: pointer; pointer-events: auto; box-shadow: 0 5px 0 -1px color-mix(in srgb, var(--sm-tone) 42%, var(--ws2-canvas)); transition: opacity .3s, background-color .3s, border-color .3s; }
 .sm-card.is-warning { --sm-tone: var(--ws2-warning); --sm-share: 20%; }

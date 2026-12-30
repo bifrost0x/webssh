@@ -19,6 +19,7 @@
         const [kind, id] = Model.split(ref);
         if (kind === 'node') return nodeName(model.nodes.get(id));
         if (kind === 'route') return entryName(model.routes.find(route => route.id === id));
+        if (kind === 'ports') return t('portsOf', 'Ports of {name}', {name: nodeName(model.nodes.get(id))});
         if (kind === 'data') return t('storageOf', 'Data of {name}', {name: nodeName(model.nodes.get(id))});
         return domainName(model.routes.find(route => Model.domainRef(route) === ref));
     }

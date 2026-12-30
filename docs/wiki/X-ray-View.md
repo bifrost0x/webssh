@@ -41,15 +41,21 @@ is stored nowhere.
 
 ## What it shows
 
-The map has four levels: domains, web server entries, containers and programs,
-data. What belongs together stands in one column, so a domain can be followed
-straight down to its container and its data. All entries of one web server stand
-in one block, each with the port it leads to. A finding is named on the block it
-is about. The line below the map explains the lines and colours in view:
+The map has four levels: domains and open ports, web server entries, containers
+and programs, data. What belongs together stands in one column, so a domain can
+be followed straight down to its container and its data. All entries of one web
+server stand in one block, each with the port it leads to. A finding is named on
+the block it is about. The line below the map explains the lines and colours in view.
+
+A container that no domain leads to stands below the ports it is open on. A port
+only the server itself can use has no line from the network. If the server has no
+web server of its own, for example because a proxy on another machine leads to its
+ports, that level is left out and the map starts at the open ports. The domains
+stand in the map of the machine with the proxy.
 
 | Line | Meaning |
 |---|---|
-| solid | the target was found on the server |
+| solid | the target was found on the server, or an open port leads to it |
 | dashed | the target is configured, but was not seen on this server |
 | dashed red | the target was found, but is not running |
 | dashed grey, to a dashed block | the target could not be assigned |
@@ -106,6 +112,8 @@ group amounts to root.
 
 ## Limits
 
+- A container in the network of the host publishes no ports. What it listens on
+  stands among the open ports in the list, not above the container.
 - Podman containers, Kubernetes, Swarm services and configurations kept only in Caddy's or
   Traefik's API are not read.
 - WebSSH does not check whether a server can be reached from the internet.

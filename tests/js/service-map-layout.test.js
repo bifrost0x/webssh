@@ -4,7 +4,7 @@ const Layout = require('../../static/js/service-map-layout.js');
 
 const points = path => [...path.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
 const last = path => points(path).at(-1);
-const bottom = level => Layout.LEVELS[level] + Layout.CARD;
+const bottom = (level, plan = Layout) => plan.LEVELS[level] + Layout.CARD;
 const inside = ({left, width}, x) => x > left && x < left + width;
 
 test('cards stand beside each other inside the drawing', () => {
@@ -91,4 +91,25 @@ test('the way past the web server keeps to the space between the cards', () => {
         assert.ok(way[1][1] > bottom(1));
         assert.ok(inside(Layout.card(column), way.at(-1)[0]) && way.at(-1)[1] === Layout.LEVELS[2]);
     }
+});
+
+test('the way of a port ends on its container and spares the block of a web server', () => {
+    for (const plan of [Layout, Layout.direct]) {
+        assert.deepEqual(points(plan.port(2, false)), [[Layout.middle(2), bottom(0, plan)], [Layout.middle(2), plan.LEVELS[2]]]);
+    }
+    const way = points(Layout.port(2, true));
+    assert.ok(inside(Layout.card(2), way.at(-1)[0]) && way.at(-1)[1] === Layout.LEVELS[2]);
+    way.slice(1).forEach(([x, y], index) => {
+        const [from, top] = way[index];
+        const crosses = Math.max(y, top) > Layout.LEVELS[1] && Math.min(y, top) < bottom(1);
+        if (crosses) assert.ok(x === from && !inside(Layout.card(2), x) && !inside(Layout.card(1), x));
+    });
+});
+
+test('without a web server the containers follow the ports', () => {
+    const {direct} = Layout;
+    assert.ok(direct.LEVELS[2] > bottom(0, direct) && direct.LEVELS[3] > bottom(2, direct));
+    assert.ok(direct.size(4).height < Layout.size(4).height && direct.size(4).width === Layout.size(4).width);
+    assert.ok(points(direct.wait(0, 3, 6, 7)).slice(1, -1).every(([, y]) => y > bottom(2, direct) && y < direct.LEVELS[3]));
+    assert.equal(last(direct.drop(1, 1, 2))[1], direct.LEVELS[3]);
 });

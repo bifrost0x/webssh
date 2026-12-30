@@ -32,10 +32,26 @@
         return {map, nodes, routes, links, findings, mounts, ports: list(map?.ports), sources: list(map?.sources)};
     }
 
+    const WIDTH = {all: 0, one: 1, local: 2};
+    /** The open ports of a container or program, the widest open first and each once. */
+    function entrances(model, id) {
+        const seen = new Set();
+        return model.ports.filter(port => port.node === id)
+            .sort((a, b) => WIDTH[a.scope] - WIDTH[b.scope] || byText(a.protocol, b.protocol) || a.port - b.port)
+            .filter(port => !seen.has(`${port.port}/${port.protocol}`) && seen.add(`${port.port}/${port.protocol}`));
+    }
+
+    /** Whether a web server was found on the server itself. */
+    const hasWeb = model => model.routes.length > 0 || [...model.nodes.values()].some(node => node.kind === 'webserver' || node.proxy);
+
+    // Findings about a port that is open to others.
+    const OPEN = ['data_port_open', 'engine_open', 'around_webserver'];
+
     /** The findings about one block. An entry shares those of its target, which is where a request ends. */
     function findingsOf(model, ref) {
         const [kind, id] = split(ref);
         if (kind === 'node') return model.findings.filter(item => item.node === id);
+        if (kind === 'ports') return model.findings.filter(item => item.node === id && OPEN.includes(item.code));
         if (kind === 'route') {
             // One certificate serves every path of a domain; its finding names one of them.
             const own = model.routes.find(route => route.id === id);
@@ -91,8 +107,8 @@
         })).sort((a, b) => b.rank - a.rank || Number(!a.name) - Number(!b.name) || byText(a.name, b.name));
         const rest = [...model.nodes.values()].filter(node => !reached.has(node.id)
             && (node.kind === 'container' || (node.kind === 'webserver' && !model.routes.some(route => route.proxy === node.id))))
-            .map(node => ({key: `node:${node.id}`, items: [{route: null, node: node.id}], rank: rank([`node:${node.id}`]), name: node.name}))
-            .sort((a, b) => b.rank - a.rank || byText(a.name, b.name));
+            .map(node => ({key: `node:${node.id}`, items: [{route: null, node: node.id}], rank: rank([`node:${node.id}`]), closed: !entrances(model, node.id).length, name: node.name}))
+            .sort((a, b) => b.rank - a.rank || Number(a.closed) - Number(b.closed) || byText(a.name, b.name));
         return [...sorted, ...rest];
     }
 
@@ -177,6 +193,7 @@
     /** The blocks a failure takes with it. */
     function fallen(model, id, {nodes, routes, likely}) {
         const refs = new Set([id, ...nodes, ...likely.nodes].map(other => `node:${other}`));
+        for (const other of [id, ...nodes, ...likely.nodes]) refs.add(`ports:${other}`);
         for (const route of [...routes, ...likely.routes]) refs.add(`route:${route.id}`).add(domainRef(route));
         return refs;
     }
@@ -197,7 +214,8 @@
             refs.add(`data:${id}`);
             for (const [holder, held] of model.mounts) if (held.includes(id)) refs.add(`node:${holder}`).add(`data:${holder}`);
         }
-        if (kind === 'data') refs.add(`node:${id}`);
+        if (kind === 'node') refs.add(`ports:${id}`);
+        if (kind === 'data' || kind === 'ports') refs.add(`node:${id}`);
         // What a block waits for at the start belongs to it, and what waits for the chosen one.
         const waits = model.links.filter(link => link.kind === 'depends');
         const first = waits.filter(link => kind === 'node' && link.to === id).map(link => `node:${link.from}`);
@@ -222,5 +240,5 @@
         return route.target ? 'declared' : 'unreadable';
     }
 
-    return {read, split, domainRef, findingsOf, severity, subject, columns, pages, shows, affected, fallen, trail, gaps, certainty};
+    return {read, split, domainRef, entrances, hasWeb, findingsOf, severity, subject, columns, pages, shows, affected, fallen, trail, gaps, certainty};
 }));

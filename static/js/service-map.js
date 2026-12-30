@@ -255,6 +255,7 @@
                 const lit = new Set();
                 for (const finding of model().findings) {
                     if (finding.node) lit.add(`node:${finding.node}`);
+                    if (finding.node && Model.findingsOf(model(), `ports:${finding.node}`).length) lit.add(`ports:${finding.node}`);
                     const route = model().routes.find(item => item.id === finding.route);
                     if (route) lit.add(`route:${route.id}`).add(Model.domainRef(route));
                 }
@@ -394,9 +395,10 @@
         }
 
         /** The listeners; the same port over IPv4 and IPv6 is one row. */
-        function ports(m) {
+        function ports(m, id) {
             const seen = new Map();
             for (const port of m.ports) {
+                if (id && port.node !== id) continue;
                 const owner = port.node && m.nodes.get(port.node) ? Text.nodeName(m.nodes.get(port.node)) : port.program || '';
                 const key = `${port.protocol}/${port.port}/${port.scope}/${owner}/${port.scope === 'one' ? port.address : ''}`;
                 if (!seen.has(key)) seen.set(key, {...port, owner});
@@ -424,6 +426,7 @@
             const parts = [node('h3', `sm-lead ${found.length ? `is-${found[0].finding.severity}` : 'is-ok'}`, overview())];
             if (m.map.unstable) parts.push(node('p', 'sm-notice', t('unstable', 'Containers changed while the server was read. Scan again once it has settled.')));
             if (Model.gaps(m).length) parts.push(node('p', 'sm-notice', t('incomplete', 'Not everything could be read. What is missing is listed under “Sources read”.')));
+            if (m.nodes.size && !Model.hasWeb(m)) parts.push(node('p', 'sm-hint', t('noWeb', 'No web server was found on this server, so the map starts at the open ports. Domains stand in the X-ray view of the machine whose web server handles them.')));
             if (state.view === 'map') parts.push(node('p', 'sm-hint', t('pick', 'Choose a finding or a block of the map.')));
             const rows = node('div', 'sm-rows');
             rows.append(...found.map(({finding, title: name}) => row(Model.subject(finding), finding.severity, name)));
@@ -472,7 +475,7 @@
             const back = button('arrow_back', t('back', 'Back to the overview'), 'btn btn-secondary sm-back', () => pick(ref));
             if (state.whatIf) return [...failurePreview(m, id), back];
             const kindText = kind === 'node' ? Text.kindName(m.nodes.get(id)) : kind === 'route' ? t('kindEntry', 'Web server entry')
-                : kind === 'data' ? t('kindVolume', 'Storage') : t('kindDomain', 'Domain');
+                : kind === 'data' ? t('kindVolume', 'Storage') : kind === 'ports' ? t('source.ports', 'Open ports') : t('kindDomain', 'Domain');
             const head = node('div', 'sm-title');
             head.append(node('span', 'sm-kind', kindText), heading(Text.refName(m, ref)));
             const parts = [head];
@@ -482,7 +485,7 @@
                 box.append(node('strong', '', name), ...(hint ? [node('p', '', hint)] : []));
                 if (![...parts].some(item => item.textContent === box.textContent)) parts.push(box);
             }
-            parts.push(...{node: nodeDetails, route: routeDetails, domain: domainDetails, data: dataDetails}[kind](m, id, ref));
+            parts.push(...{node: nodeDetails, route: routeDetails, domain: domainDetails, data: dataDetails, ports: portDetails}[kind](m, id, ref));
             if (kind === 'node') {
                 const start = button('bolt', t('whatIf', 'What fails without this?'), 'btn btn-primary sm-what-if', () => { state.whatIf = true; render(); });
                 parts.push(start);
@@ -544,6 +547,12 @@
             const rows = node('div', 'sm-rows');
             rows.append(...own.map(route => row(`route:${route.id}`, Model.severity(m, `route:${route.id}`), route.path || '/', Text.targetName(m, route), Text.level(m, route))));
             return [facts([[t('certificate', 'Certificate'), certified && certificate(certified)]]), rows];
+        }
+
+        function portDetails(m, id) {
+            const rows = node('div', 'sm-rows');
+            rows.append(...ports(m, id));
+            return [rows, chips(t('leadsTo', 'Leads to'), [`node:${id}`])];
         }
 
         const dataDetails = (m, id) => [

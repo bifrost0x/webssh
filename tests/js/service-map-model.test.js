@@ -177,3 +177,33 @@ test('the way of a domain includes what its container waits for', () => {
     assert.deepEqual(nodes('domain:web app.test'), ['node:app', 'node:db']);
     assert.deepEqual(nodes('node:db'), ['node:app', 'node:db', 'node:other']);
 });
+
+test('open ports lead to their containers, the widest open first', () => {
+    const model = load('docker-01');
+    const npm = byName(model, 'npm');
+    assert.deepEqual(Model.entrances(model, npm).map(item => item.port), [80, 81, 443], 'IPv4 and IPv6 are one port');
+    assert.deepEqual(Model.entrances(model, byName(model, 'nextcloud')), []);
+    model.ports = [{port: 1, protocol: 'tcp', scope: 'local', node: npm}, {port: 3, protocol: 'tcp', scope: 'all', node: npm}, {port: 2, protocol: 'tcp', scope: 'one', node: npm}];
+    assert.deepEqual(Model.entrances(model, npm).map(item => item.port), [3, 2, 1]);
+});
+
+test('a port shows only what is wrong with the port', () => {
+    const model = load('docker-01');
+    const db = byName(model, 'nextcloud-db');
+    assert.equal(Model.severity(model, `ports:${db}`), 'critical');
+    model.findings = [{code: 'unhealthy', severity: 'critical', node: db}];
+    assert.equal(Model.severity(model, `ports:${db}`), '');
+    assert.ok(Model.trail(model, `ports:${db}`).has(`node:${db}`));
+    assert.ok(Model.trail(model, `node:${db}`).has(`ports:${db}`));
+    assert.ok(Model.fallen(model, db, Model.affected(model, db)).has(`ports:${db}`));
+});
+
+test('a server without a web server is told apart, and its open containers come first', () => {
+    for (const name of ['docker-01', 'web-01', 'web-01-guest', 'edge-01']) assert.equal(Model.hasWeb(load(name)), true, name);
+    const model = load('docker-01');
+    model.routes = [];
+    model.findings = [];
+    model.nodes.delete(byName(model, 'npm'));
+    assert.equal(Model.hasWeb(model), false);
+    assert.deepEqual(Model.columns(model).slice(0, 3).map(group => model.nodes.get(group.items[0].node).name), ['grafana', 'nextcloud-db', 'immich_postgres']);
+});
