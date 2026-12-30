@@ -1,5 +1,6 @@
-/* Keys phone keyboards lack: a row above the phone command input sends Esc,
-   Tab, arrows and Ctrl combinations to the active terminal. */
+/* Keys phone keyboards lack: a block above the phone command input sends Esc,
+   Tab, arrows and Ctrl combinations to the active terminal. Which keys it
+   holds is a setting of the browser. */
 (function(root, factory) {
     const api = factory();
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -12,14 +13,66 @@
     // Characters that take several taps on a phone keyboard.
     const CHARACTERS = Object.freeze(['/', '|', '-', '~']);
 
+    // Keys with a number in their sequence: ESC [ number ~.
+    const NUMBERED = Object.freeze({delete: 3, pageup: 5, pagedown: 6, f5: 15, f6: 17, f7: 18, f8: 19, f9: 20, f10: 21, f11: 23, f12: 24});
+    const LETTERED = Object.freeze({f1: 'P', f2: 'Q', f3: 'R', f4: 'S'});
+
+    // Every key in its order: id, caption, icon, and the text key and English name for screen readers.
+    const KEYS = Object.freeze([
+        {id: 'esc', text: 'Esc'}, {id: 'tab', text: 'Tab'}, {id: 'ctrl', text: 'Ctrl'},
+        ...CHARACTERS.map(character => ({id: character, text: character})),
+        {id: 'left', icon: 'keyboard_arrow_left', label: ['terminal.keyLeft', 'Arrow left']},
+        {id: 'down', icon: 'keyboard_arrow_down', label: ['terminal.keyDown', 'Arrow down']},
+        {id: 'up', icon: 'keyboard_arrow_up', label: ['terminal.keyUp', 'Arrow up']},
+        {id: 'right', icon: 'keyboard_arrow_right', label: ['terminal.keyRight', 'Arrow right']},
+        {id: 'home', text: 'Home', label: ['terminal.keyHome', 'Home: start of the line'], extra: true},
+        {id: 'end', text: 'End', label: ['terminal.keyEnd', 'End: end of the line'], extra: true},
+        {id: 'pageup', text: 'PgUp', label: ['terminal.keyPageUp', 'Page up'], extra: true},
+        {id: 'pagedown', text: 'PgDn', label: ['terminal.keyPageDown', 'Page down'], extra: true},
+        {id: 'delete', text: 'Del', label: ['terminal.keyDelete', 'Delete'], extra: true},
+        ...Array.from({length: 12}, (_, index) => ({id: `f${index + 1}`, text: `F${index + 1}`, extra: true})),
+        {id: 'copy', icon: 'content_copy', label: ['terminal.copySelection', 'Copy Selection']},
+        {id: 'paste', icon: 'content_paste', label: ['terminal.pasteClipboard', 'Paste Clipboard']},
+    ].map(Object.freeze));
+    const PREFERENCE = 'terminalKeys';
+    const REPEATING = Object.freeze([...Object.keys(ARROWS), 'pageup', 'pagedown', 'delete']);
+    const REPEAT_AFTER_MS = 400;
+    const REPEAT_EVERY_MS = 70;
+
+    // The keys of a stored setting ("esc,tab"), in the order of the block. Without one the default.
+    function chosen(stored) {
+        if (!stored) return KEYS.filter(key => !key.extra);
+        const ids = new Set(stored.split(','));
+        return KEYS.filter(key => ids.has(key.id));
+    }
+    // An empty text would read as no setting.
+    const stored = ids => (ids.length ? ids.join(',') : 'none');
+
+    // Fills an element with the caption of a key and names it for screen readers.
+    function caption(element, {text, icon, label}, i18n) {
+        if (icon) {
+            const symbol = element.ownerDocument.createElement('span');
+            symbol.className = 'material-icons';
+            symbol.setAttribute('aria-hidden', 'true');
+            symbol.textContent = icon;
+            element.append(symbol);
+        } else element.append(text);
+        if (!label) return;
+        element.dataset.i18nAriaLabel = label[0];
+        element.setAttribute('aria-label', i18n?.t(...label) ?? label[1]);
+    }
+
     // What a keyboard would send for a key of the row, or null.
     function sequence(key, {application = false, ctrl = false} = {}) {
         if (key === 'esc') return '\x1b';
         if (key === 'tab') return '\t';
         if (CHARACTERS.includes(key)) return (ctrl && controlCharacter(key)) || key;
-        if (!Object.hasOwn(ARROWS, key)) return null;
-        if (ctrl) return `\x1b[1;5${ARROWS[key]}`;
-        return `\x1b${application ? 'O' : '['}${ARROWS[key]}`;
+        if (Object.hasOwn(NUMBERED, key)) return `\x1b[${NUMBERED[key]}${ctrl ? ';5' : ''}~`;
+        if (Object.hasOwn(LETTERED, key)) return ctrl ? `\x1b[1;5${LETTERED[key]}` : `\x1bO${LETTERED[key]}`;
+        const letter = {...ARROWS, home: 'H', end: 'F'};
+        if (!Object.hasOwn(letter, key)) return null;
+        if (ctrl) return `\x1b[1;5${letter[key]}`;
+        return `\x1b${application ? 'O' : '['}${letter[key]}`;
     }
 
     // The control character of Ctrl plus a typed character, or null.
@@ -35,9 +88,24 @@
     function install({row, input, getTerminal, showInput, hideInput, sendDraft, copy, paste}) {
         if (!row || !input) return null;
         const documentRef = row.ownerDocument;
-        const ctrlButton = row.querySelector('[data-terminal-key="ctrl"]');
+        const root = documentRef.defaultView;
         let armed = null;
         let composing = null;
+        let holding = null;
+
+        function render() {
+            stopHolding();
+            if (armed) disarm();
+            row.querySelectorAll('[data-terminal-key]').forEach(button => button.remove());
+            row.append(...chosen(root.BrowserPreferences?.get(PREFERENCE)).map(key => {
+                const button = documentRef.createElement('button');
+                button.type = 'button';
+                button.dataset.terminalKey = key.id;
+                caption(button, key, root.i18n);
+                if (key.id === 'ctrl') button.setAttribute('aria-pressed', 'false');
+                return button;
+            }));
+        }
 
         const send = data => getTerminal()?.input(data);
 
@@ -57,7 +125,7 @@
         function setArmed(next) {
             const previous = armed;
             armed = next;
-            ctrlButton.setAttribute('aria-pressed', String(Boolean(next)));
+            row.querySelector('[data-terminal-key="ctrl"]')?.setAttribute('aria-pressed', String(Boolean(next)));
             if (previous?.opened && !next) hideInput?.();
             return previous;
         }
@@ -95,11 +163,44 @@
             return send(sequence(key, {ctrl, application: getTerminal()?.modes?.applicationCursorKeysMode === true}));
         }
 
+        const keyOf = event => event.target.closest?.('[data-terminal-key]')?.dataset.terminalKey;
+
+        // A held key repeats as on a keyboard, but never into another terminal.
+        function hold(key) {
+            const terminal = getTerminal();
+            const repeat = () => {
+                if (!terminal || getTerminal() !== terminal) return stopHolding();
+                holding.repeated = true;
+                holding.timer = root.setTimeout(repeat, REPEAT_EVERY_MS);
+                return press(key);
+            };
+            holding = {repeated: false, timer: root.setTimeout(repeat, REPEAT_AFTER_MS)};
+        }
+        function stopHolding() {
+            if (holding) root.clearTimeout(holding.timer);
+        }
+
         row.addEventListener('mousedown', event => event.preventDefault());
-        row.addEventListener('click', event => {
-            const key = event.target.closest?.('[data-terminal-key]')?.dataset.terminalKey;
-            if (key) press(key);
+        row.addEventListener('contextmenu', event => event.preventDefault());
+        row.addEventListener('pointerdown', event => {
+            stopHolding();
+            holding = null;
+            const key = keyOf(event);
+            if (event.button === 0 && !armed && REPEATING.includes(key)) hold(key);
         });
+        for (const name of ['pointerup', 'pointercancel', 'blur']) root.addEventListener(name, stopHolding);
+        documentRef.addEventListener('visibilitychange', stopHolding);
+        row.addEventListener('click', event => {
+            // The click that ends holding a key is not one more press. A click
+            // without a pointer, as from a screen reader, never ends one.
+            const held = holding?.repeated && event.detail > 0;
+            holding = null;
+            const key = keyOf(event);
+            if (key && !held) press(key);
+        });
+        // The settings are a page of their own, often in another tab.
+        root.addEventListener('storage', event => { if (event.key === PREFERENCE || event.key === null) render(); });
+        root.addEventListener('pageshow', event => { if (event.persisted) render(); });
         input.addEventListener('input', event => {
             if (!armed) return;
             const control = controlCharacter(Array.from(event.data || '').at(-1) || '');
@@ -116,8 +217,9 @@
                 composing = name !== 'compositionend' && event.target === getTerminal()?.textarea ? event.data : null;
             }, true);
         }
+        render();
         return {press};
     }
 
-    return {sequence, controlCharacter, install};
+    return {KEYS, PREFERENCE, chosen, stored, caption, sequence, controlCharacter, install};
 }));

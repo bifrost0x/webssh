@@ -347,6 +347,44 @@
         });
     }
 
+    function initTerminalKeys() {
+        const choice = document.getElementById('terminalKeyChoice');
+        const reset = document.getElementById('terminalKeysReset');
+        const Row = window.TerminalKeyRow;
+        if (!choice || !reset || !Row) { return; }
+        const shown = () => new Set(Row.chosen(window.BrowserPreferences?.get(Row.PREFERENCE)).map(key => key.id));
+        const inputs = Row.KEYS.map(key => {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            const text = document.createElement('span');
+            input.type = 'checkbox';
+            input.value = key.id;
+            Row.caption(text, key, window.i18n);
+            // The name belongs to the control, not to its caption.
+            if (text.hasAttribute('aria-label')) {
+                input.setAttribute('aria-label', text.getAttribute('aria-label'));
+                input.dataset.i18nAriaLabel = text.dataset.i18nAriaLabel;
+                text.removeAttribute('aria-label');
+                delete text.dataset.i18nAriaLabel;
+            }
+            label.append(input, text);
+            choice.append(label);
+            return input;
+        });
+        const render = () => { const ids = shown(); inputs.forEach(input => { input.checked = ids.has(input.value); }); };
+        const save = value => {
+            const saved = window.BrowserPreferences?.set(Row.PREFERENCE, value) === true;
+            setPreferenceStatus(saved ? t('settings.saved', 'Setting saved.') : t(
+                'settings.browserStorageFailed',
+                'Browser storage is unavailable or full. The setting is unchanged.'
+            ), !saved);
+            render();
+        };
+        choice.addEventListener('change', () => save(Row.stored(inputs.filter(input => input.checked).map(input => input.value))));
+        reset.addEventListener('click', () => save(''));
+        render();
+    }
+
     function initBooleanPreference(id, datasetKey, payloadKey) {
         const input = document.getElementById(id);
         if (!input) { return; }
@@ -465,6 +503,7 @@
         initScrollback();
         initClipboardSwitch('copyOnSelectInput', 'terminalCopyOnSelect');
         initClipboardSwitch('pasteOnRightClickInput', 'terminalPasteOnRightClick');
+        initTerminalKeys();
         initBooleanPreference(
             'directorySyncDefaultInput',
             'syncTerminalDirectory',
