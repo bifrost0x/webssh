@@ -88,6 +88,13 @@ test('one reading leads from a finding to what depends on it', async ({page}, te
     for (const words of ['Target found', 'Target is not running', 'Past the web server', 'Configured start dependency']) await expect(legend).toContainText(words);
     await expect(legend).not.toContainText('Target not assigned');
 
+    // The web server is a container itself; its ports lead to it on the next page.
+    const web = docker.nodes.find(node => node.proxy).id;
+    await dialog(page).locator('[data-go="next"]').click();
+    await expect(dialog(page).locator(`.sm-card[data-ref="ports:${web}"]`)).toContainText('Port 80');
+    await reviewScreenshot(page, {path: testInfo.outputPath('map-next.png')});
+    await dialog(page).locator('[data-go="previous"]').click();
+
     await side(page).locator('.sm-row', {hasText: 'nextcloud-db'}).click();
     await expect(side(page).locator('.sm-finding')).toContainText('5432');
     await expect(tile(page, 'nextcloud-db')).toHaveAttribute('aria-pressed', 'true');
@@ -121,6 +128,55 @@ test('one reading leads from a finding to what depends on it', async ({page}, te
     await page.evaluate(() => SessionManager.closeSession('map-one'));
     await expect(dialog(page).locator('.sm-stale')).toContainText('No connection to the server');
     expect(errors).toEqual([]);
+});
+
+// The same server when its web server runs on another machine.
+function withoutWeb() {
+    const map = structuredClone(docker);
+    const web = map.nodes.find(node => node.proxy).id;
+    map.nodes = map.nodes.filter(node => node.id !== web);
+    map.routes = [];
+    map.links = map.links.filter(link => link.from !== web && link.to !== web);
+    map.ports = map.ports.filter(port => port.node !== web);
+    map.findings = map.findings.filter(finding => !finding.route && finding.code !== 'around_webserver');
+    map.sources = map.sources.filter(source => ['docker', 'ports'].includes(source.kind));
+    return map;
+}
+
+test('a server without a web server shows its open ports instead of empty levels', async ({page}, testInfo) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 1600, height: 900});
+    const map = withoutWeb();
+    const id = name => map.nodes.find(node => node.name === name).id;
+    map.ports.push({protocol: 'tcp', address: '127.0.0.1', port: 9090, scope: 'local', node: id('jellyfin')});
+    await openWorkspace(page, {success: true, map});
+    await page.evaluate(() => window.ServiceMap.open('map-one'));
+    await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await expect(dialog(page).locator('.sm-sign')).toHaveText([/Open ports/, /Containers and programs/, /Data/]);
+    await expect(side(page)).toContainText('No web server was found on this server');
+    await reviewScreenshot(page, {path: testInfo.outputPath('ports.png')});
+    const port = name => dialog(page).locator(`.sm-card[data-ref="ports:${id(name)}"]`);
+    const container = name => dialog(page).locator(`.sm-card[data-ref="node:${id(name)}"]`);
+    await expect(port('grafana')).toHaveText('Port 3000');
+    await expect(port('nextcloud-db')).toHaveClass(/is-critical/);
+    await expect(port('jellyfin')).toContainText('This server only');
+    // Port and container stand above each other.
+    const [above, below] = [await port('grafana').boundingBox(), await container('grafana').boundingBox()];
+    expect(Math.abs(above.x - below.x)).toBeLessThan(1);
+    expect(below.y).toBeGreaterThan(above.y + above.height);
+    await port('grafana').click();
+    await expect(container('grafana')).toHaveClass(/is-trail/);
+    await expect(side(page).locator('.sm-row')).toHaveText([/3000\/tcp.*All addresses/]);
+    await side(page).locator('.sm-chip', {hasText: 'grafana'}).click();
+    await expect(container('grafana')).toHaveAttribute('aria-pressed', 'true');
+    await expect(port('grafana')).toHaveClass(/is-trail/);
+
+    // Nothing open: the level says so.
+    await page.evaluate(() => { window.mapReply = {success: true, map: {...window.mapReply.map, ports: [], findings: []}}; });
+    await dialog(page).locator('.sm-rescan').click();
+    await expect(dialog(page).locator('.sm-blank')).toHaveText('No open port was assigned to these containers.');
 });
 
 test('gaps, failures and hostile names are shown as what they are', async ({page}) => {
