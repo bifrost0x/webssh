@@ -1847,6 +1847,7 @@
         ['settingReachabilityUsers', 'host_reachability_users'],
         ['settingRequirePostQuantum', 'ssh_require_post_quantum'],
         ['settingHostSharing', 'host_sharing_enabled'],
+        ['settingServiceMap', 'service_map_enabled'],
     ];
     const SIGN_IN_PROTECTION_FIELDS = [
         ['signInUsernameLimit', 'login_username_limit'],

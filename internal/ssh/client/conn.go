@@ -35,6 +35,9 @@ type Conn struct {
 	// the server confirmed their end.
 	execMu    sync.Mutex
 	abandoned int
+	// forwards counts the forwarded connections, see maxForwards; guarded
+	// by execMu too.
+	forwards int
 }
 
 // Route is the network path of an ordinary connection, kept so that an

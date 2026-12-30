@@ -1,0 +1,19 @@
+name: immich
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v2
+    container_name: immich_server
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: immich, WHOAMI_PORT_NUMBER: "2283"}
+    volumes: ["/srv/photos:/data"]
+    depends_on: [database]
+    networks: [proxy, default]
+  database:
+    image: ghcr.io/immich-app/postgres:16
+    container_name: immich_postgres
+    restart: unless-stopped
+    environment: {WHOAMI_NAME: immich-db, WHOAMI_PORT_NUMBER: "5432"}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes: {pgdata: {}}
+networks:
+  proxy: {external: true}

@@ -1,0 +1,331 @@
+{
+ "scanned_at": 1798568091,
+ "hostname": "web-01",
+ "root": false,
+ "unstable": false,
+ "complete": false,
+ "sources": [
+  {
+   "kind": "docker",
+   "status": "denied"
+  },
+  {
+   "kind": "ports",
+   "status": "ok"
+  },
+  {
+   "kind": "nginx",
+   "node": "w:nginx",
+   "status": "ok",
+   "files": 9
+  },
+  {
+   "kind": "certificates",
+   "status": "ok"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "w:nginx",
+   "kind": "webserver",
+   "name": "nginx",
+   "state": "running",
+   "proxy": "nginx"
+  },
+  {
+   "id": "p:8082",
+   "kind": "program",
+   "name": "",
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8082,
+     "port": 8082,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "p:8081",
+   "kind": "program",
+   "name": "",
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8081,
+     "port": 8081,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  },
+  {
+   "id": "p:8083",
+   "kind": "program",
+   "name": "",
+   "publish": [
+    {
+     "address": "127.0.0.1",
+     "host_port": 8083,
+     "port": 8083,
+     "protocol": "tcp",
+     "everyone": false
+    }
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "id": "d0",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "blog.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "[::1]:8082",
+   "to": "p:8082",
+   "source": {
+    "file": "/etc/nginx/http.d/blog.conf",
+    "line": 6
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1799349108,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d1",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "intern.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "127.0.0.1:8082",
+   "to": "p:8082",
+   "source": {
+    "file": "/etc/nginx/http.d/blog.conf",
+    "line": 13
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1803755508,
+    "matches": false,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d2",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "stage.lab.test",
+   "path": "/",
+   "tls": false,
+   "reason": "variable",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 8
+   }
+  },
+  {
+   "id": "d3",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "wiki.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8099",
+   "reason": "engine",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 13
+   }
+  },
+  {
+   "id": "d4",
+   "proxy": "w:nginx",
+   "kind": "static",
+   "domain": "status.lab.test",
+   "path": "/",
+   "tls": false,
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 18
+   }
+  },
+  {
+   "id": "d5",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "twice.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8081",
+   "reason": "competing",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 23
+   }
+  },
+  {
+   "id": "d6",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "twice.lab.test",
+   "path": "/",
+   "tls": false,
+   "target": "127.0.0.1:8082",
+   "reason": "competing",
+   "source": {
+    "file": "/etc/nginx/http.d/misc.conf",
+    "line": 28
+   }
+  },
+  {
+   "id": "d7",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "shop.lab.test",
+   "path": "/",
+   "tls": true,
+   "target": "127.0.0.1:8081",
+   "to": "p:8081",
+   "source": {
+    "file": "/etc/nginx/http.d/shop.conf",
+    "line": 2
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1805483508,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  },
+  {
+   "id": "d8",
+   "proxy": "w:nginx",
+   "kind": "forward",
+   "domain": "shop.lab.test",
+   "path": "/api/",
+   "tls": true,
+   "target": "127.0.0.1:8083",
+   "to": "p:8083",
+   "source": {
+    "file": "/etc/nginx/http.d/shop.conf",
+    "line": 21
+   },
+   "cert": {
+    "status": "ok",
+    "not_after": 1805483508,
+    "matches": true,
+    "issuer": "Lab CA"
+   }
+  }
+ ],
+ "links": [],
+ "ports": [
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 22,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 22,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 80,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 80,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "0.0.0.0",
+   "port": 443,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::",
+   "port": 443,
+   "scope": "all"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 3306,
+   "scope": "local"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8081,
+   "scope": "local"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8082,
+   "scope": "local"
+  },
+  {
+   "protocol": "tcp",
+   "address": "::1",
+   "port": 8082,
+   "scope": "local"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.1",
+   "port": 8083,
+   "scope": "local"
+  },
+  {
+   "protocol": "tcp",
+   "address": "127.0.0.11",
+   "port": 39973,
+   "scope": "local"
+  },
+  {
+   "protocol": "udp",
+   "address": "127.0.0.11",
+   "port": 41703,
+   "scope": "local"
+  }
+ ],
+ "findings": [
+  {
+   "code": "competing",
+   "severity": "warning",
+   "route": "d5"
+  },
+  {
+   "code": "competing",
+   "severity": "warning",
+   "route": "d6"
+  },
+  {
+   "code": "cert_expires",
+   "severity": "warning",
+   "route": "d0",
+   "days": 9
+  },
+  {
+   "code": "cert_mismatch",
+   "severity": "warning",
+   "route": "d1"
+  }
+ ]
+}

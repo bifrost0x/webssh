@@ -1,4 +1,5 @@
-/* Realtime shim, area "insights": session insights and the runtime inventory.
+/* Realtime shim, area "insights": session insights, the runtime inventory and
+ * the service map.
  *
  * Part of the Socket.IO name table of realtime-catalog.js (shape described
  * there). The package that builds the area edits only this file.
@@ -31,6 +32,11 @@
                 payload: sample,
                 ack: result => result,
                 push: [['session_runtime_inventory', a => a]],
+            },
+            request_service_map: {
+                type: 'servicemap.scan',
+                payload: data => ({session_id: text(data?.session_id)}),
+                ack: result => result,
             },
         }),
     });

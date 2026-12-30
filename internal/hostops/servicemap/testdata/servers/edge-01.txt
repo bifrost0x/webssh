@@ -1,0 +1,463 @@
+@webssh-map 1
+@begin host
+|uid=0
+|name=edge-01
+
+@end host ok
+@begin addresses
+|lo 127.0.0.1/8
+|lo ::1/128
+|eth0 172.19.0.4/16
+|docker0 172.31.0.1/24
+|br-6fcbc45086a7 172.30.0.1/24
+|br-6fcbc45086a7 fe80::24f8:5cff:fee3:136a/64
+|veth8dd3f0b fe80::bc53:99ff:fed0:6467/64
+|br-c5d7e885e151 172.30.1.1/24
+|br-c5d7e885e151 fe80::2cf3:15ff:fe9f:9ad1/64
+|veth754582c fe80::b03a:c5ff:fed4:2dbb/64
+|vethefdff24 fe80::24de:7cff:fe5b:fb2f/64
+|veth4b3e425 fe80::d042:d2ff:fec1:1c46/64
+|veth0f6984d fe80::ac90:5fff:fe09:7a36/64
+|vethcf49155 fe80::e421:3bff:fe42:177b/64
+
+@end addresses ok
+@begin programs
+
+@end programs ok
+@begin ports
+|ss Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+|ss udp   UNCONN 0      0         127.0.0.11:54749      0.0.0.0:*   
+|ss tcp   LISTEN 0      4096         0.0.0.0:80         0.0.0.0:*    users:(("docker-proxy",pid=511,fd=8))
+|ss tcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=37,fd=6))
+|ss tcp   LISTEN 0      4096         0.0.0.0:443        0.0.0.0:*    users:(("docker-proxy",pid=526,fd=8))
+|ss tcp   LISTEN 0      4096      127.0.0.11:38381      0.0.0.0:*   
+|ss tcp   LISTEN 0      4096         0.0.0.0:5678       0.0.0.0:*    users:(("docker-proxy",pid=697,fd=8))
+|ss tcp   LISTEN 0      4096            [::]:80            [::]:*    users:(("docker-proxy",pid=517,fd=8))
+|ss tcp   LISTEN 0      128             [::]:22            [::]:*    users:(("sshd",pid=37,fd=7))
+|ss tcp   LISTEN 0      4096            [::]:443           [::]:*    users:(("docker-proxy",pid=534,fd=8))
+|ss tcp   LISTEN 0      4096            [::]:5678          [::]:*    users:(("docker-proxy",pid=703,fd=8))
+
+@end ports ok
+@begin hosts
+|127.0.0.1	localhost
+|::1	localhost ip6-localhost ip6-loopback
+|fe00::	ip6-localnet
+|ff00::	ip6-mcastprefix
+|ff02::1	ip6-allnodes
+|ff02::2	ip6-allrouters
+|172.19.0.4	edge-01
+
+@end hosts ok
+@begin docker
+|{"id":"9d382aed0148358a09e6761bfedc6fbde702d3438e7efed887ef83ade1051a25","name":"/gitea","image":"gitea/gitea:1.24","state":"running","started":"2026-12-29T18:16:34.078815409Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"apps_default","networks":[{"name":"apps_default","id":"c5d7e885e151c36f7861f5e7a3ef058d2fcdee0488b1fe7d4b77ee1aa8dd2dbb","aliases":["gitea","gitea"],"ip":"172.30.1.3","ip6":""},{"name":"web","id":"6fcbc45086a78898deb290de13a1cb8c8efaa7a89130493575c4eafd60381fc3","aliases":["gitea","gitea"],"ip":"172.30.0.6","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[{"type":"volume","name":"apps_gitea","source":"/var/lib/docker/volumes/apps_gitea/_data","target":"/data"},null],"labels":[["com.docker.compose.depends_on","gitea-db:service_started:false"],["com.docker.compose.project","apps"],["com.docker.compose.service","gitea"],["traefik.enable","true"],["traefik.http.routers.gitea.entrypoints","websecure"],["traefik.http.routers.gitea.rule","Host(`git.lab.test`)"],["traefik.http.routers.gitea.tls","true"],["traefik.http.services.gitea.loadbalancer.server.port","3000"],null],"options":[null],"envnames":[null]}
+|{"id":"5008a28da2b6590f1711fc0d49db6bf7acbd123a3d85c63e8c78322cee347c35","name":"/gitea-db","image":"postgres:17","state":"running","started":"2026-12-29T18:16:33.65218033Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"apps_default","networks":[{"name":"apps_default","id":"c5d7e885e151c36f7861f5e7a3ef058d2fcdee0488b1fe7d4b77ee1aa8dd2dbb","aliases":["gitea-db","gitea-db"],"ip":"172.30.1.2","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[{"type":"volume","name":"apps_gitea-db","source":"/var/lib/docker/volumes/apps_gitea-db/_data","target":"/var/lib/postgresql/data"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","apps"],["com.docker.compose.service","gitea-db"],null],"options":[null],"envnames":[null]}
+|{"id":"4190d7bcc2ed123ee29635772f0fe462133bc42907add2e51aefd3dd05532eca","name":"/n8n","image":"n8nio/n8n:2","state":"running","started":"2026-12-29T18:16:33.489012474Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"web","networks":[{"name":"web","id":"6fcbc45086a78898deb290de13a1cb8c8efaa7a89130493575c4eafd60381fc3","aliases":["n8n","n8n"],"ip":"172.30.0.3","ip6":""},null],"ports":{"5678/tcp":[{"HostIp":"0.0.0.0","HostPort":"5678"},{"HostIp":"::","HostPort":"5678"}],"80/tcp":null},"bindings":{"5678/tcp":[{"HostIp":"","HostPort":"5678"}]},"extrahosts":[],"mounts":[{"type":"volume","name":"apps_n8n","source":"/var/lib/docker/volumes/apps_n8n/_data","target":"/data/n8n"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","apps"],["com.docker.compose.service","n8n"],["traefik.enable","true"],["traefik.http.routers.n8n.entrypoints","web"],["traefik.http.routers.n8n.rule","Host(`n8n.lab.test`) && !PathPrefix(`/webhook-test`)"],["traefik.http.services.n8n.loadbalancer.server.port","5678"],null],"options":[null],"envnames":[null]}
+|{"id":"6142352f57038ea76fc5972287a91b76419cc8566ea60f8844854faafe352924","name":"/home-assistant","image":"homeassistant/home-assistant:2026","state":"running","started":"2026-12-29T18:16:33.792788145Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"web","networks":[{"name":"web","id":"6fcbc45086a78898deb290de13a1cb8c8efaa7a89130493575c4eafd60381fc3","aliases":["home-assistant","home-assistant"],"ip":"172.30.0.4","ip6":""},null],"ports":{"80/tcp":null},"bindings":{},"extrahosts":[],"mounts":[{"type":"bind","name":"","source":"/srv/homeassistant","target":"/config"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","apps"],["com.docker.compose.service","home-assistant"],null],"options":[null],"envnames":[null]}
+|{"id":"9e5b741de459431cbe7385e5dbb7f4935b06f423f96057c8a6ab522f627d5a2b","name":"/kuma","image":"uptime-kuma:2","state":"exited","started":"2026-12-29T18:16:33.917755564Z","finished":"2026-12-29T18:16:34.295452845Z","exit":2,"health":"","netmode":"web","networks":[{"name":"web","id":"6fcbc45086a78898deb290de13a1cb8c8efaa7a89130493575c4eafd60381fc3","aliases":["kuma","kuma"],"ip":"","ip6":""},null],"ports":{},"bindings":{},"extrahosts":[],"mounts":[null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","apps"],["com.docker.compose.service","kuma"],["traefik.enable","true"],["traefik.http.routers.kuma.entrypoints","web"],["traefik.http.routers.kuma.rule","Host(`uptime.lab.test`)"],["traefik.http.services.kuma.loadbalancer.server.port","3001"],null],"options":[null],"envnames":[null]}
+|{"id":"2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311","name":"/traefik","image":"traefik:v3.6","state":"running","started":"2026-12-29T18:16:33.00660407Z","finished":"0001-01-01T00:00:00Z","exit":0,"health":"","netmode":"web","networks":[{"name":"web","id":"6fcbc45086a78898deb290de13a1cb8c8efaa7a89130493575c4eafd60381fc3","aliases":["traefik","traefik"],"ip":"172.30.0.2","ip6":""},null],"ports":{"443/tcp":[{"HostIp":"0.0.0.0","HostPort":"443"},{"HostIp":"::","HostPort":"443"}],"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"80"},{"HostIp":"::","HostPort":"80"}]},"bindings":{"443/tcp":[{"HostIp":"","HostPort":"443"}],"80/tcp":[{"HostIp":"","HostPort":"80"}]},"extrahosts":[],"mounts":[{"type":"bind","name":"","source":"/srv/traefik/dynamic","target":"/etc/traefik/dynamic"},{"type":"bind","name":"","source":"/srv/traefik/traefik.yml","target":"/etc/traefik/traefik.yml"},{"type":"bind","name":"","source":"/var/run/docker.sock","target":"/var/run/docker.sock"},null],"labels":[["com.docker.compose.depends_on",""],["com.docker.compose.project","traefik"],["com.docker.compose.service","traefik"],null],"options":[null],"envnames":[null]}
+
+@count 6
+|=9d382aed0148358a09e6761bfedc6fbde702d3438e7efed887ef83ade1051a25 running 2026-12-29T18:16:34.078815409Z
+|=5008a28da2b6590f1711fc0d49db6bf7acbd123a3d85c63e8c78322cee347c35 running 2026-12-29T18:16:33.65218033Z
+|=4190d7bcc2ed123ee29635772f0fe462133bc42907add2e51aefd3dd05532eca running 2026-12-29T18:16:33.489012474Z
+|=6142352f57038ea76fc5972287a91b76419cc8566ea60f8844854faafe352924 running 2026-12-29T18:16:33.792788145Z
+|=9e5b741de459431cbe7385e5dbb7f4935b06f423f96057c8a6ab522f627d5a2b exited 2026-12-29T18:16:33.917755564Z
+|=2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311 running 2026-12-29T18:16:33.00660407Z
+
+@end docker ok
+@begin config nginx host
+@root /etc/nginx
+@file /etc/nginx/fastcgi.conf
+|
+|fastcgi_param  SCRIPT_FILENAME    $document_root$fastcgi_script_name;
+|fastcgi_param  QUERY_STRING       $query_string;
+|fastcgi_param  REQUEST_METHOD     $request_method;
+|fastcgi_param  CONTENT_TYPE       $content_type;
+|fastcgi_param  CONTENT_LENGTH     $content_length;
+|
+|fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+|fastcgi_param  REQUEST_URI        $request_uri;
+|fastcgi_param  DOCUMENT_URI       $document_uri;
+|fastcgi_param  DOCUMENT_ROOT      $document_root;
+|fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+|fastcgi_param  REQUEST_SCHEME     $scheme;
+|fastcgi_param  HTTPS              $https if_not_empty;
+|
+|fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+|fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+|
+|fastcgi_param  REMOTE_ADDR        $remote_addr;
+|fastcgi_param  REMOTE_PORT        $remote_port;
+|fastcgi_param  SERVER_ADDR        $server_addr;
+|fastcgi_param  SERVER_PORT        $server_port;
+|fastcgi_param  SERVER_NAME        $server_name;
+|
+|# PHP only, required if PHP was built with --enable-force-cgi-redirect
+|fastcgi_param  REDIRECT_STATUS    200;
+
+@eof
+@file /etc/nginx/fastcgi_params
+|
+|fastcgi_param  QUERY_STRING       $query_string;
+|fastcgi_param  REQUEST_METHOD     $request_method;
+|fastcgi_param  CONTENT_TYPE       $content_type;
+|fastcgi_param  CONTENT_LENGTH     $content_length;
+|
+|fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+|fastcgi_param  REQUEST_URI        $request_uri;
+|fastcgi_param  DOCUMENT_URI       $document_uri;
+|fastcgi_param  DOCUMENT_ROOT      $document_root;
+|fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+|fastcgi_param  REQUEST_SCHEME     $scheme;
+|fastcgi_param  HTTPS              $https if_not_empty;
+|
+|fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+|fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+|
+|fastcgi_param  REMOTE_ADDR        $remote_addr;
+|fastcgi_param  REMOTE_PORT        $remote_port;
+|fastcgi_param  SERVER_ADDR        $server_addr;
+|fastcgi_param  SERVER_PORT        $server_port;
+|fastcgi_param  SERVER_NAME        $server_name;
+|
+|# PHP only, required if PHP was built with --enable-force-cgi-redirect
+|fastcgi_param  REDIRECT_STATUS    200;
+
+@eof
+@file /etc/nginx/mime.types
+|
+|types {
+|    text/html                                        html htm shtml;
+|    text/css                                         css;
+|    text/xml                                         xml;
+|    image/gif                                        gif;
+|    image/jpeg                                       jpeg jpg;
+|    application/javascript                           js;
+|    application/atom+xml                             atom;
+|    application/rss+xml                              rss;
+|
+|    text/mathml                                      mml;
+|    text/plain                                       txt;
+|    text/vnd.sun.j2me.app-descriptor                 jad;
+|    text/vnd.wap.wml                                 wml;
+|    text/x-component                                 htc;
+|
+|    image/avif                                       avif;
+|    image/png                                        png;
+|    image/svg+xml                                    svg svgz;
+|    image/tiff                                       tif tiff;
+|    image/vnd.wap.wbmp                               wbmp;
+|    image/webp                                       webp;
+|    image/x-icon                                     ico;
+|    image/x-jng                                      jng;
+|    image/x-ms-bmp                                   bmp;
+|
+|    font/woff                                        woff;
+|    font/woff2                                       woff2;
+|
+|    application/java-archive                         jar war ear;
+|    application/json                                 json;
+|    application/mac-binhex40                         hqx;
+|    application/msword                               doc;
+|    application/pdf                                  pdf;
+|    application/postscript                           ps eps ai;
+|    application/rtf                                  rtf;
+|    application/vnd.apple.mpegurl                    m3u8;
+|    application/vnd.google-earth.kml+xml             kml;
+|    application/vnd.google-earth.kmz                 kmz;
+|    application/vnd.ms-excel                         xls;
+|    application/vnd.ms-fontobject                    eot;
+|    application/vnd.ms-powerpoint                    ppt;
+|    application/vnd.oasis.opendocument.graphics      odg;
+|    application/vnd.oasis.opendocument.presentation  odp;
+|    application/vnd.oasis.opendocument.spreadsheet   ods;
+|    application/vnd.oasis.opendocument.text          odt;
+|    application/vnd.openxmlformats-officedocument.presentationml.presentation
+|                                                     pptx;
+|    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+|                                                     xlsx;
+|    application/vnd.openxmlformats-officedocument.wordprocessingml.document
+|                                                     docx;
+|    application/vnd.wap.wmlc                         wmlc;
+|    application/wasm                                 wasm;
+|    application/x-7z-compressed                      7z;
+|    application/x-cocoa                              cco;
+|    application/x-java-archive-diff                  jardiff;
+|    application/x-java-jnlp-file                     jnlp;
+|    application/x-makeself                           run;
+|    application/x-perl                               pl pm;
+|    application/x-pilot                              prc pdb;
+|    application/x-rar-compressed                     rar;
+|    application/x-redhat-package-manager             rpm;
+|    application/x-sea                                sea;
+|    application/x-shockwave-flash                    swf;
+|    application/x-stuffit                            sit;
+|    application/x-tcl                                tcl tk;
+|    application/x-x509-ca-cert                       der pem crt;
+|    application/x-xpinstall                          xpi;
+|    application/xhtml+xml                            xhtml;
+|    application/xspf+xml                             xspf;
+|    application/zip                                  zip;
+|
+|    application/octet-stream                         bin exe dll;
+|    application/octet-stream                         deb;
+|    application/octet-stream                         dmg;
+|    application/octet-stream                         iso img;
+|    application/octet-stream                         msi msp msm;
+|
+|    audio/midi                                       mid midi kar;
+|    audio/mpeg                                       mp3;
+|    audio/ogg                                        ogg;
+|    audio/x-m4a                                      m4a;
+|    audio/x-realaudio                                ra;
+|
+|    video/3gpp                                       3gpp 3gp;
+|    video/mp2t                                       ts;
+|    video/mp4                                        mp4;
+|    video/mpeg                                       mpeg mpg;
+|    video/quicktime                                  mov;
+|    video/webm                                       webm;
+|    video/x-flv                                      flv;
+|    video/x-m4v                                      m4v;
+|    video/x-mng                                      mng;
+|    video/x-ms-asf                                   asx asf;
+|    video/x-ms-wmv                                   wmv;
+|    video/x-msvideo                                  avi;
+|}
+
+@eof
+@file /etc/nginx/nginx.conf
+|# /etc/nginx/nginx.conf
+|
+|user nginx;
+|
+|# Set number of worker processes automatically based on number of CPU cores.
+|worker_processes auto;
+|
+|# Configures a timeout for a graceful shutdown of worker processes (e.g. after
+|# a reload). When it expires, nginx closes all the connections still open.
+|# By default, there is no timeout, so old workers can run for a very long time.
+|#worker_shutdown_timeout 1m;
+|
+|# Enables the use of JIT for regular expressions to speed-up their processing.
+|pcre_jit on;
+|
+|# Configures default error logger.
+|error_log /var/log/nginx/error.log warn;
+|
+|# Includes files with directives to load dynamic modules.
+|include /etc/nginx/modules/*.conf;
+|
+|# Include files with config snippets into the root context.
+|include /etc/nginx/conf.d/*.conf;
+|
+|events {
+|	# The maximum number of simultaneous connections that can be opened by
+|	# a worker process.
+|	worker_connections 1024;
+|}
+|
+|http {
+|	# Includes mapping of file name extensions to MIME types of responses
+|	# and defines the default type.
+|	include /etc/nginx/mime.types;
+|	default_type application/octet-stream;
+|
+|	# Name servers used to resolve names at runtime (e.g. a variable in
+|	# proxy_pass or tcpsocket in Lua modules). Names in the configuration
+|	# are resolved at startup using the system resolver instead.
+|	# resolver 1.1.1.1 1.0.0.1 [2606:4700:4700::1111] [2606:4700:4700::1001];
+|
+|	# The init script generates a resolver from /etc/resolv.conf to
+|	# /run/nginx/resolver.conf. The wildcard prevents an error when it
+|	# doesn't exist. Use it or set resolver yourself, not both here.
+|	# include /run/nginx/resolver*.conf;
+|
+|	# Don't tell nginx version to the clients. Default is 'on'.
+|	server_tokens off;
+|
+|	# Specifies the maximum accepted body size of a client request, as
+|	# indicated by the request header Content-Length. If the stated content
+|	# length is greater than this size, then the client receives the HTTP
+|	# error code 413. Set to 0 to disable. Default is '1m'.
+|	#client_max_body_size 1m;
+|
+|	# Reset connections closed because of a timeout (or with code 444) instead
+|	# of closing them normally, so the socket memory is freed immediately.
+|	# Default is 'off'.
+|	reset_timedout_connection on;
+|
+|	# Sendfile copies data between one FD and other from within the kernel,
+|	# which is more efficient than read() + write(). Default is off.
+|	sendfile on;
+|
+|	# Causes nginx to attempt to send its HTTP response head in one packet,
+|	# instead of using partial frames. Default is 'off'.
+|	tcp_nopush on;
+|
+|
+|	# Enables the specified protocols. Default is TLSv1.2 TLSv1.3.
+|	#ssl_protocols TLSv1.2 TLSv1.3;
+|
+|	# Enables the specified ciphers for TLSv1.2 (TLSv1.3 cipher suites are
+|	# not affected). The default is 'HIGH:!aNULL:!MD5'.
+|	# TIP: To allow only ECDHE key exchange (forward secrecy) and AEAD
+|	#  ciphers, use: ECDHE+AESGCM:ECDHE+CHACHA20
+|	#ssl_ciphers HIGH:!aNULL:!MD5;
+|
+|	# Enables a shared SSL cache with size that can hold around 8000 sessions.
+|	# The cache is also used to automatically generate and rotate keys for TLS
+|	# session tickets. Default is 'none'.
+|	ssl_session_cache shared:SSL:2m;
+|
+|	# Specifies a time during which a client may reuse the session parameters
+|	# (it also determines how long the session ticket keys are used).
+|	# Default is '5m'.
+|	ssl_session_timeout 10m;
+|
+|
+|	# Enables or disables gzipping of responses. Default is 'off'.
+|	# NOTE: Compressing responses with secrets (e.g. CSRF tokens) over HTTPS
+|	#  may make them vulnerable to the BREACH attack.
+|	#gzip off;
+|
+|	# Minimum length of a response (from Content-Length) to be gzipped.
+|	# Default is '20'.
+|	gzip_min_length 1024;
+|
+|	# Enables gzipping of responses for the specified MIME types.
+|	# Default is 'text/html'.
+|	gzip_types
+|		application/atom+xml
+|		application/javascript
+|		application/json
+|		application/rss+xml
+|		application/xml
+|		image/svg+xml
+|		text/css
+|		text/javascript
+|		text/plain
+|		text/xml;
+|
+|	# Set the Vary HTTP header as defined in the RFC 2616. Default is 'off'.
+|	gzip_vary on;
+|
+|
+|	# Helper variable for proxying websockets.
+|	map $http_upgrade $connection_upgrade {
+|		default upgrade;
+|		'' close;
+|	}
+|
+|
+|	# Specifies the main log format.
+|	log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+|			'$status $body_bytes_sent "$http_referer" '
+|			'"$http_user_agent" "$http_x_forwarded_for"';
+|
+|	# Sets the path and format of the access log.
+|	access_log /var/log/nginx/access.log main;
+|
+|
+|	# Includes virtual hosts configs.
+|	include /etc/nginx/http.d/*.conf;
+|}
+
+@eof
+@file /etc/nginx/scgi_params
+|
+|scgi_param  REQUEST_METHOD     $request_method;
+|scgi_param  REQUEST_URI        $request_uri;
+|scgi_param  QUERY_STRING       $query_string;
+|scgi_param  CONTENT_TYPE       $content_type;
+|
+|scgi_param  DOCUMENT_URI       $document_uri;
+|scgi_param  DOCUMENT_ROOT      $document_root;
+|scgi_param  SCGI               1;
+|scgi_param  SERVER_PROTOCOL    $server_protocol;
+|scgi_param  REQUEST_SCHEME     $scheme;
+|scgi_param  HTTPS              $https if_not_empty;
+|
+|scgi_param  REMOTE_ADDR        $remote_addr;
+|scgi_param  REMOTE_PORT        $remote_port;
+|scgi_param  SERVER_PORT        $server_port;
+|scgi_param  SERVER_NAME        $server_name;
+
+@eof
+@file /etc/nginx/uwsgi_params
+|
+|uwsgi_param  QUERY_STRING       $query_string;
+|uwsgi_param  REQUEST_METHOD     $request_method;
+|uwsgi_param  CONTENT_TYPE       $content_type;
+|uwsgi_param  CONTENT_LENGTH     $content_length;
+|
+|uwsgi_param  REQUEST_URI        $request_uri;
+|uwsgi_param  PATH_INFO          $document_uri;
+|uwsgi_param  DOCUMENT_ROOT      $document_root;
+|uwsgi_param  SERVER_PROTOCOL    $server_protocol;
+|uwsgi_param  REQUEST_SCHEME     $scheme;
+|uwsgi_param  HTTPS              $https if_not_empty;
+|
+|uwsgi_param  REMOTE_ADDR        $remote_addr;
+|uwsgi_param  REMOTE_PORT        $remote_port;
+|uwsgi_param  SERVER_PORT        $server_port;
+|uwsgi_param  SERVER_NAME        $server_name;
+
+@eof
+
+@end config nginx host ok
+@begin config traefik 2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311
+@root /etc/traefik/dynamic
+@file /etc/traefik/dynamic/home.yml
+|http:
+|  routers:
+|    home:
+|      rule: "Host(`home.lab.test`)"
+|      entryPoints: [websecure]
+|      service: home
+|      middlewares:
+|        - auth
+|      tls: {}
+|    nas:
+|      rule: Host(`nas.lab.test`)
+|      entryPoints:
+|        - web
+|      service: nas
+|  middlewares:
+|    auth:
+|      basicAuth:
+|        users:
+|          - "admin:$apr1$never$leaves.the.server"
+|  services:
+|    home:
+|      loadBalancer:
+|        servers:
+|          - url: "http://home-assistant:8123"
+|    nas:
+|      loadBalancer:
+|        servers:
+|          - url: "http://192.0.2.40:5000"
+
+@eof
+
+@end config traefik 2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311 ok
+@begin config traefik 2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311
+@file /etc/traefik/traefik.yml
+|# Entry points
+|entryPoints:
+|  web:
+|    address: ":80"
+|  websecure:
+|    address: ":443"
+|providers:
+|  docker:
+|    exposedByDefault: false
+|    network: web
+|  file:
+|    directory: /etc/traefik/dynamic
+|    watch: false
+
+@eof
+
+@end config traefik 2b787b742091ec0a9a314952da1b8459a8181523bba426ba52e79c2b65bdd311 ok
+@end map ok

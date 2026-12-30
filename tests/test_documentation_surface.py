@@ -69,6 +69,7 @@ WIKI_PAGE_NAMES = {
     "Automation.md",
     "Saved-Passwords.md",
     "Shared-Hosts.md",
+    "X-ray-View.md",
     "Herdr-Integration.md",
     "Account-Access-Controls.md",
     "Configuration-Reference.md",

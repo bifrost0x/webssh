@@ -1,0 +1,17 @@
+{
+	local_certs
+	skip_install_trust
+}
+
+(common) {
+	encode gzip
+	header -Server
+}
+
+import sites/*.caddy
+
+www.lab.test {
+	import common
+	root * /srv/www
+	file_server
+}

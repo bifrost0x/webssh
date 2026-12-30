@@ -24,6 +24,7 @@ has the project overview and the source code.
 | Run commands on several hosts or on a schedule | [Automation](Automation) |
 | Save passwords for hosts | [Saved Passwords](Saved-Passwords) |
 | Let another account use a saved host | [Shared Hosts](Shared-Hosts) |
+| See what runs on a server and how it hangs together | [X-ray View](X-ray-View) |
 | Add users, LDAP, OIDC or GitHub sign-in | [Authentication Overview](Authentication-Overview) |
 | Configure every environment setting | [Configuration Reference](Configuration-Reference) |
 | Operate backups and recovery | [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation) |

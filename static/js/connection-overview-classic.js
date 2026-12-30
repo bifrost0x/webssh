@@ -271,6 +271,15 @@
             menu.append(toggle, select);
             return menu;
         }
+        function mapControl(host) {
+            const maps = win.ServiceMap;
+            if (!maps?.offered(win.ProfileManager?.getProfile(host.id))) return [];
+            const map = button(`${t('serviceMap.title')}: ${host.name}`, () => maps.openHost(host.id, map), 'overview-host-map');
+            map.dataset.overviewKey = `map:${host.id}`;
+            map.title = `${t('serviceMap.title')}. ${maps.hostHint()}`;
+            map.append(icon('layers'));
+            return [map];
+        }
         function hostButton(host) {
             const target = button(`${t('overview.openHost')}: ${host.name}`, () => launch(host.id));
             target.dataset.overviewKey = `host:${host.id}`;
@@ -334,7 +343,7 @@
                             : host.route === 'unavailable' ? (host.routeKind === 'socks' ? 'connection.socksProxyMissing' : 'overview.missingJump') : 'overview.noJump';
                         row.append(node('span', 'overview-route-unlinked', t(key)));
                     }
-                    row.append(hostButton(host), moveControl(host));
+                    row.append(hostButton(host), moveControl(host), ...mapControl(host));
                     list.append(row);
                 });
                 section.append(list);

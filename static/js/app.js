@@ -2343,12 +2343,14 @@
             return null;
         }
 
-        // Views first: the palette also works as a way to move between the main areas.
+        // What belongs to the open session, then the views: the palette also
+        // works as a way to move between the main areas.
         const navButton = id => {
             const button = document.getElementById(id);
             return button && !button.hidden && !button.disabled && button.getClientRects().length ? button : null;
         };
         const actions = [
+            { id: 'service-map', labelKey: 'serviceMap.title', descriptionKey: 'serviceMap.openHint', hint: '', available: () => window.ServiceMap, action: () => window.ServiceMap.openActive() },
             { id: 'view-overview', labelKey: 'overview.title', hint: '', available: () => navButton('overviewNavBtn'), action: () => navButton('overviewNavBtn')?.click() },
             { id: 'view-workspaces', labelKey: 'navigation.workspaces', hint: '', available: () => navButton('workspaceNavBtn'), action: () => navButton('workspaceNavBtn')?.click() },
             { id: 'view-hosts', labelKey: 'connectionAssets.hosts', hint: '', available: () => document.getElementById('manageProfilesBtn'), action: () => document.getElementById('manageProfilesBtn')?.click() },

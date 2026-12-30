@@ -1,0 +1,36 @@
+# Test servers for the service map. Only for this machine: every port is
+# bound to 127.0.0.1 and the servers run privileged engines of their own.
+name: webssh-map-lab
+x-server: &server
+  build: .
+  image: webssh-map-lab-server:local
+  privileged: true
+  volumes: ["./runtime:/runtime:ro"]
+  healthcheck:
+    test: ["CMD", "test", "-f", "/run/lab-ready"]
+    interval: 5s
+    retries: 60
+services:
+  docker-01:
+    <<: *server
+    hostname: docker-01
+    environment: {LAB_IMAGES: whoami npm}
+  web-01:
+    <<: *server
+    hostname: web-01
+    environment: {LAB_IMAGES: whoami}
+  edge-01:
+    <<: *server
+    hostname: edge-01
+    environment: {LAB_IMAGES: whoami traefik}
+  caddy-01:
+    <<: *server
+    hostname: caddy-01
+    environment: {LAB_IMAGES: whoami caddy}
+  webssh:
+    build: ../../..
+    image: webssh-map-lab:local
+    profiles: [webssh]
+    ports: ["127.0.0.1:${LAB_PORT_WEBSSH:-5055}:5000"]
+    volumes: ["webssh:/app/data", "./runtime/password:/run/lab-password:ro"]
+volumes: {webssh: {}}

@@ -28,6 +28,7 @@
 - [Automation](Automation)
 - [Saved Passwords](Saved-Passwords)
 - [Shared Hosts](Shared-Hosts)
+- [X-ray View](X-ray-View)
 - [Herdr Integration](Herdr-Integration)
 - [Tailscale SSH](Tailscale-SSH)
 

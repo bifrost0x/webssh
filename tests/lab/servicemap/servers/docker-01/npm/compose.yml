@@ -1,0 +1,19 @@
+name: npm
+services:
+  npm:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: npm
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "81:81"]
+    environment:
+      INITIAL_ADMIN_EMAIL: admin@lab.test
+      INITIAL_ADMIN_PASSWORD__FILE: /run/lab-password
+      DISABLE_IPV6: "true"
+    entrypoint: ["/bin/sh", "-c", "export INITIAL_ADMIN_PASSWORD=$$(cat /run/lab-password); unset INITIAL_ADMIN_PASSWORD__FILE; exec /init"]
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+      - /runtime/password:/run/lab-password:ro
+    networks: [proxy]
+networks:
+  proxy: {external: true}

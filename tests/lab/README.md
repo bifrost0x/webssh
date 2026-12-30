@@ -120,6 +120,11 @@ Limits of the stand-in:
   or `check` mode; Tailscale's authorization decision is not exercised.
 - A real tailnet test needs a Tailscale account and stays a residual risk.
 
+## Servers for the X-ray view
+
+[`servicemap/`](servicemap/README.md) starts four servers with their own
+container engines and web servers, and on request a WebSSH beside them.
+
 ## When lab tests fail
 
 The services have no restart policy. After a host restart or a stop, only

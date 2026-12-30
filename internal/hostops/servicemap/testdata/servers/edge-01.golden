@@ -1,0 +1,32 @@
+host edge-01 root=true unstable=false complete=true
+source docker - ok files=0 []
+source ports - ok files=0 []
+source traefik traefik ok files=2 []
+node container gitea gitea/gitea:1.24 state=running proxy= networks=[apps_default web] shares=0
+node container gitea-db postgres:17 state=running proxy= networks=[apps_default] shares=0
+node container home-assistant homeassistant/home-assistant:2026 state=running proxy= networks=[web] shares=0
+node container kuma uptime-kuma:2 state=exited proxy= networks=[web] shares=0
+node container n8n n8nio/n8n:2 state=running proxy= networks=[web] shares=0 0.0.0.0:5678->5678/tcp :::5678->5678/tcp
+node container traefik traefik:v3.6 state=running proxy=traefik networks=[web] shares=0 0.0.0.0:80->80/tcp :::80->80/tcp 0.0.0.0:443->443/tcp :::443->443/tcp
+node remote 192.0.2.40  state= proxy= networks=[] shares=0
+node volume apps_gitea  state= proxy= networks=[] shares=0
+node volume apps_gitea-db  state= proxy= networks=[] shares=0
+node volume /srv/homeassistant  state= proxy= networks=[] shares=0
+node volume apps_n8n  state= proxy= networks=[] shares=0
+node volume /srv/traefik/dynamic  state= proxy= networks=[] shares=0
+node volume /srv/traefik/traefik.yml  state= proxy= networks=[] shares=0
+route git.lab.test/ forward tls=true "gitea:3000" -> gitea  conditional=false :0 traefik.http.routers.gitea.rule
+route uptime.lab.test/ forward tls=false "kuma:3001" -> kuma  conditional=false :0 traefik.http.routers.kuma.rule
+route n8n.lab.test/ forward tls=false "n8n:5678" -> n8n  conditional=true :0 traefik.http.routers.n8n.rule
+route home.lab.test/ forward tls=true "home-assistant:8123" -> home-assistant  conditional=false /etc/traefik/dynamic/home.yml:3 
+route nas.lab.test/ forward tls=false "192.0.2.40:5000" -> 192.0.2.40  conditional=false /etc/traefik/dynamic/home.yml:10 
+link mount gitea -> apps_gitea /data
+link depends gitea -> gitea-db 
+link mount gitea-db -> apps_gitea-db /var/lib/postgresql/data
+link mount home-assistant -> /srv/homeassistant /config
+link mount n8n -> apps_n8n /data/n8n
+link mount traefik -> /srv/traefik/dynamic /etc/traefik/dynamic
+link mount traefik -> /srv/traefik/traefik.yml /etc/traefik/traefik.yml
+finding critical target_stopped kuma d1 port=0
+finding warning around_webserver n8n  port=5678
+finding info engine_access traefik  port=0

@@ -1,0 +1,49 @@
+host docker-01 root=true unstable=false complete=true
+source docker - ok files=0 []
+source ports - ok files=0 []
+source npm npm ok files=7 []
+node container grafana grafana/grafana:12 state=running proxy= networks=[tools_default] shares=0 0.0.0.0:3000->3000/tcp :::3000->3000/tcp
+node container immich_postgres ghcr.io/immich-app/postgres:16 state=running proxy= networks=[immich_default] shares=0
+node container immich_server ghcr.io/immich-app/immich-server:v2 state=running proxy= networks=[immich_default proxy] shares=0
+node container jellyfin jellyfin/jellyfin:10 state=running proxy= networks=[proxy] shares=0
+node container nextcloud nextcloud:31 state=running proxy= networks=[nextcloud_default proxy] shares=0
+node container nextcloud-db postgres:17 state=running proxy= networks=[nextcloud_default] shares=0 0.0.0.0:5432->5432/tcp :::5432->5432/tcp
+node container nextcloud-redis redis:8 state=running proxy= networks=[nextcloud_default] shares=0
+node container npm jc21/nginx-proxy-manager:latest state=running proxy=npm networks=[proxy] shares=0 0.0.0.0:80->80/tcp :::80->80/tcp 0.0.0.0:81->81/tcp :::81->81/tcp 0.0.0.0:443->443/tcp :::443->443/tcp
+node container paperless ghcr.io/paperless-ngx/paperless-ngx:2 state=exited proxy= networks=[proxy] shares=0
+node container vaultwarden vaultwarden/server:1.34 state=running proxy= networks=[proxy] shares=0
+node volume tools_grafana  state= proxy= networks=[] shares=0
+node volume immich_pgdata  state= proxy= networks=[] shares=0
+node volume /srv/photos  state= proxy= networks=[] shares=0
+node volume /srv/media  state= proxy= networks=[] shares=0
+node volume nextcloud_files  state= proxy= networks=[] shares=0
+node volume nextcloud_db  state= proxy= networks=[] shares=0
+node volume /srv/npm/data  state= proxy= networks=[] shares=0
+node volume /srv/npm/letsencrypt  state= proxy= networks=[] shares=0
+node volume /runtime/password  state= proxy= networks=[] shares=0
+node volume tools_paperless  state= proxy= networks=[] shares=0
+node volume tools_vault  state= proxy= networks=[] shares=0
+route cloud.lab.test/ forward tls=false "nextcloud:80" -> nextcloud  conditional=false /data/nginx/proxy_host/1.conf:67 
+route photos.lab.test/share forward tls=false "jellyfin:8096" -> jellyfin  conditional=false /data/nginx/proxy_host/2.conf:58 
+route photos.lab.test/ forward tls=false "immich-server:2283" -> immich_server  conditional=false /data/nginx/proxy_host/2.conf:96 
+route vault.lab.test/ forward tls=false "vaultwarden:80" -> vaultwarden  conditional=false /data/nginx/proxy_host/3.conf:67 
+route grafana.lab.test/ forward tls=false "172.31.0.1:3000" -> grafana  conditional=false /data/nginx/proxy_host/4.conf:67 
+route docs.lab.test/ forward tls=false "paperless:8000" -> paperless  conditional=false /data/nginx/proxy_host/5.conf:67 
+route media.lab.test/ forward tls=false "jellyfin:8096" -> jellyfin  conditional=false /data/nginx/proxy_host/6.conf:67 
+link mount grafana -> tools_grafana /var/lib/grafana
+link mount immich_postgres -> immich_pgdata /var/lib/postgresql/data
+link mount immich_server -> /srv/photos /data
+link depends immich_server -> immich_postgres 
+link mount jellyfin -> /srv/media /media
+link mount nextcloud -> nextcloud_files /var/www/html/data
+link depends nextcloud -> nextcloud-redis 
+link depends nextcloud -> nextcloud-db 
+link mount nextcloud-db -> nextcloud_db /var/lib/postgresql/data
+link mount npm -> /srv/npm/data /data
+link mount npm -> /srv/npm/letsencrypt /etc/letsencrypt
+link mount npm -> /runtime/password /run/lab-password
+link mount paperless -> tools_paperless /usr/src/paperless/data
+link mount vaultwarden -> tools_vault /data
+finding critical target_stopped paperless d5 port=0
+finding critical data_port_open nextcloud-db  port=5432
+finding warning around_webserver grafana  port=3000

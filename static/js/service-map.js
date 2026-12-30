@@ -1,0 +1,648 @@
+/* Service map of a connected server: the dialog with the map, the same
+   content as a list and the details beside it. A scan runs when the dialog
+   opens for a session the first time and on request; its result stays in
+   this tab and is gone with it. */
+(function (root) {
+    'use strict';
+
+    const doc = root.document;
+    const Model = root.ServiceMapModel;
+    const Text = root.ServiceMapText;
+    const View = root.ServiceMapView;
+    const {node, icon, button, iconButton, facts} = root.DetailView;
+    const {t} = Text;
+    const Layout = root.ServiceMapLayout;
+    const SCAN_MOTION = 900;
+    const NARROW = 760;
+    // One result per session, for as long as the session is open.
+    const results = new Map();
+    // A scan goes on when its dialog is closed; opening it again waits for the same answer.
+    const running = new Map();
+    let current = null;
+
+    const manager = () => (typeof SessionManager === 'undefined' ? null : SessionManager);
+    // A reading this young is shown again; opening the map later reads anew.
+    const FRESH = 60_000;
+    // From this age on the open map says that the server may have changed.
+    const OLD = 5 * 60_000;
+    const AGE_CHECK = 15_000;
+    const still = () => root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = ms => new Promise(resolve => root.setTimeout(resolve, ms));
+    const sessionOf = id => manager()?.getSession(id);
+    const ask = id => new Promise(resolve => {
+        const at = Date.now();
+        const tick = root.performance.now();
+        const guard = root.setTimeout(() => resolve({success: false, reason: 'timeout'}), 35000);
+        root.socket.emit('request_service_map', {session_id: id}, answer => {
+            root.clearTimeout(guard);
+            resolve({...(answer && typeof answer === 'object' ? answer : {success: false}), at, tick});
+        });
+    });
+    function request(id) {
+        if (!running.has(id)) running.set(id, ask(id).finally(() => running.delete(id)));
+        return running.get(id);
+    }
+    /** How old a reading is. After the clock was set back only the running time is left; it stands still in sleep. */
+    function ageOf({at, tick}) {
+        const [clock, run] = [Date.now() - at, root.performance.now() - tick];
+        return clock < -1000 ? {ms: Math.max(OLD, run), known: false} : {ms: Math.max(clock, run), known: true};
+    }
+    const heading = text => node('h3', '', text);
+    const dot = severity => node('span', `sm-dot is-${severity || 'ok'}`);
+
+    /** Where the focus goes after the dialog. Lists rebuild their buttons meanwhile and keep their keys. */
+    function wayBack(opener) {
+        // The buttons of a closed menu still have a box, but cannot take the focus.
+        const seen = element => element?.isConnected && element.getClientRects().length > 0 && element.checkVisibility?.() !== false;
+        if (!opener || seen(opener)) return opener;
+        const menu = opener.closest('details')?.querySelector('summary');
+        if (seen(menu)) return menu;
+        const name = ['key', 'compactKey', 'overviewKey'].find(key => opener.dataset[key]);
+        return name ? [...doc.querySelectorAll(`[data-${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`)]
+            .find(element => element.dataset[name] === opener.dataset[name] && seen(element)) : null;
+    }
+
+    function open(sessionId, opener = doc.activeElement) {
+        const session = sessionOf(sessionId);
+        if (!session?.connected || current) {
+            if (!session?.connected) root.showNotification?.(t('noSession', 'The X-ray view reads the server live and needs an open SSH session. Connect to a host first.'), 'info');
+            return;
+        }
+        current = createDialog(sessionId, session, opener);
+    }
+
+    function createDialog(sessionId, session, opener) {
+        const state = {view: root.innerWidth < NARROW ? 'list' : 'map', page: 0, selected: null, whatIf: false, only: false, busy: false, reason: ''};
+        // The host to connect again, should this session end.
+        const hosts = root.ProfileManager?.profiles || [];
+        const owner = root.SavedHostRoute.ownerId(session, hosts);
+        const profileId = hosts.some(item => item.id === owner) ? owner : null;
+        let kept = results.get(sessionId);
+        const dialog = node('dialog', 'service-map-dialog');
+        dialog.setAttribute('aria-labelledby', 'serviceMapTitle');
+        const title = node('h2', '', t('title', 'X-ray view'));
+        title.id = 'serviceMapTitle';
+        const host = node('span', 'sm-host', session.displayName || manager().profileNameFor(session) || session.host);
+        const read = node('span', 'sm-read');
+        const names = node('div', 'sm-names');
+        names.append(title, host, read);
+        const views = node('div', 'sm-views');
+        views.setAttribute('role', 'group');
+        views.setAttribute('aria-label', t('viewLabel', 'View'));
+        const viewButtons = [['map', 'layers', 'Map'], ['list', 'view_list', 'List']].map(([name, glyph, fallback]) => {
+            const element = button(glyph, t(name, fallback), 'btn btn-secondary', () => { state.view = name; render(); });
+            element.dataset.view = name;
+            views.append(element);
+            return element;
+        });
+        const only = button('filter_list', t('onlyFindings', 'Only findings'), 'btn btn-secondary sm-only', () => { state.only = !state.only; render(); });
+        const rescan = button('refresh', t('rescan', 'Scan again'), 'btn btn-secondary sm-rescan', () => scan());
+        const close = iconButton('close', t('close', 'Close X-ray view'), () => dialog.close(), 'btn-icon sm-close');
+        const header = node('header', 'sm-header');
+        header.append(names, views, only, rescan, close);
+        const main = node('section', 'sm-main');
+        const side = node('aside', 'sm-side');
+        const body = node('div', 'sm-body');
+        body.append(main, side);
+        const status = node('p', 'sr-only');
+        status.setAttribute('role', 'status');
+        const stale = node('div', 'sm-stale');
+        stale.hidden = true;
+        dialog.append(header, stale, body, status);
+        let drawing = null;
+        let drawn = '';
+
+        const columnsNow = () => Layout.columnsFor(main.clientWidth - 8);
+        const pagesNow = () => { const {good, most} = columnsNow(); return Model.pages(model(), good, most); };
+        const model = () => kept?.model;
+        const pick = ref => {
+            state.selected = state.selected === ref ? null : ref;
+            state.whatIf = false;
+            const at = state.selected ? pagesNow().findIndex(page => Model.shows(model(), page, ref)) : -1;
+            if (at >= 0 && !Model.shows(model(), pagesNow()[state.page] || [], ref)) state.page = at;
+            render();
+            if (root.innerWidth < NARROW) (state.selected ? side.querySelector('.sm-back') : main).focus?.();
+        };
+
+        async function scan() {
+            if (state.busy) return;
+            // The pressed button is disabled or replaced meanwhile; keys must not reach the page behind.
+            const pressed = doc.activeElement;
+            main.focus({preventScroll: true});
+            Object.assign(state, {busy: true, reason: '', selected: null, whatIf: false, page: 0});
+            render();
+            status.textContent = t('scanning', 'Reading the server…');
+            const [answer] = await Promise.all([request(sessionId), still() ? null : wait(SCAN_MOTION)]);
+            state.busy = false;
+            if (answer.success && answer.map) {
+                kept = {model: Model.read(answer.map), at: answer.at, tick: answer.tick};
+                if (sessionOf(sessionId)) results.set(sessionId, kept);
+            } else {
+                state.reason = answer.reason || 'unavailable';
+            }
+            if (!dialog.isConnected) return;
+            render(true);
+            if (doc.activeElement === main && pressed !== main && dialog.contains(pressed) && !pressed.disabled) pressed.focus({preventScroll: true});
+            if (!state.reason) status.textContent = overview();
+            else if (!kept) status.textContent = failure();
+        }
+
+        const failure = () => t(`fail.${state.reason}`, t('fail.unavailable', 'The server could not be read through this session. Check whether it is still connected.'));
+        function overview() {
+            const count = Text.findingList(model()).length;
+            return count ? t('count', 'Findings: {count}', {count}) : t('clear', 'Nothing found in the areas that were checked');
+        }
+
+        function render(fresh = false) {
+            const ready = Boolean(model()) && !state.busy;
+            viewButtons.forEach(item => {
+                item.setAttribute('aria-pressed', String(item.dataset.view === state.view));
+                item.disabled = !ready;
+            });
+            only.setAttribute('aria-pressed', String(state.only));
+            only.disabled = !ready;
+            renderAge();
+            dialog.classList.toggle('has-choice', Boolean(state.selected) && ready);
+            dialog.dataset.state = state.busy ? 'busy' : ready ? 'ready' : 'failed';
+            if (!ready) {
+                drawn = '';
+                renderWaiting();
+                return;
+            }
+            const focused = side.contains(doc.activeElement);
+            if (state.view === 'map') renderMap(fresh); else { drawn = ''; renderList(); }
+            renderSide();
+            if (focused && !side.contains(doc.activeElement)) side.querySelector('button')?.focus({preventScroll: true});
+        }
+
+        const alive = () => Boolean(sessionOf(sessionId)?.connected) && root.socket?.connected !== false;
+
+        /** Closes the map, then does what needs the page behind it. */
+        function leave(then) {
+            dialog.addEventListener('close', then, {once: true});
+            dialog.close();
+        }
+
+        /** What brings the connection back. Nothing without WebSSH itself: its sessions return with it. */
+        function wayToSession() {
+            if (root.socket?.connected === false) return [];
+            if (profileId) {
+                return [button('link', t('reconnect', 'Connect again'), 'btn btn-primary', () => leave(() => root.ServiceMap.openHost(profileId, null)))];
+            }
+            return sessionOf(sessionId) ? [button('terminal', t('toSession', 'Go to the session'), 'btn btn-primary', () => leave(() => {
+                root.primaryWorkspaceController?.showWorkspaces();
+                manager().switchSession(sessionId);
+            }))] : [];
+        }
+
+        /** How old the map is, and whether it can still be read anew. */
+        function renderAge() {
+            const lost = !alive();
+            rescan.disabled = state.busy || lost;
+            const shown = kept && !state.busy;
+            const {ms: age, known} = shown ? ageOf(kept) : {ms: 0, known: true};
+            const time = shown ? Text.moment(kept.at) : '';
+            read.textContent = shown ? `${t('readAt', 'Read: {time}', {time})}${known && age >= FRESH ? ` (${Text.ago(age)})` : ''}` : '';
+            const kind = !shown ? '' : lost ? 'lost' : state.reason ? 'failed' : age >= OLD ? 'old' : '';
+            const key = kind && [kind, state.reason, root.socket?.connected, time, Boolean(sessionOf(sessionId))].join();
+            if (stale.dataset.key === key) return;
+            const focused = stale.contains(doc.activeElement);
+            stale.dataset.key = key;
+            stale.dataset.kind = kind;
+            stale.hidden = !kind;
+            const from = t('stateOf', 'You see the state of {time}.', {time});
+            const text = {lost: `${t('lost', 'No connection to the server.')} ${from}`, failed: `${failure()} ${from}`,
+                old: t('old', 'The server may have changed since this reading.')}[kind];
+            stale.replaceChildren(...(kind ? [icon(kind === 'lost' ? 'link_off' : kind === 'old' ? 'schedule' : 'error_outline'), node('span', '', text),
+                ...(kind === 'lost' ? wayToSession() : [button('refresh', kind === 'old' ? t('rescan', 'Scan again') : t('retry', 'Try again'), 'btn btn-secondary', () => scan())])] : []));
+            status.textContent = kind ? text : '';
+            if (focused) (stale.querySelector('button') || main).focus({preventScroll: true});
+        }
+
+        /** The connection or the age changed. */
+        function refresh() {
+            if (kept || state.busy) renderAge(); else render();
+        }
+
+        function renderWaiting() {
+            const key = [state.busy, state.reason, alive(), root.socket?.connected, Boolean(sessionOf(sessionId))].join();
+            if (side.dataset.waiting === key) return;
+            const focused = side.contains(doc.activeElement);
+            side.dataset.waiting = key;
+            const note = node('div', 'sm-message');
+            if (state.busy) {
+                note.append(node('strong', '', t('scanning', 'Reading the server…')),
+                    node('p', '', t('scanningHint', 'This only reads, with the rights of the SSH user {user}.', {user: session.username})));
+                main.replaceChildren(...(root.innerWidth < NARROW ? [] : [View.waiting(columnsNow().good)]));
+            } else if (!alive()) {
+                note.append(icon('link_off', 'sm-failed'), node('strong', '', t('lostEmpty', 'No connection to the server. The X-ray view reads live and needs an open SSH session.')), ...wayToSession());
+                main.replaceChildren();
+            } else {
+                note.append(icon('error_outline', 'sm-failed'), node('strong', '', failure()),
+                    button('refresh', t('retry', 'Try again'), 'btn btn-primary', () => scan()));
+                main.replaceChildren();
+            }
+            side.replaceChildren(note);
+            if (focused) (note.querySelector('button') || main).focus({preventScroll: true});
+        }
+
+        // Map
+
+        function lights() {
+            const {selected} = state;
+            if (!selected) {
+                if (!state.only) return {};
+                const lit = new Set();
+                for (const finding of model().findings) {
+                    if (finding.node) lit.add(`node:${finding.node}`);
+                    const route = model().routes.find(item => item.id === finding.route);
+                    if (route) lit.add(`route:${route.id}`).add(Model.domainRef(route));
+                }
+                return {lit};
+            }
+            if (state.whatIf) {
+                const id = Model.split(selected)[1];
+                const affected = Model.affected(model(), id);
+                return {selected, lit: Model.fallen(model(), id, affected), failed: Model.fallen(model(), id, {...affected, likely: {nodes: [], routes: []}})};
+            }
+            return {selected, lit: Model.trail(model(), selected)};
+        }
+
+        function renderMap(fresh) {
+            const {good} = columnsNow();
+            const pages = pagesNow();
+            // Another width divides the columns anew: the one that came first stays in view.
+            if (good !== state.columns) {
+                const held = item => [item.route?.id, item.node].join();
+                state.page = Math.max(0, pages.findIndex(items => items.some(item => held(item) === state.first || (state.selected && Model.shows(model(), [item], state.selected)))));
+                state.columns = good;
+            }
+            const page = pages[state.page] || pages[0];
+            state.first = page.length ? [page[0].route?.id, page[0].node].join() : '';
+            const key = [kept.at, pages.length, ...page.map(item => item.route?.id || item.node)].join('/');
+            if (!page.length) {
+                const note = node('div', 'sm-message');
+                note.append(node('strong', '', t('empty', 'No web server and no container was found that the map can show.')));
+                main.replaceChildren(note);
+                return;
+            }
+            if (drawn !== key) {
+                const focused = doc.activeElement?.dataset?.ref;
+                const closed = fresh && !still();
+                drawing = View.draw(model(), page, {pick, closed});
+                const scroll = node('div', 'sm-scroll');
+                scroll.append(drawing.element);
+                const foot = node('div', 'sm-foot');
+                foot.append(...(pages.length > 1 ? [pager(pages)] : []));
+                main.replaceChildren(scroll, foot);
+                if (closed) root.requestAnimationFrame(() => root.requestAnimationFrame(drawing.open));
+                drawn = key;
+                if (focused) [...main.querySelectorAll('[data-ref]')].find(item => item.dataset.ref === focused)?.focus({preventScroll: true});
+            }
+            drawing.update(lights());
+            const foot = main.querySelector('.sm-foot');
+            foot.querySelector('.sm-legend')?.remove();
+            foot.prepend(View.legend(drawing, state.whatIf));
+            // The legend takes its lines first; the map gets the room that is left.
+            fit();
+        }
+
+        function pager(pages) {
+            const bar = node('nav', 'sm-pager');
+            bar.setAttribute('aria-label', t('map', 'Map'));
+            const before = pages.slice(0, state.page).reduce((sum, item) => sum + item.length, 0);
+            const total = pages.reduce((sum, item) => sum + item.length, 0);
+            const go = (step, name) => {
+                state.page += step;
+                state.selected = null;
+                state.whatIf = false;
+                render();
+                const next = main.querySelector(`[data-go="${name}"]`);
+                (next?.disabled ? main.querySelector('[data-go]:not(:disabled)') : next)?.focus({preventScroll: true});
+            };
+            const step = (glyph, name, label, by, off) => {
+                const element = iconButton(glyph, label, () => go(by, name));
+                element.dataset.go = name;
+                element.disabled = off;
+                return element;
+            };
+            bar.append(step('chevron_left', 'previous', t('previous', 'Previous part'), -1, state.page === 0),
+                node('span', '', t('page', '{from} to {to} of {total}', {from: before + 1, to: before + pages[state.page].length, total})),
+                step('chevron_right', 'next', t('next', 'Next part'), 1, state.page === pages.length - 1));
+            return bar;
+        }
+
+        /** The map shrinks to the room there is, down to where its names stay readable. */
+        function fit() {
+            const scroll = main.querySelector('.sm-scroll');
+            if (!scroll || !drawing) return;
+            const {offsetWidth: width, offsetHeight: height} = drawing.element;
+            const across = (scroll.clientWidth - 8) / width;
+            // Two columns are the least that shows a way, so on a small phone they shrink further.
+            const least = drawing.element.dataset.columns === '2' ? Math.min(Layout.SMALLEST, across) : Layout.SMALLEST;
+            const scale = Math.min(1.25, Math.max(least, Math.min(across, (scroll.clientHeight - 8) / height)));
+            drawing.element.style.zoom = String(Math.floor(scale * 100) / 100);
+        }
+
+        // List
+
+        function row(ref, severity, name, detail, tag) {
+            const element = node('button', 'sm-row');
+            element.type = 'button';
+            element.dataset.ref = ref;
+            element.setAttribute('aria-pressed', String(state.selected === ref));
+            const copy = node('span', 'sm-row-copy');
+            copy.append(node('strong', '', name), ...(detail ? [node('small', '', detail)] : []));
+            element.append(dot(severity), copy, ...(tag ? [node('span', 'sm-tag', tag)] : []));
+            element.addEventListener('click', () => pick(ref));
+            return element;
+        }
+        function section(title, items) {
+            if (!items.length) return null;
+            const element = node('section', 'sm-section');
+            const rows = node('div', 'sm-rows');
+            rows.append(...items);
+            element.append(heading(title), rows);
+            return element;
+        }
+
+        function renderList() {
+            const m = model();
+            const keep = ref => !state.only || Boolean(Model.severity(m, ref));
+            const entries = Model.columns(m).flatMap(group => group.items).filter(({route}) => route)
+                .map(({route}) => ({route, ref: `route:${route.id}`, severity: Model.severity(m, `route:${route.id}`) || (route.to && Model.severity(m, `node:${route.to}`))}))
+                .filter(({severity}) => !state.only || severity)
+                .map(({route, ref, severity}) => row(ref, severity, Text.entryName(route),
+                    `${Text.webName(m.nodes.get(route.proxy))} → ${Text.targetName(m, route)}`, Text.level(m, route)));
+            const containers = [...m.nodes.values()].filter(item => item.kind === 'container' && keep(`node:${item.id}`))
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.nodeName(item), item.image, Text.stateName(item)));
+            // A web server whose entries could not be read has no other line here.
+            const servers = [...m.nodes.values()].filter(item => item.kind === 'webserver' && !m.routes.some(route => route.proxy === item.id) && keep(`node:${item.id}`))
+                .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.webName(item), '', ''));
+            const focused = doc.activeElement?.dataset?.ref;
+            const top = main.querySelector('.sm-list')?.scrollTop || 0;
+            const list = node('div', 'sm-list');
+            list.append(...[section(t('sectionEntries', 'Domains and their targets'), entries),
+                section(t('sectionContainers', 'Containers'), containers),
+                section(t('layerWeb', 'Web server'), servers),
+                state.only ? null : section(t('sectionPorts', 'Open ports of the server'), ports(m))].filter(Boolean));
+            if (!list.childNodes.length) list.append(node('p', 'sm-hint', overview()));
+            main.replaceChildren(list);
+            list.scrollTop = top;
+            if (focused) [...list.querySelectorAll('[data-ref]')].find(item => item.dataset.ref === focused)?.focus({preventScroll: true});
+        }
+
+        /** The listeners; the same port over IPv4 and IPv6 is one row. */
+        function ports(m) {
+            const seen = new Map();
+            for (const port of m.ports) {
+                const owner = port.node && m.nodes.get(port.node) ? Text.nodeName(m.nodes.get(port.node)) : port.program || '';
+                const key = `${port.protocol}/${port.port}/${port.scope}/${owner}/${port.scope === 'one' ? port.address : ''}`;
+                if (!seen.has(key)) seen.set(key, {...port, owner});
+            }
+            return [...seen.values()].sort((a, b) => a.port - b.port).map(port => {
+                const element = node('div', 'sm-row');
+                const copy = node('span', 'sm-row-copy');
+                copy.append(node('strong', '', `${port.port}/${port.protocol}`), ...(port.owner ? [node('small', '', port.owner)] : []));
+                element.append(copy, node('span', 'sm-tag', port.scope === 'one' ? port.address : t(`scope.${port.scope}`, port.scope)));
+                return element;
+            });
+        }
+
+        // Details
+
+        function renderSide() {
+            delete side.dataset.waiting;
+            side.replaceChildren(...(state.selected ? details() : summary()));
+            side.scrollTop = 0;
+        }
+
+        function summary() {
+            const m = model();
+            const found = Text.findingList(m);
+            const parts = [node('h3', `sm-lead ${found.length ? `is-${found[0].finding.severity}` : 'is-ok'}`, overview())];
+            if (m.map.unstable) parts.push(node('p', 'sm-notice', t('unstable', 'Containers changed while the server was read. Scan again once it has settled.')));
+            if (Model.gaps(m).length) parts.push(node('p', 'sm-notice', t('incomplete', 'Not everything could be read. What is missing is listed under “Sources read”.')));
+            if (state.view === 'map') parts.push(node('p', 'sm-hint', t('pick', 'Choose a finding or a block of the map.')));
+            const rows = node('div', 'sm-rows');
+            rows.append(...found.map(({finding, title: name}) => row(Model.subject(finding), finding.severity, name)));
+            if (found.length) parts.push(rows);
+            parts.push(sources(m));
+            return parts;
+        }
+
+        function sources(m) {
+            const element = node('section', 'sm-section sm-sources');
+            element.append(heading(t('sectionSources', 'Sources read')));
+            const items = node('ul');
+            for (const source of m.sources) {
+                const item = node('li');
+                const line = node('div', 'sm-source');
+                line.append(node('strong', '', Text.sourceName(m, source)),
+                    node('span', `sm-tag${['ok', 'absent'].includes(source.status) ? '' : ' is-gap'}`, t(`status.${source.status}`, source.status)));
+                item.append(line);
+                for (const note of source.notes || []) {
+                    item.append(node('small', '', [t(`note.${note.code}`, note.code), note.at].filter(Boolean).join(': ')));
+                }
+                items.append(item);
+            }
+            element.append(items);
+            return element;
+        }
+
+        function chips(title, refs) {
+            if (!refs.length) return null;
+            const element = node('section', 'sm-section');
+            const list = node('div', 'sm-chips');
+            list.append(...refs.map(ref => {
+                const chip = node('button', 'sm-chip', Text.refName(model(), ref));
+                chip.type = 'button';
+                chip.addEventListener('click', () => pick(ref));
+                return chip;
+            }));
+            element.append(heading(title), list);
+            return element;
+        }
+
+        function details() {
+            const m = model();
+            const ref = state.selected;
+            const [kind, id] = Model.split(ref);
+            const back = button('arrow_back', t('back', 'Back to the overview'), 'btn btn-secondary sm-back', () => pick(ref));
+            if (state.whatIf) return [...failurePreview(m, id), back];
+            const kindText = kind === 'node' ? Text.kindName(m.nodes.get(id)) : kind === 'route' ? t('kindEntry', 'Web server entry')
+                : kind === 'data' ? t('kindVolume', 'Storage') : t('kindDomain', 'Domain');
+            const head = node('div', 'sm-title');
+            head.append(node('span', 'sm-kind', kindText), heading(Text.refName(m, ref)));
+            const parts = [head];
+            for (const finding of Model.findingsOf(m, ref)) {
+                const {title: name, hint} = Text.findingText(m, finding);
+                const box = node('div', `sm-finding is-${finding.severity}`);
+                box.append(node('strong', '', name), ...(hint ? [node('p', '', hint)] : []));
+                if (![...parts].some(item => item.textContent === box.textContent)) parts.push(box);
+            }
+            parts.push(...{node: nodeDetails, route: routeDetails, domain: domainDetails, data: dataDetails}[kind](m, id, ref));
+            if (kind === 'node') {
+                const start = button('bolt', t('whatIf', 'What fails without this?'), 'btn btn-primary sm-what-if', () => { state.whatIf = true; render(); });
+                parts.push(start);
+            }
+            return [...parts, back].filter(Boolean);
+        }
+
+        function nodeDetails(m, id) {
+            const item = m.nodes.get(id);
+            const linked = (from, to, link) => m.links.filter(entry => entry.kind === link && entry[from] === id).map(entry => `node:${entry[to]}`);
+            const unique = refs => [...new Set(refs)];
+            const published = unique((item.publish || []).map(bind => `${bind.everyone ? '' : `${bind.address.includes(':') ? `[${bind.address}]` : bind.address}:`}${bind.host_port} → ${bind.port}/${bind.protocol}`));
+            const running = item.state === 'running';
+            return [
+                facts([
+                    [t('stateLabel', 'State'), Text.stateName(item), item.health === 'unhealthy' || ['restarting', 'dead'].includes(item.state)],
+                    [t('since', 'Running since'), running && item.started && Text.when(item.started)],
+                    [t('ended', 'Stopped at'), item.state === 'exited' && item.finished && Text.when(item.finished)],
+                    [t('image', 'Image'), item.image], [t('project', 'Project'), item.project],
+                    [t('published', 'Published ports'), item.kind === 'container' && published.join(', ')],
+                    [t('network', 'Network'), (item.networks || []).join(', ')],
+                ]),
+                chips(t('reachedBy', 'Reached through'), m.routes.filter(route => route.to === id).map(route => `route:${route.id}`)),
+                chips(t('leadsTo', 'Leads to'), unique(m.routes.filter(route => route.proxy === id && route.to).map(route => `node:${route.to}`))),
+                chips(t('storage', 'Stores in'), unique(linked('from', 'to', 'mount'))),
+                chips(t('usedBy', 'Used by'), unique(linked('to', 'from', 'mount'))),
+                chips(t('needs', 'Configured start dependency'), unique(linked('from', 'to', 'depends'))),
+                chips(t('neededBy', 'Start dependency of'), unique(linked('to', 'from', 'depends'))),
+                chips(t('shares', 'Shares its network with'), (item.shares || []).filter(other => m.nodes.has(other)).map(other => `node:${other}`)),
+            ];
+        }
+
+        function certificate(route) {
+            if (!route.cert) return '';
+            if (route.cert.status !== 'ok') return t('certUnchecked', 'Not checked');
+            return t('certUntil', 'Valid until {date}, issued by {issuer}', {date: Text.when(route.cert.not_after, {dateStyle: 'medium'}), issuer: route.cert.issuer || '?'});
+        }
+
+        function routeDetails(m, id) {
+            const route = m.routes.find(item => item.id === id);
+            return [
+                Text.reason(route) && !Model.findingsOf(m, `route:${id}`).length && node('p', 'sm-notice', Text.reason(route)),
+                facts([
+                    [t('layerWeb', 'Web server'), Text.webName(m.nodes.get(route.proxy))],
+                    [t('target', 'Configured target'), route.target || (route.kind !== 'forward' && Text.targetName(m, route))],
+                    [t('certainty', 'Certainty'), Text.level(m, route)],
+                    [t('certificate', 'Certificate'), certificate(route)],
+                    [t('readFrom', 'Read from'), Text.evidence(m, route.source)],
+                ]),
+                route.conditional && node('p', 'sm-hint', t('conditional', 'The web server sets further conditions the map does not show.')),
+                chips(t('leadsTo', 'Leads to'), route.to ? [`node:${route.to}`] : []),
+                chips(t('layerWeb', 'Web server'), [`node:${route.proxy}`]),
+            ];
+        }
+
+        function domainDetails(m, id, ref) {
+            const own = m.routes.filter(route => Model.domainRef(route) === ref);
+            const certified = own.find(route => route.cert);
+            const rows = node('div', 'sm-rows');
+            rows.append(...own.map(route => row(`route:${route.id}`, Model.severity(m, `route:${route.id}`), route.path || '/', Text.targetName(m, route), Text.level(m, route))));
+            return [facts([[t('certificate', 'Certificate'), certified && certificate(certified)]]), rows];
+        }
+
+        const dataDetails = (m, id) => [
+            chips(t('usedBy', 'Used by'), [`node:${id}`]),
+            chips(t('kindVolume', 'Storage'), (m.mounts.get(id) || []).map(volume => `node:${volume}`)),
+        ];
+
+        function failurePreview(m, id) {
+            const {nodes, routes, likely, spared, unresolved} = Model.affected(m, id);
+            const names = from => [...new Set(from.map(route => Text.domainName(route)))];
+            const domains = names(routes);
+            const maybe = names(likely.routes).filter(name => !domains.includes(name));
+            const listed = values => {
+                const list = node('ul', 'sm-affected');
+                list.append(...values.map(name => node('li', '', name)));
+                return values.length ? list : null;
+            };
+            const held = set => [...set].filter(other => m.nodes.get(other).kind === 'container').map(other => `node:${other}`);
+            const head = node('div', 'sm-title');
+            head.append(node('span', 'sm-kind', Text.kindName(m.nodes.get(id))), heading(t('without', 'Without {name}', {name: Text.nodeName(m.nodes.get(id))})));
+            return [
+                head,
+                domains.length + nodes.size > 0 && heading(t('atLeast', 'At least affected')),
+                listed(domains),
+                chips(t('sectionContainers', 'Containers'), held(nodes)),
+                likely.nodes.size > 0 && heading(t('likely', 'Probably affected')),
+                likely.nodes.size > 0 && node('p', 'sm-hint', t('likelyWhy', 'Compose starts these only after {name}.', {name: Text.nodeName(m.nodes.get(id))})),
+                listed(maybe),
+                chips(t('sectionContainers', 'Containers'), held(likely.nodes)),
+                domains.length + maybe.length === 0 && node('p', '', t('atLeastNone', 'Nothing that was read shows an affected domain.')),
+                unresolved > 0 && node('p', 'sm-notice', t('unresolved', 'Not counted because their target is unclear: {count}', {count: unresolved})),
+                spared > 0 && node('p', 'sm-hint', t('spared', 'Also have another target: {count}', {count: spared})),
+                node('p', 'sm-hint', t('atLeastBasis', 'Worked out from recognised targets, mounted data and configured start dependencies. Connections inside the programs are not visible.')),
+                button('undo', t('whatIfEnd', 'End the preview'), 'btn btn-primary sm-what-if', () => { state.whatIf = false; render(); }),
+            ].filter(Boolean);
+        }
+
+        // The terminal behind the dialog must not get its keys.
+        dialog.addEventListener('keydown', event => event.stopPropagation());
+        main.tabIndex = -1;
+        main.setAttribute('aria-labelledby', 'serviceMapTitle');
+        const resized = new root.ResizeObserver(() => {
+            if (drawn && state.view === 'map' && columnsNow().good !== state.columns) render(); else fit();
+        });
+        resized.observe(main);
+        const aging = root.setInterval(refresh, AGE_CHECK);
+        dialog.addEventListener('close', () => {
+            resized.disconnect();
+            root.clearInterval(aging);
+            dialog.remove();
+            current = null;
+            root.dispatchEvent(new CustomEvent('service-map-closed'));
+            const back = wayBack(opener);
+            if (back) back.focus({preventScroll: true});
+            else if (doc.body.dataset.primaryWorkspace === 'workspaces') manager()?.focusActivePane?.();
+        });
+        doc.body.prepend(dialog);
+        dialog.showModal();
+        main.focus({preventScroll: true});
+        if (kept && ageOf(kept).ms < FRESH) render(); else scan();
+        return {refresh};
+    }
+
+    root.addEventListener('session-removed', event => {
+        results.delete(event.detail?.sessionId);
+        current?.refresh();
+    });
+    root.addEventListener('session-workspace-change', () => current?.refresh());
+    // The page creates its socket after this file; its own handlers run first.
+    root.addEventListener('load', () => ['connect', 'disconnect']
+        .forEach(name => root.socket?.on(name, () => root.setTimeout(() => current?.refresh(), 0))));
+
+    /** Whether the saved host was given another address since the session began. */
+    function moved(session, profile) {
+        // The server writes names with other characters its own way; they cannot be compared here.
+        if (!profile || /[^\x00-\x7f]/.test(profile.host)) return false;
+        const [then, now] = [session, profile].map(root.SavedHostRoute.endpointKey);
+        return Boolean(then && now) && then !== now;
+    }
+
+    /** The connected session of a saved host: the one in use, else the newest. */
+    function sessionFor(profileId) {
+        const hosts = root.ProfileManager?.profiles || [];
+        const profile = hosts.find(item => item.id === profileId);
+        const own = ([, session]) => session.connected && root.SavedHostRoute.ownerId(session, hosts) === profileId && !moved(session, profile);
+        const sessions = Object.entries(manager()?.sessions || {}).filter(own).map(([id]) => id);
+        const active = manager()?.getWorkspaceSession?.();
+        return sessions.includes(active) ? active : sessions.at(-1) || null;
+    }
+
+    /** What is known of the host of a session, for its platform. */
+    function hostOf(id) {
+        const session = sessionOf(id);
+        const saved = root.ProfileManager?.profiles?.find(item => item.id === session?.profileId);
+        return {...saved, ...(session?.detectedPlatform ? {detected_platform: session.detectedPlatform} : {})};
+    }
+    /** Windows has nothing the map can read. */
+    const readable = host => root.HostPlatform?.resolve(host)?.id !== 'windows';
+    const available = id => Boolean(sessionOf(id)?.connected) && !sessionOf(id).guest && root.socket?.connected !== false && readable(hostOf(id));
+
+    root.ServiceMap = {open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, available};
+}(window));

@@ -74,6 +74,10 @@ test('every key the pages and scripts look up literally exists in every language
         'broadcast-input.js': 'terminalSafety.',
         'terminal-paste-guard.js': 'terminalSafety.',
         'support-report.js': 'supportReport.',
+        'service-map.js': 'serviceMap.',
+        'service-map-entry.js': 'serviceMap.',
+        'service-map-text.js': 'serviceMap.',
+        'service-map-view.js': 'serviceMap.',
     };
     for (const file of [...files('internal/httpapi/pages', '.gohtml'), ...files('static/js', '.js')]) {
         const source = read(file);

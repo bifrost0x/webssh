@@ -588,6 +588,8 @@
                 return data;
             },
         });
+        const mapCard = byId('sessionDiagnosticsMapCard');
+        mapCard?.addEventListener('click', () => windowRef?.ServiceMap?.open(latestState.sessionId, mapCard));
         const managementTrigger = byId('sessionServerManagement');
         managementTrigger?.addEventListener('click', () => {
             windowRef?.ServerOperations?.open(latestState.sessionId, 'system');

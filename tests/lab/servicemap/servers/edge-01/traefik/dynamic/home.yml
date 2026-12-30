@@ -1,0 +1,28 @@
+http:
+  routers:
+    home:
+      rule: "Host(`home.lab.test`)"
+      entryPoints: [websecure]
+      service: home
+      middlewares:
+        - auth
+      tls: {}
+    nas:
+      rule: Host(`nas.lab.test`)
+      entryPoints:
+        - web
+      service: nas
+  middlewares:
+    auth:
+      basicAuth:
+        users:
+          - "admin:$apr1$never$leaves.the.server"
+  services:
+    home:
+      loadBalancer:
+        servers:
+          - url: "http://home-assistant:8123"
+    nas:
+      loadBalancer:
+        servers:
+          - url: "http://192.0.2.40:5000"

@@ -44,12 +44,16 @@ const (
 	// accounts. The administrator sets it (host_sharing_enabled); the
 	// upgrade never writes it. Default false.
 	PolicyHostSharing = "hosts.sharing"
+	// PolicyServiceMap shows accounts the service map of a connected host.
+	// The administrator sets it (service_map_enabled); the upgrade never
+	// writes it. Default false.
+	PolicyServiceMap = "hosts.service_map"
 )
 
 // RoleUser is the role of every account that is not an administrator.
 const RoleUser = "user"
 
-var policyKeys = []string{PolicyDiscovery, PolicyReachability, PolicyOriginIgnoreScheme, PolicyLegacySSHAlgorithms, PolicyTailnetFollowsSwitch, PolicyRequirePostQuantum, PolicyHostSharing}
+var policyKeys = []string{PolicyDiscovery, PolicyReachability, PolicyOriginIgnoreScheme, PolicyLegacySSHAlgorithms, PolicyTailnetFollowsSwitch, PolicyRequirePostQuantum, PolicyHostSharing, PolicyServiceMap}
 
 // Policy is the effective state of the derived settings.
 type Policy struct {
@@ -57,12 +61,13 @@ type Policy struct {
 	Discovery    []string
 	Reachability []string
 	// OriginIgnoreScheme, LegacySSHAlgorithms, TailnetFollowsSwitch,
-	// RequirePostQuantum and HostSharing are the switches above.
+	// RequirePostQuantum, HostSharing and ServiceMap are the switches above.
 	OriginIgnoreScheme   bool
 	LegacySSHAlgorithms  bool
 	TailnetFollowsSwitch bool
 	RequirePostQuantum   bool
 	HostSharing          bool
+	ServiceMap           bool
 }
 
 // Granted reports whether role holds a permission of roles; an
@@ -103,6 +108,7 @@ func policyOf(rows map[string]appRow) Policy {
 		TailnetFollowsSwitch: flag(PolicyTailnetFollowsSwitch),
 		RequirePostQuantum:   flag(PolicyRequirePostQuantum),
 		HostSharing:          flag(PolicyHostSharing),
+		ServiceMap:           flag(PolicyServiceMap),
 	}
 }
 

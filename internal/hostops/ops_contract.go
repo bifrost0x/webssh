@@ -2,6 +2,8 @@ package hostops
 
 import (
 	"context"
+	"net"
+	"net/netip"
 
 	"github.com/bifrost0x/webssh/internal/principal"
 	"github.com/bifrost0x/webssh/internal/ssh/remotecmd"
@@ -13,7 +15,10 @@ import (
 // session's connection. Done is closed when the session ends and
 // identifies it: a later session with the same ID is another session.
 type Live struct {
-	Exec      remotecmd.Executor
+	Exec remotecmd.Executor
+	// Forward connects to a listener of the host from the host itself; nil
+	// for a session without a connection of its own.
+	Forward   func(ctx context.Context, addr netip.AddrPort) (net.Conn, error)
 	Host      string
 	Port      int
 	Username  string
@@ -47,6 +52,12 @@ type Auditor interface {
 type Switches interface {
 	ServerOperationsEnabled(ctx context.Context) bool
 	HerdrEnabled(ctx context.Context) bool
+}
+
+// ServiceMapSwitch reads service_map_enabled from internal/settings. A
+// failure to read it counts as off.
+type ServiceMapSwitch interface {
+	ServiceMapEnabled(ctx context.Context) bool
 }
 
 // HerdrOverview decides the Herdr overview of a saved host of owner from

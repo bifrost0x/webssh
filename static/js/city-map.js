@@ -532,6 +532,12 @@
             if (reachable(target)) {
                 parts.push(action(target.state === 'live' ? tw('cityOpenSession', 'Open session') : tw('cityConnect', 'Connect'), 'od-city-connect',
                     () => enter(target)));
+                if (target.host && actions.mapOffered?.(target.host)) {
+                    const map = action(win.i18n?.t('serviceMap.title') || 'X-ray view', 'od-city-map', () => actions.openMap(target.host, map));
+                    map.title = win.ServiceMap.hostHint();
+                    map.dataset.key = `city-map:${target.host.id}`;
+                    parts.push(map);
+                }
             } else if (target.guest && target.state !== 'off') {
                 parts.push(action(tw('citySave', 'Save as host'), 'od-city-save', () => actions.saveGuest(target.node, target.guest)));
             }

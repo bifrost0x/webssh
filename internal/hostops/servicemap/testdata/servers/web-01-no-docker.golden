@@ -1,0 +1,19 @@
+host web-01 root=false unstable=false complete=false
+source docker - denied files=0 []
+source ports - ok files=0 []
+source nginx nginx ok files=9 []
+node webserver nginx  state=running proxy=nginx networks=[] shares=0
+node program p:8082  state= proxy= networks=[] shares=0 127.0.0.1:8082->8082/tcp
+node program p:8081  state= proxy= networks=[] shares=0 127.0.0.1:8081->8081/tcp
+node program p:8083  state= proxy= networks=[] shares=0 127.0.0.1:8083->8083/tcp
+route blog.lab.test/ forward tls=true "[::1]:8082" -> p:8082  conditional=false /etc/nginx/http.d/blog.conf:6 
+route intern.lab.test/ forward tls=true "127.0.0.1:8082" -> p:8082  conditional=false /etc/nginx/http.d/blog.conf:13 
+route stage.lab.test/ forward tls=false "" -> - variable conditional=false /etc/nginx/http.d/misc.conf:8 
+route wiki.lab.test/ forward tls=false "127.0.0.1:8099" -> - engine conditional=false /etc/nginx/http.d/misc.conf:13 
+route status.lab.test/ static tls=false "" -> -  conditional=false /etc/nginx/http.d/misc.conf:18 
+route twice.lab.test/ forward tls=false "127.0.0.1:8081" -> - competing conditional=false /etc/nginx/http.d/misc.conf:23 
+route twice.lab.test/ forward tls=false "127.0.0.1:8082" -> - competing conditional=false /etc/nginx/http.d/misc.conf:28 
+route shop.lab.test/ forward tls=true "127.0.0.1:8081" -> p:8081  conditional=false /etc/nginx/http.d/shop.conf:2 
+route shop.lab.test/api/ forward tls=true "127.0.0.1:8083" -> p:8083  conditional=false /etc/nginx/http.d/shop.conf:21 
+finding warning competing - d5 port=0
+finding warning competing - d6 port=0

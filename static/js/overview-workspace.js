@@ -427,7 +427,7 @@
         function createCityMap() {
             if (!win.CityMap) return null;
             return win.CityMap.create({doc, win, tw, bar: $('odCityAreas'), info: $('odCityInfo'), actions: {
-                connect, openGuest: connectGuest, guestLive: (host, guest) => Boolean(guestSession(host, guest)), clickConnects,
+                connect, ...(win.ServiceMap ? {mapOffered, openMap: (host, opener) => win.ServiceMap.openHost(host.id, opener)} : {}), openGuest: connectGuest, guestLive: (host, guest) => Boolean(guestSession(host, guest)), clickConnects,
                 saveGuest: (host, guest) => {
                     const stored = host.profile.guests?.items?.find(item => item.vmid === guest.vmid);
                     createHost({prefill: {name: guest.name || '', host: stored?.ips?.[0] || ''}});
@@ -636,6 +636,15 @@
             section.append(heading, list, node('small', 'od-host-profile-note', tw('profileNote', 'Only facts read when connecting. No monitoring, no sudo.')));
             return section;
         }
+        const mapOffered = host => Boolean(win.ServiceMap?.offered(host.profile));
+        function mapButton(host) {
+            const label = `${t('serviceMap.title', 'X-ray view')} ${host.name}`;
+            const element = button('od-map-button', label, () => win.ServiceMap.openHost(host.id, element));
+            element.title = win.ServiceMap.hostHint();
+            element.dataset.key = `map-card:${host.id}`;
+            element.append(icon('layers'), node('span', '', t('serviceMap.title', 'X-ray view')));
+            return element;
+        }
         /** What the details of a card show: the host profile and the configuration checks. */
         function hostDetails(host) {
             const context = node('section', 'od-host-context');
@@ -648,7 +657,13 @@
             const files = button('btn btn-secondary od-host-files', null, () => win.openHostFiles?.(host.id));
             files.dataset.key = `files:${host.id}`;
             files.append(icon('folder_open'), node('span', '', wf('openFiles', 'Open Files')));
-            return [files, hostGuests(host), hostProfile(host, identityOf(host)), context].filter(Boolean);
+            const map = mapOffered(host) && button('btn btn-secondary od-host-map', null, () => win.ServiceMap.openHost(host.id, map));
+            if (map) {
+                map.dataset.key = `map:${host.id}`;
+                map.title = win.ServiceMap.hostHint();
+                map.append(icon('layers'), node('span', '', t('serviceMap.title', 'X-ray view')));
+            }
+            return [files, map, hostGuests(host), hostProfile(host, identityOf(host)), context].filter(Boolean);
         }
         /** Every machine of a Proxmox host as last read; running containers open from here. */
         function hostGuests(host) {
@@ -894,6 +909,7 @@
                     meta.append(chip);
                 }
             }
+            if (mapOffered(host)) meta.append(mapButton(host));
             const favoriteLabel = host.favorite
                 ? tw('favoriteRemove', 'Remove {name} from favorites', {name: host.name})
                 : tw('favoriteAdd', 'Add {name} to favorites', {name: host.name});

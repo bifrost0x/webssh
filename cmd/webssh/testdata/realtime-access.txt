@@ -60,6 +60,7 @@ permissions.job.prepare	internal/automation	mutates=true	rate=-	max_payload=2523
 permissions.set	internal/automation	mutates=true	rate=-	max_payload=32768
 prompt.answer	internal/terminal	mutates=false	rate=-	max_payload=4096
 prompt.respond	internal/ssh/gateway	mutates=false	rate=-	max_payload=99328
+servicemap.scan	internal/hostops	mutates=false	rate=-	max_payload=1024
 session.keepalive	internal/realtime	mutates=false	rate=-	max_payload=64
 settings.confirm_close.set	internal/settings	mutates=true	rate=-	max_payload=256
 settings.disconnect_action.set	internal/settings	mutates=true	rate=-	max_payload=256

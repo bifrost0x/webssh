@@ -361,6 +361,7 @@ const ProfileManager = {
         if (action === 'context' && profile) window.HostContext?.open(profile.id, `${profile.name} · ${profile.username}@${profile.host}:${profile.port}`);
         if (action === 'copy-address' && profile) window.HostDetails?.copyAddress(profile);
         if (action === 'duplicate') this.duplicateProfile(profileId);
+        if (action === 'service-map' && profile) window.ServiceMap?.openHost(profileId, button);
         if (action === 'share' && profile) window.HostSharing?.open(profile);
         if (action === 'key-setup' && profile) window.KeySetup?.open(profile);
         if (action === 'delete') this.deleteProfile(profileId);
@@ -1556,6 +1557,7 @@ const ProfileManager = {
                 const actionMenuItems = document.createElement('div');
                 actionMenuItems.className = 'profile-action-menu-items';
                 [
+                    ...(window.ServiceMap?.offered(profile) ? [['service-map', this.t('serviceMap.title', 'X-ray view'), 'btn-secondary']] : []),
                     ['context', this.t('hostContext.title', 'Host context'), 'btn-secondary'],
                     ['edit', this.t('common.edit', 'Edit'), 'btn-secondary'],
                     ['duplicate', this.t('profiles.duplicate', 'Duplicate'), 'btn-secondary'],
