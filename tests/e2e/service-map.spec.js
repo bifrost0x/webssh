@@ -53,13 +53,23 @@ async function overviewLayout(page, value) {
 }
 
 test.beforeEach(({page}) => page.setDefaultTimeout(10_000));
-// The other specs of the run expect the page without it.
+// The other specs of the run see the page as it is by default, with the map.
 test.afterEach(async ({page}, testInfo) => {
-    if (!testInfo.title.startsWith('the map stays out')) await setServiceMap(page, false);
+    if (testInfo.title.startsWith('the map leaves')) await setServiceMap(page, true);
 });
 
-test('the map stays out of the page until an administrator allows it', async ({page}) => {
+test('the map is there by default', async ({page}) => {
     await login(page, 'e2e_admin', {workspace: false});
+    expect(await page.evaluate(() => typeof window.ServiceMap)).toBe('object');
+    await expect(page.locator('#sessionDiagnosticsMapCard')).toHaveCount(1);
+    await expect(page.locator('#contextMapBtn')).toHaveCount(1);
+});
+
+test('the map leaves the page when an administrator turns it off', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, false);
+    await page.goto('/');
+    await expect(page.locator('#contextDiagnosticsTab')).toHaveCount(1);
     expect(await page.evaluate(() => window.ServiceMap)).toBeUndefined();
     await expect(page.locator('#sessionDiagnosticsMapCard')).toHaveCount(0);
     await expect(page.locator('#contextMapBtn')).toHaveCount(0);

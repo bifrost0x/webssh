@@ -524,8 +524,8 @@ disconnecting established sessions; saved host options are retained.
 
 **X-ray view** in Administration → Integrations lets users read which domains,
 web servers, containers and volumes a connected server has and how they hang
-together. It is off by default, has no environment variable and requires
-administrator reauthentication. See [X-ray View](X-ray-View).
+together. It is on by default and has no environment variable; changing it
+requires administrator reauthentication. See [X-ray View](X-ray-View).
 
 **Require post-quantum key exchange** in Administration → SSH security offers
 only the hybrid `mlkem768x25519-sha256` key exchange on every SSH connection

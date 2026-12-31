@@ -4182,6 +4182,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "Erneut versuchen",
         "serviceMap.noSession": "Der Röntgenblick liest den Server live und braucht eine offene SSH-Sitzung. Verbinde dich zuerst mit einem Host.",
         "admin.serviceMap": "Röntgenblick",
-        "admin.serviceMapHint": "Zeigt, was auf einem verbundenen Server läuft und wie es zusammenhängt: Einträge der Webserver, Container, Daten und offene Ports. WebSSH liest dafür nur, mit den Rechten des SSH-Benutzers, ändert auf dem Server nichts und speichert das Ergebnis nicht. Jeder Durchgang steht im Audit-Log. Lade offene Arbeitsbereiche nach einer Änderung neu. Standardmäßig ausgeschaltet."
+        "admin.serviceMapHint": "Zeigt, was auf einem verbundenen Server läuft und wie es zusammenhängt: Einträge der Webserver, Container, Daten und offene Ports. WebSSH liest dafür nur, mit den Rechten des SSH-Benutzers, ändert auf dem Server nichts und speichert das Ergebnis nicht. Jeder Durchgang steht im Audit-Log. Lade offene Arbeitsbereiche nach einer Änderung neu. Standardmäßig eingeschaltet."
     }
 });

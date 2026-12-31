@@ -23,9 +23,9 @@ in Go. It runs on a separate channel of a session the user has open, takes no
 input from the page, uses no `sudo`, runs nothing inside a container and writes
 nothing. Environment variables of containers are removed by the query itself.
 The web servers are never asked to test or print their configuration, because
-that opens log files and can resolve names. It is off by default (policy
-`hosts.service_map` in `settings_app`), and each reading is audited. The button
-on a saved host without a session connects through the same path as **Connect**,
+that opens log files and can resolve names. An administrator can turn it off
+(policy `hosts.service_map` in `settings_app`), and each reading is audited. The
+button on a saved host without a session connects through the same path as **Connect**,
 with all its checks, and only then reads.
 
 **A line needs one target.** Names and addresses are resolved from the network
@@ -54,6 +54,10 @@ as text.
 hostile, and a few lines can include each other into millions. All readers draw
 on one budget of work and end with their caller. What is cut off becomes a
 note.
+
+**On by default** since 2026-12-31; it was off at first. A reading gives an
+account nothing its terminal on the same host does not already give. A choice
+an administrator stored before stays.
 
 ## Alternatives considered
 

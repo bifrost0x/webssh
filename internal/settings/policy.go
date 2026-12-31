@@ -46,7 +46,8 @@ const (
 	PolicyHostSharing = "hosts.sharing"
 	// PolicyServiceMap shows accounts the service map of a connected host.
 	// The administrator sets it (service_map_enabled); the upgrade never
-	// writes it. Default false.
+	// writes it. Default true: a reading needs a session the account has
+	// open and the rights of its SSH user.
 	PolicyServiceMap = "hosts.service_map"
 )
 
@@ -92,14 +93,16 @@ func policyOf(rows map[string]appRow) Policy {
 		slices.Sort(out)
 		return out
 	}
-	flag := func(key string) bool {
+	// A stored value that is no boolean counts as off, whatever the default.
+	flagOr := func(key string, def bool) bool {
 		r, ok := rows[key]
 		if !ok {
-			return false
+			return def
 		}
 		v, _ := asBool(r.value)
 		return v
 	}
+	flag := func(key string) bool { return flagOr(key, false) }
 	return Policy{
 		Discovery:            roles(PolicyDiscovery),
 		Reachability:         roles(PolicyReachability),
@@ -108,7 +111,7 @@ func policyOf(rows map[string]appRow) Policy {
 		TailnetFollowsSwitch: flag(PolicyTailnetFollowsSwitch),
 		RequirePostQuantum:   flag(PolicyRequirePostQuantum),
 		HostSharing:          flag(PolicyHostSharing),
-		ServiceMap:           flag(PolicyServiceMap),
+		ServiceMap:           flagOr(PolicyServiceMap, true),
 	}
 }
 
@@ -119,6 +122,19 @@ type Legacy struct {
 	// KeepLegacyScheme is realtime.KeepLegacySchemeRule evaluated once
 	// for the legacy configuration.
 	KeepLegacyScheme bool
+}
+
+// switchOf is the state of an administrator switch of policySwitches.
+func (p Policy) switchOf(key string) bool {
+	switch key {
+	case PolicyRequirePostQuantum:
+		return p.RequirePostQuantum
+	case PolicyHostSharing:
+		return p.HostSharing
+	case PolicyServiceMap:
+		return p.ServiceMap
+	}
+	return false
 }
 
 // Materialised is one derived setting as the migration report lists it

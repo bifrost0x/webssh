@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -311,27 +312,40 @@ func TestAdminRequirePostQuantum(t *testing.T) {
 	}
 }
 
-// The same rules apply to the X-ray view.
+// The X-ray view is on until an administrator with a step-up grant turns it
+// off, and stays off then.
 func TestAdminServiceMap(t *testing.T) {
 	t.Parallel()
 	f := newAdmin(t, Environment{})
-	if _, body := f.do(t, f.admin, http.MethodGet, "", false); body[SettingServiceMap] != false {
+	if _, body := f.do(t, f.admin, http.MethodGet, "", false); body[SettingServiceMap] != true {
 		t.Fatalf("default %v", body[SettingServiceMap])
 	}
-	if code, _ := f.do(t, principaltest.User(2), http.MethodPost, `{"service_map_enabled":true}`, true); code != 403 {
+	if code, _ := f.do(t, principaltest.User(2), http.MethodPost, `{"service_map_enabled":false}`, true); code != 403 {
 		t.Fatalf("user %d", code)
 	}
-	if code, body := f.do(t, f.admin, http.MethodPost, `{"service_map_enabled":true}`, false); code != 403 || body["code"] != "step_up_required" {
+	if code, body := f.do(t, f.admin, http.MethodPost, `{"service_map_enabled":false}`, false); code != 403 || body["code"] != "step_up_required" {
 		t.Fatalf("without step-up %d %v", code, body)
 	}
-	if app, _ := f.h.Settings.App(t.Context()); app.Policy.ServiceMap {
+	if app, _ := f.h.Settings.App(t.Context()); !app.Policy.ServiceMap {
 		t.Fatal("changed by a refused request")
+	}
+	f.post(t, `{"service_map_enabled":true}`) // as it is already, so no warning
+	if code, body := f.post(t, `{"service_map_enabled":false}`); code != 200 || body[SettingServiceMap] != false {
+		t.Fatalf("off %d %v", code, body)
+	}
+	if app, _ := f.h.Settings.App(t.Context()); app.Policy.ServiceMap {
+		t.Fatal("on although it was turned off")
 	}
 	if code, body := f.post(t, `{"service_map_enabled":true}`); code != 200 || body[SettingServiceMap] != true {
 		t.Fatalf("on %d %v", code, body)
 	}
 	if app, _ := f.h.Settings.App(t.Context()); !app.Policy.ServiceMap || app.Policy.HostSharing {
 		t.Fatalf("policy %+v", app.Policy)
+	}
+	const changed = " APPLICATION_FEATURE_CHANGED adminuser1featureservice_map_enabledenabled"
+	want := []string{"INFO" + changed + "true", "INFO" + changed + "false", "WARNING" + changed + "true"}
+	if !slices.Equal(f.audit.events, want) {
+		t.Errorf("audit %q, want %q", f.audit.events, want)
 	}
 }
 
