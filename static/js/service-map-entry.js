@@ -8,6 +8,7 @@
     const {t} = root.ServiceMapText;
     // The id of the host whose map opens as soon as its session is there.
     let wanted = null;
+    let from = null; // what was pressed for it
     // The sessions there were before; the one the attempt brings is another.
     let before = new Set();
 
@@ -24,7 +25,7 @@
             && root.SavedHostRoute.ownerId(item, hosts) === wanted).map(([id]) => id).at(-1);
         if (!session && connecting()) return;
         wanted = null;
-        if (session) root.ServiceMap.open(session, null);
+        if (session) root.ServiceMap.open(session, from); else root.ServiceMap.forget();
     }
     // The page finishes with the connection, its dialog and the new session first.
     const settleSoon = () => { if (wanted) root.setTimeout(settle, 0); };
@@ -41,13 +42,26 @@
         if (wanted !== profileId || !connecting()) {
             const known = Object.entries(manager()?.sessions || {}).filter(([, item]) => item.connected).map(([id]) => id);
             const started = root.launchProfileForPane?.(profileId);
-            if (!started || started === 'rejected') return;
-            wanted = profileId;
+            if (!started || started === 'rejected') {
+                root.ServiceMap.forget();
+                return;
+            }
+            [wanted, from] = [profileId, opener];
             before = new Set(known);
             const name = root.ProfileManager?.profiles?.find(item => item.id === profileId)?.name || '';
             root.showNotification?.(t('connecting', 'The X-ray view reads live. WebSSH connects to {host} first and opens the map after that.', {host: name}), 'info');
         }
         root.primaryWorkspaceController?.showWorkspaces();
+    }
+
+    /** The form for a new host, filled with what is known of a machine. */
+    function saveHost(prefill) {
+        const hosts = root.ProfileManager;
+        if (!hosts?.openEditor || !root.primaryWorkspaceController?.open('hosts', doc.getElementById('profileManagementModal'))) return;
+        hosts.loadKeys?.();
+        root.JumpHostManager?.load?.();
+        root.SocksProxyManager?.load?.();
+        hosts.openEditor(null, {prefill});
     }
 
     const offered = profile => Boolean(profile) && root.ServiceMap.readable(profile);
@@ -102,7 +116,7 @@
     // The page creates its socket after this file. The platform of a session arrives after its start.
     root.addEventListener('load', () => ['connect', 'disconnect', 'host_platform']
         .forEach(name => root.socket?.on(name, () => root.setTimeout(sync, 0))));
-    Object.assign(root.ServiceMap, {openHost, openActive, offered,
+    Object.assign(root.ServiceMap, {openHost, openActive, offered, saveHost,
         hostHint: () => t('hostHint', 'Reads live what runs on this host. That needs an SSH session; without one it connects first.')});
     sync();
 }(window));

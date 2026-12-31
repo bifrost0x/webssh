@@ -66,6 +66,9 @@ type SessionInfo struct {
 	// a session on the host itself, and GuestName its name, if known.
 	Guest     int    `json:"guest,omitempty"`
 	GuestName string `json:"guest_name,omitempty"`
+	// Container is the name of the Docker container the session runs in,
+	// "" for a session on the host itself. Guest is ContainerGuest then.
+	Container string `json:"container,omitempty"`
 	// LastSeq is the sequence of the last output chunk; terminal.attach
 	// with after_seq = LastSeq replays nothing.
 	LastSeq uint64 `json:"last_seq"`
@@ -75,6 +78,11 @@ type SessionInfo struct {
 	// Hello.Persistent (no connection yet).
 	FileSource *FileSource `json:"file_source,omitempty"`
 }
+
+// ContainerGuest stands in SessionInfo.Guest for a Docker container. No VMID
+// is that low, so a page that does not know Container shows a container, not
+// a session on the host, and its attempt to connect again is refused.
+const ContainerGuest = 1
 
 // Auth types of terminal.open.
 const (
@@ -134,6 +142,9 @@ type OpenTarget struct {
 	// Guest asks for the root shell of a container (VMID) on the saved
 	// Proxmox host instead of the host's login shell.
 	Guest int `json:"guest,omitzero"`
+	// Container asks for a shell in the Docker container of this name on
+	// the target instead of its login shell.
+	Container string `json:"container,omitzero"`
 	// Startup is what runs after the connection is made (the
 	// post-connect fields of ssh_connect); nil runs nothing.
 	Startup *Startup `json:"startup,omitzero"`

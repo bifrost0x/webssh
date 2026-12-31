@@ -28,6 +28,13 @@ func serveropsArea() extension {
 				HerdrPerMinute: sys.cfg.Terminal.MaxConnectionsPerUser * 12}
 			sys.realtime.Mount(diag.Routes()...)
 			maps := &hostops.ServiceMaps{Sessions: live, Switch: switches, Audit: sys.audit, App: hosts.ServiceOfImage, Log: sys.log}
+			if refresh := sys.optional.refreshMachines; refresh != nil {
+				maps.Machines = func(owner int64, id string) {
+					if s, err := sys.terminal.SessionConn(owner, id); err == nil && s.ProfileID != "" {
+						refresh(owner, s)
+					}
+				}
+			}
 			sys.realtime.Mount(maps.Routes()...)
 			return nil
 		},

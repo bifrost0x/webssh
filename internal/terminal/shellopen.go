@@ -47,6 +47,9 @@ func (m *Manager) startProgram(ctx context.Context, h remoteHost, t client.Targe
 	case guest.vmid != 0:
 		sh, err := openGuest(ctx, h, guest, rows, cols)
 		return opened{shell: sh}, err
+	case guest.docker != "":
+		sh, err := openContainer(ctx, h, guest, rows, cols)
+		return opened{shell: sh}, err
 	case plan.use:
 		// Probe on a separate channel: no error text to match, and tmux's
 		// first screen is not swallowed.

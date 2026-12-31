@@ -9,6 +9,9 @@
     const Model = root.ServiceMapModel;
     const Text = root.ServiceMapText;
     const View = root.ServiceMapView;
+    const Machines = root.ServiceMapMachines;
+    // What the server accepts as the name of a container.
+    const CONTAINER_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
     const {node, icon, button, iconButton, facts} = root.DetailView;
     const {t} = Text;
     const SCAN_MOTION = 900;
@@ -20,6 +23,9 @@
     // A scan goes on when its dialog is closed; opening it again waits for the same answer.
     const running = new Map();
     let current = null;
+    // The maps left for a look into one of their machines, outermost first, and the host looked into.
+    let trail = [];
+    let diving = null;
     // The view chosen in this tab; before that the one of the account.
     let chosen = '';
     const VIEWS = [['zones', 'shield', 'Zones'], ['flow', 'account_tree', 'Flow'], ['rings', 'track_changes', 'Rings'], ['list', 'view_list', 'List']];
@@ -87,6 +93,10 @@
             if (!session?.connected) root.showNotification?.(t('noSession', 'The X-ray view reads the server live and needs an open SSH session. Connect to a host first.'), 'info');
             return;
         }
+        const owner = root.SavedHostRoute.ownerId(session, root.ProfileManager?.profiles || []);
+        // Any other map starts a way of its own.
+        if (!diving || diving.profileId !== owner) trail = [];
+        diving = null;
         current = createDialog(sessionId, session, opener, aim);
     }
 
@@ -104,7 +114,7 @@
         const host = node('span', 'sm-host', session.displayName || manager().profileNameFor(session) || session.host);
         const read = node('span', 'sm-read');
         const names = node('div', 'sm-names');
-        names.append(title, host, read);
+        names.append(title, ...crumbs(), host, read);
         const views = node('div', 'sm-views');
         views.setAttribute('role', 'group');
         views.setAttribute('aria-label', t('viewLabel', 'View'));
@@ -130,9 +140,52 @@
         dialog.append(header, stale, body, status);
         let drawing = null;
         let drawn = '';
+        let going = false; // closed for something else, not to be left
         let listed = 0; // the width the list was drawn for
 
-        const model = () => kept?.model;
+        let joined = {};
+        /** The reading with the machines WebSSH knows; they change without a new reading. */
+        function model() {
+            if (!kept) return undefined;
+            const [profiles, jumps, socks] = [root.ProfileManager?.profiles || [], root.JumpHostManager?.jumpHosts || [], root.SocksProxyManager?.socksProxies || []];
+            const same = joined.from === kept.model && joined.profiles === profiles && joined.jumps === jumps && joined.socks === socks;
+            if (!same) joined = {from: kept.model, profiles, jumps, socks, model: Machines.join(kept.model, Machines.around({profiles, jumps, socks}, owner))};
+            for (const item of joined.model.nodes.values()) if (item.machine) item.live = Boolean(liveOf(item.machine));
+            return joined.model;
+        }
+        /** What the map shows of the machines, to tell whether it has to be drawn again. */
+        const machineKey = m => JSON.stringify([m?.machinesAt, [...(m?.nodes.values() || [])].filter(item => item.machine)]);
+        /** The open terminal of a machine: in it through its Proxmox host, or over SSH. */
+        const guestOf = machine => (machine.vmid && machine.type === 'lxc' && manager()?.guestSession?.(machine.nodeId, machine.vmid)?.id) || null;
+        const liveOf = machine => guestOf(machine) || (machine.hostId && sessionFor(machine.hostId)) || null;
+
+        /** The maps this one was reached through; a press leads back to them. */
+        function crumbs() {
+            if (!trail.length) return [];
+            const way = node('nav', 'sm-crumbs');
+            way.setAttribute('aria-label', t('trail', 'Way through the machines'));
+            trail.forEach((step, index) => {
+                const back = button('arrow_back', step.name, 'btn btn-secondary', () => {
+                    const before = trail.slice(0, index);
+                    leave(() => travel(step, before));
+                });
+                back.title = step.name;
+                way.append(back);
+            });
+            return [way];
+        }
+        /** Goes to the map of another host and keeps the way there. */
+        function travel(step, before) {
+            [trail, diving] = [before, {profileId: step.profileId}];
+            if (step.sessionId && sessionOf(step.sessionId)?.connected) open(step.sessionId, opener);
+            else if (step.profileId) root.ServiceMap.openHost(step.profileId, opener);
+            else forget();
+        }
+        const lookInside = hostId => {
+            const here = {sessionId, profileId, name: host.textContent};
+            const before = [...trail, here];
+            leave(() => travel({profileId: hostId}, before));
+        };
         const pick = ref => {
             state.selected = state.selected === ref ? null : ref;
             state.whatIf = false;
@@ -184,16 +237,21 @@
                 renderWaiting();
                 return;
             }
-            const focused = side.contains(doc.activeElement);
+            const focused = side.contains(doc.activeElement) ? doc.activeElement.textContent : null;
             if (drawnView(state.view)) renderMap(fresh); else { drawn = ''; renderList(); }
             renderSide();
-            if (focused && !side.contains(doc.activeElement)) side.querySelector('button')?.focus({preventScroll: true});
+            // Drawn again in the background, keys must not land on a button that opens something.
+            if (focused !== null && !side.contains(doc.activeElement)) {
+                const buttons = [...side.querySelectorAll('button')];
+                (buttons.find(item => item.textContent === focused) || side.querySelector('.sm-back') || (state.selected ? null : buttons[0]) || main).focus({preventScroll: true});
+            }
         }
 
         const alive = () => Boolean(sessionOf(sessionId)?.connected) && root.socket?.connected !== false;
 
         /** Closes the map, then does what needs the page behind it. */
         function leave(then) {
+            going = true;
             dialog.addEventListener('close', then, {once: true});
             dialog.close();
         }
@@ -376,6 +434,8 @@
             const containers = [...m.nodes.values()].filter(item => item.kind === 'container' && keep(`node:${item.id}`))
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.nodeName(item), item.image, Text.stateName(item)));
+            const machines = [...m.nodes.values()].filter(item => item.kind === 'machine' && keep(`node:${item.id}`))
+                .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.nodeName(item), `${Text.kindName(item)} · ${Text.machineId(item.machine)}`, item.live ? t('machineOpen', 'Terminal open') : Text.stateName(item) || t('state.unknown', 'State unknown')));
             // A web server whose entries could not be read has no other line here.
             const servers = [...m.nodes.values()].filter(item => Model.isBare(m, item.id) && keep(`node:${item.id}`))
                 .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.webName(item), item.names?.join(', ') || Text.entriesNote(m, item.id), ''));
@@ -384,6 +444,7 @@
             const list = node('div', 'sm-list');
             list.append(...[section(t('sectionEntries', 'Domains and their targets'), entries),
                 section(t('sectionContainers', 'Containers'), containers),
+                section(t('zone.machines', 'Machines on this host'), machines),
                 section(t('layerWeb', 'Web server'), servers),
                 state.only ? null : portSection(m)].filter(Boolean));
             if (!list.childNodes.length) list.append(node('p', 'sm-hint', overview()));
@@ -499,10 +560,71 @@
             parts.push(...{node: nodeDetails, route: routeDetails, domain: domainDetails, data: dataDetails, ports: portDetails}[kind](m, id, ref));
             // An account can hold the ports of programs that have nothing in common.
             if (kind === 'node' && m.nodes.get(id).kind !== 'unknown' && !m.nodes.get(id).account) {
-                const start = button('bolt', t('whatIf', 'What fails without this?'), 'btn btn-primary sm-what-if', () => { state.whatIf = true; render(); });
+                const leading = parts.some(part => part?.querySelector?.('.btn-primary'));
+                const start = button('bolt', t('whatIf', 'What fails without this?'), `btn ${leading ? 'btn-secondary' : 'btn-primary'} sm-what-if`, () => { state.whatIf = true; render(); });
                 parts.push(start);
             }
             return [...parts, back].filter(Boolean);
+        }
+
+        /** What can be done with a container or machine from here. Nothing happens before a press. */
+        function actions(item) {
+            const list = [];
+            const add = (glyph, words, then, primary = false) => list.push(button(glyph, words, `btn ${primary ? 'btn-primary' : 'btn-secondary'}`, () => leave(then)));
+            const machine = item.machine;
+            const lively = alive();
+            if (machine) {
+                const lxc = machine.vmid && machine.type === 'lxc';
+                const inside = guestOf(machine);
+                const connected = machine.hostId && sessionFor(machine.hostId);
+                // A saved host is opened itself: that another host claims its address proves nothing.
+                const direct = !lxc || (item.kind === 'remote' && Boolean(machine.hostId));
+                if (inside) add('terminal', t('toTerminal', 'Go to the open terminal'), () => show(inside), true);
+                else if (!direct && machine.openable) add('terminal', t('openTerminal', 'Open a terminal'), () => manager().openGuest(machine.nodeId, machine), true);
+                if (connected) add('terminal', inside ? t('toSession', 'Go to the session') : t('toTerminal', 'Go to the open terminal'), () => show(connected), direct && !inside);
+                else if (machine.hostId) add('login', t('connectHost', 'Connect over SSH'), () => { root.primaryWorkspaceController?.showWorkspaces(); root.launchProfileForPane?.(machine.hostId); }, direct && !inside);
+                const saved = root.ProfileManager?.profiles?.find(profile => profile.id === machine.hostId);
+                if (saved && root.ServiceMap.offered(saved)) {
+                    const dive = button('center_focus_strong', t('lookInside', 'Look inside'), 'btn btn-secondary', () => lookInside(saved.id));
+                    dive.title = root.ServiceMap.hostHint();
+                    list.push(dive);
+                }
+                if (!machine.hostId) add('add', t('saveHost', 'Save as a host'), () => root.ServiceMap.saveHost({name: machine.name || Text.machineId(machine), host: machine.ips?.[0] || ''}));
+            } else if (item.kind === 'container' && lively) {
+                if (item.state === 'running' && CONTAINER_NAME.test(item.name) && manager()?.opensContainers?.(sessionId)) {
+                    const open = manager().containerSession(sessionId, item.name);
+                    add('terminal', open ? t('toTerminal', 'Go to the open terminal') : t('openTerminal', 'Open a terminal'), () => manager().openContainer(sessionId, item.name), true);
+                }
+                if (root.ServerOperations && item.name) add('tune', t('manage', 'Logs and control'), () => { show(sessionId); root.ServerOperations.open(sessionId, 'container', {name: item.name}); });
+            }
+            if (!list.length) return null;
+            const element = node('div', 'sm-actions');
+            element.append(...list);
+            return element;
+        }
+        function show(id) {
+            root.primaryWorkspaceController?.showWorkspaces();
+            manager().switchSession(id);
+        }
+        /** What a machine is, and why some of it cannot be opened from here. */
+        function machineNotes(item) {
+            const {machine} = item;
+            if (!machine) return [];
+            const closed = machine.vmid && !machine.hostId && (machine.type !== 'lxc' && machine.status === 'stopped' ? t('vmOffHint', 'The virtual machine is switched off. It opens over SSH once it runs and is saved as a host.')
+                : machine.type !== 'lxc' ? t('vmHint', 'A virtual machine opens over SSH. Save it as a host first.')
+                : !machine.openable ? t('offHint', 'The container does not run, so no terminal can be opened in it.') : t('lxcHint', 'The terminal opens through the Proxmox host. To look inside the container, save it as a host of its own.'));
+            return [
+                item.kind === 'remote' ? node('p', 'sm-hint', t('recognised', 'Recognised by its address. The web server only names the address.')) : null,
+                facts([[t('address', 'Address'), item.address || machine.ips?.join(', ')], [t('number', 'Number'), machine.vmid && Text.machineId(machine)],
+                    [t('runsOn', 'Runs on'), item.kind === 'remote' && machine.nodeName], [t('savedHost', 'Saved host'), machine.hostName]]),
+                closed ? node('p', 'sm-hint', closed) : null,
+            ];
+        }
+
+        /** The state of a machine; that of another host's machine with the time it was read. */
+        function machineState({kind, machine}) {
+            const state = machine.status === 'unknown' ? t('stateUnread', 'Unknown') : Text.stateName({state: machine.status});
+            return kind === 'remote' && machine.checkedAt ? `${state} · ${t('readAt', 'Read: {time}', {time: Text.moment(machine.checkedAt)})}` : state;
         }
 
         function nodeDetails(m, id) {
@@ -513,12 +635,14 @@
             const running = item.state === 'running';
             const open = item.kind === 'container' ? [] : ports(m, id);
             return [
+                actions(item),
+                ...machineNotes(item),
                 item.kind === 'unknown' ? node('p', 'sm-notice', t('unknownHint', 'The server does not tell this SSH user which program holds these ports.')) : null,
                 ...presented(item),
                 section(t('source.ports', 'Open ports'), open),
                 assumedNote(m, id),
                 facts([
-                    [t('stateLabel', 'State'), Text.stateName(item), item.health === 'unhealthy' || ['restarting', 'dead'].includes(item.state)],
+                    [t('stateLabel', 'State'), Text.stateName(item) || (item.machine?.vmid && machineState(item)), item.health === 'unhealthy' || ['restarting', 'dead'].includes(item.state)],
                     [t('since', 'Running since'), running && item.started && Text.when(item.started)],
                     [t('ended', 'Stopped at'), item.state === 'exited' && item.finished && Text.when(item.finished)],
                     [t('image', 'Image'), item.image], [t('project', 'Project'), item.project],
@@ -636,6 +760,7 @@
             root.clearInterval(aging);
             dialog.remove();
             current = null;
+            if (!going) forget();
             root.dispatchEvent(new CustomEvent('service-map-closed'));
             const back = wayBack(opener);
             if (back) back.focus({preventScroll: true});
@@ -645,14 +770,34 @@
         dialog.showModal();
         main.focus({preventScroll: true});
         if (kept && ageOf(kept).ms < FRESH) { takeAim(); render(); reveal(); } else scan();
-        return {refresh};
+        /** The saved hosts, their machines or the open terminals changed. */
+        function changed() {
+            if (!kept || state.busy) return;
+            const before = machineKey(joined.model);
+            joined = {};
+            const m = model();
+            if (before === machineKey(m)) return;
+            const [kind, id] = Model.split(state.selected || '');
+            if (['node', 'data', 'ports'].includes(kind) && !m.nodes.has(id)) Object.assign(state, {selected: null, whatIf: false});
+            drawn = '';
+            const top = side.scrollTop;
+            render();
+            side.scrollTop = top;
+        }
+        return {refresh, changed};
+    }
+    /** Ends the way through the machines. */
+    function forget() {
+        trail = [];
+        diving = null;
     }
 
     root.addEventListener('session-removed', event => {
         results.delete(event.detail?.sessionId);
         current?.refresh();
     });
-    root.addEventListener('session-workspace-change', () => current?.refresh());
+    root.addEventListener('session-workspace-change', () => { current?.refresh(); current?.changed(); });
+    root.addEventListener('profile-list-change', () => current?.changed());
     // The page creates its socket after this file; its own handlers run first.
     root.addEventListener('load', () => ['connect', 'disconnect']
         .forEach(name => root.socket?.on(name, () => root.setTimeout(() => current?.refresh(), 0))));
@@ -702,5 +847,5 @@
 
     // The ways to the map come from service-map-entry.js. Without it there are none,
     // and the lists of hosts that ask for one still have to appear.
-    root.ServiceMap = {offered: () => false, impact, last, read: request, open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, fits, available};
+    root.ServiceMap = {offered: () => false, forget, impact, last, read: request, open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, fits, available};
 }(window));

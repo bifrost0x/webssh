@@ -131,3 +131,25 @@ for (const [name, options, ask] of [['a password session', {}, false], ['a sessi
         assert.equal(manager.pendingDisplayNames[manager.endpointKey('private.example', 22, 'test')], 'prod shell');
     });
 }
+
+test('a container opens on the server of the session, also after the saved host was changed', () => {
+    const SavedHostRoute = require('../../static/js/saved-host-route.js');
+    for (const [saved, wanted] of [[{host: 'private.example'}, 'p'], [{host: 'elsewhere.example'}, null], [null, null]]) {
+        const {manager, window} = setup();
+        const started = [];
+        Object.assign(window, {SavedHostRoute, startConnection: payload => started.push(payload)});
+        window.ProfileManager.profiles = saved ? [{id: 'p', port: 22, username: 'test', jump_host_id: 'bastion', ...saved}] : [];
+        manager.sessions.test.profileId = 'p';
+        manager.openContainer('test', 'web-1');
+        assert.deepEqual(started.map(item => [item.host, item.profile_id, item.guest]), [['private.example', wanted, 'web-1']]);
+        assert.equal(started[0].use_tmux, undefined);
+        // The tab it opened is found again.
+        manager.sessions.shell = {...manager.sessions.test, id: 'shell', profileId: wanted, guest: 'web-1', useTmux: false};
+        assert.equal(manager.containerSession('test', 'web-1')?.id, 'shell');
+        // An older tab does not follow the changed host to another server.
+        Object.assign(manager.sessions.shell, {profileId: 'p', connected: false});
+        window.ProfileManager.profilesLoaded = true;
+        manager.retryEndedSession('shell');
+        assert.deepEqual(started.slice(1).map(item => [item.host, item.profile_id, item.guest]), [['private.example', wanted, 'web-1']]);
+    }
+});

@@ -95,7 +95,8 @@
     // a terminal attempt went, details.hop which host refused the sign-in.
     function describeSSHError(data, translate, appRoot = '', { isAdmin = currentUserIsAdmin(), jumpHostName = '' } = {}) {
         // A host of another account: its owner has to act, not this user.
-        if (String(data?.reason || '').startsWith('host_share_')) {
+        // A container: what kept it from opening is known, too.
+        if (/^(host_share|container)_/.test(String(data?.reason || ''))) {
             return { message: translated(translate, `serverText.${data.reason}`, String(data.error || '')), type: 'error', duration: 12000 };
         }
         const refusedBy = data?.code === 'auth_failed' ? data.details?.hop ?? data.hop : null;

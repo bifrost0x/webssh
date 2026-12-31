@@ -183,7 +183,7 @@
             const element = doc.createElement('span');
             element.className = 'host-platform-icon material-icons';
             element.textContent = globalThis.HostIdentity?.ROLE_GLYPHS.container || 'view_in_ar';
-            element.title = `LXC ${session.guest}`;
+            element.title = typeof session.guest === 'string' ? `Docker ${session.guest}` : `LXC ${session.guest}`;
             element.setAttribute('role', 'img');
             element.setAttribute('aria-label', element.title);
             return element;
@@ -228,7 +228,7 @@
     function sessionIdentity(session, profile) {
         const Identity = globalThis.HostIdentity;
         if (session?.guest) {
-            return {role: 'container', glyph: Identity?.ROLE_GLYPHS.container || 'view_in_ar', label: `CT ${session.guest}`,
+            return {role: 'container', glyph: Identity?.ROLE_GLYPHS.container || 'view_in_ar', label: typeof session.guest === 'string' ? 'Docker' : `CT ${session.guest}`,
                 name: session.guestName || '', system: String(profile?.name || session.host || ''), virt: '', services: '', informative: true};
         }
         if (!Identity?.describe || !sameEndpoint(session, profile)) return null;

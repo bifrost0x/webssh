@@ -12,7 +12,7 @@
     const {node, icon} = root.DetailView;
     const {t} = Text;
     const LOGOS = {npm: 'nginxproxymanager', npmplus: 'nginxproxymanager', nginx: 'nginx', caddy: 'caddy', traefik: 'traefik'};
-    const GLYPHS = {remote: 'dns', program: 'terminal', webserver: 'alt_route', unknown: 'help_outline', volume: 'storage'};
+    const GLYPHS = {remote: 'dns', program: 'terminal', webserver: 'alt_route', unknown: 'help_outline', volume: 'storage', machine: 'desktop_windows'};
     // Moving light on more lines than this costs more than it shows.
     const PULSES = 60;
 
@@ -37,7 +37,7 @@
     function logo(item) {
         const id = item.app || LOGOS[item.proxy];
         const known = id && root.HostPlatform?.serviceAsset(id) ? root.HostPlatform.renderService(id) : null;
-        if (!known) return icon(GLYPHS[item.kind] || 'inventory_2', 'sm-logo');
+        if (!known) return icon(item.machine?.type === 'lxc' ? 'view_in_ar' : item.machine?.vmid ? GLYPHS.machine : GLYPHS[item.kind] || 'inventory_2', 'sm-logo');
         known.classList.add('sm-logo');
         known.removeAttribute('role');
         known.removeAttribute('aria-label');
@@ -65,7 +65,7 @@
         }
 
         /** One block. Its words come from the server and stay text. */
-        function card(ref, box, {name, subs = [], badge = '', mark = null, full = '', level = '', more = ''}) {
+        function card(ref, box, {name, subs = [], badge = '', mark = null, full = '', hover = '', level = '', more = ''}) {
             const severity = Model.severity(model, ref);
             if (['critical', 'warning'].includes(severity)) shown.add(severity);
             const button = node('button', ['sm-card', severity && `is-${severity}`, more].filter(Boolean).join(' '));
@@ -81,7 +81,7 @@
             button.append(...(mark ? [mark] : []), copy);
             const words = full || Text.refName(model, ref);
             button.setAttribute('aria-label', [...new Set([level, words, ...small.map(item => item.textContent), badge])].filter(Boolean).join(', '));
-            button.title = words;
+            button.title = hover || words;
             button.addEventListener('click', () => pick(ref));
             parts.push({element: button, refs: [ref], card: true});
             return button;
@@ -127,6 +127,14 @@
             return {name: file || Text.targetName(model, route), full: route.target || Text.refName(model, ref), badge: Text.badge(model, ref),
                 note: route.target && route.kind === 'forward' ? Text.level(model, route) : '', mark: null, more: route.kind === 'forward' ? 'is-open' : 'is-fixed'};
         }
+        if (item.machine) {
+            // The number tells machines of one name apart; an address stands where it was recognised.
+            const place = item.kind === 'machine' ? [Text.machineId(item.machine), item.address].filter(Boolean).join(' · ') : `${item.address} · ${Text.machinePlace(item.machine)}`;
+            const badge = Text.badge(model, ref);
+            const state = item.live ? t('machineOpen', 'Terminal open') : badge ? '' : Text.machineState(item.machine);
+            return {name: Text.nodeName(item), full: Text.nodeName(item), hover: `${Text.nodeName(item)}, ${place}`, badge, state, mark: logo(item), note: [state, place].filter(Boolean).join(' · '),
+                more: [!item.live && Text.machineState(item.machine) ? 'is-off' : '', item.live ? 'is-live' : ''].filter(Boolean).join(' ')};
+        }
         const gate = block.zone === 'gate';
         return {name: gate ? Text.webName(item) : Text.nodeName(item), full: Text.nodeName(item), badge: Text.badge(model, ref), mark: logo(item),
             note: block.via ? `${t('shares', 'Shares its network with')} ${Text.nodeName(model.nodes.get(block.via))}` : gate && Model.isBare(model, item.id) ? Text.entriesNote(model, item.id) : item.kind === 'container' ? item.project || '' : item.kind === 'program' && !item.account ? '' : Text.kindName(item),
@@ -154,7 +162,8 @@
             const domains = names.length ? names : named;
             const past = block.node && block.outside.length && Model.findingsOf(model, `ports:${block.node.id}`).length;
             return card(block.ref, null, {...words, level, subs: [
-                domains.length || block.outside.length ? domains.length > 0 && {kind: 'is-domain', text: domains.slice(0, 2).join(', ') + (domains.length > 2 ? ` ${t('more', '+{count} more', {count: domains.length - 2})}` : '')} : note,
+                block.node?.machine ? note : '',
+                block.node?.machine && !domains.length ? '' : domains.length || block.outside.length ? domains.length > 0 && {kind: 'is-domain', text: domains.slice(0, 2).join(', ') + (domains.length > 2 ? ` ${t('more', '+{count} more', {count: domains.length - 2})}` : '')} : note,
                 block.outside.length && !(block.outside.length === 1 && words.badge.includes(String(block.outside[0].port))) ? {kind: past ? 'is-past' : 'is-port', text: portLabel(block.outside, 4)} : '',
                 !block.outside.length && block.local.length ? localLabel(block.local) : '',
             ]});
@@ -177,11 +186,13 @@
         const open = of('open');
         const behind = of('behind');
         const inside = of('inside');
-        const titles = {open: t('zone.open', 'Directly open'), behind: t('zone.behind', 'Behind the web server'), inside: insideTitle(model)};
+        const machines = of('machine');
+        const titles = {machine: t('zone.machines', 'Machines on this host'), open: t('zone.open', 'Directly open'), behind: t('zone.behind', 'Behind the web server'), inside: insideTitle(model)};
         wall('network', t('network', 'Network'));
         zone('open', titles.open, t('zone.openHint', 'The server offers these ports itself. A firewall in front cannot be seen here.'), open.map(block => tile(block, titles.open)));
         if (gates.length) wall('gate', behind.length ? t('zone.gate', 'Domains come in here') : t('layerWeb', 'Web server'), gates.map(block => tile(block, t('layerWeb', 'Web server'))));
         zone('behind', titles.behind, t('zone.behindHint', 'Reached through a domain'), behind.map(block => tile(block, titles.behind)));
+        zone('machine', titles.machine, `${t('zone.machinesHint', 'Containers and virtual machines with a system of their own')}${model.machinesAt ? ` · ${t('readAt', 'Read: {time}', {time: Text.moment(model.machinesAt)})}` : ''}`, machines.map(block => tile(block, titles.machine)));
         if (inside.length && (open.length || gates.length || behind.length)) wall('inner', Model.complete(model) ? t('zone.wall', 'Below this line, no domain and no open port was found') : t('zone.wallUnsure', 'Below this line, no domain and no open port could be assigned'));
         zone('inside', titles.inside, Model.complete(model) ? t('zone.insideHint', 'Databases, helpers and everything else no way in was found for') : t('zone.unsureHint', 'Not everything could be read or assigned, so there may be ways in that are missing here.'), inside.map(block => tile(block, titles.inside)));
         const volumes = [...new Set(blocks.flatMap(block => block.stored))];
@@ -363,6 +374,11 @@
         const title = insideTitle(model);
         const half = Layout.DOT / 2;
         /** A dot with its words beside it, away from or towards the middle. */
+        /** The words of a block where only its name has room. */
+        const brief = block => {
+            const {name, full, hover, state, badge, more} = wordsOf(model, block);
+            return {name: state && !block.node.live ? `${name} (${state})` : name, full: [hover || full, state].filter(Boolean).join(', '), badge, more};
+        };
         const dot = (ref, {x, y}, words, side, width, more) => {
             const box = card(ref, {left: side > 0 ? x - half - 4 : x - width, top: y - 14, width: width + half + 4, height: 28}, {...words, mark: node('i', 'sm-point'), more: `is-dot ${side > 0 ? 'is-right' : 'is-left'} ${more}`});
             element.append(box);
@@ -381,13 +397,13 @@
                 line(kind, `M${entry.x} ${entry.y}L${spot.x} ${spot.y}`, [`ports:${block.node.id}`, block.ref], more, past);
                 dot(`ports:${block.node.id}`, entry, {name: portLabel(block.outside), full: `${Text.refName(model, `ports:${block.node.id}`)}: ${portLabel(block.outside, 99)}`, level: t('source.ports', 'Open ports')}, spot.side, plan.label, 'is-outside is-port');
             }
-            const {name, full, badge, more} = wordsOf(model, block);
+            const {name, full, badge, more} = brief(block);
             dot(block.ref, spot, {name, full, badge: '', level: badge || t('layerWork', 'Containers and programs')}, -spot.side, spot.room, `${more} ${block.zone === 'gate' ? 'is-gate' : ''} ${block.stored.length ? 'has-data' : ''}`);
         });
         inner.forEach((block, index) => {
             const {x, y} = plan.inner[index];
             at.set(block.ref, {x, y});
-            const {name, full, badge, more} = wordsOf(model, block);
+            const {name, full, badge, more} = brief(block);
             element.append(card(block.ref, {left: x - Layout.INNER.width / 2 + 4, top: y - 14, width: Layout.INNER.width - 8, height: Layout.INNER.height - 6},
                 {name, full, level: badge || title, mark: node('i', 'sm-point'), more: `is-dot is-core ${more} ${block.stored.length ? 'has-data' : ''}`}));
         });

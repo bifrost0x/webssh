@@ -50,6 +50,7 @@ type Detector struct {
 
 	mu      sync.Mutex
 	active  int
+	reading sync.Map // guestsRead: the machine lists Machines is reading
 	closed  bool
 	wg      sync.WaitGroup
 	pending pendingAttempts
@@ -75,7 +76,19 @@ func LoginOf(t client.Target) Login {
 // once. Quick connections have nowhere to keep a result and are left out.
 // The work ends with ctx or when conn closes.
 func (d *Detector) Connected(ctx context.Context, t client.Target, conn DetectConn) {
-	if t.Display.ProfileID == "" || conn == nil {
+	owner, id, login := t.Owner, t.Display.ProfileID, LoginOf(t)
+	d.start(ctx, id, conn, func(rctx context.Context) {
+		d.detect(rctx, owner, id, login, conn)
+		d.recheckRebootHint(rctx, owner, id, login, conn)
+		d.refreshGuests(rctx, owner, id, login, conn)
+		d.refreshMACs(rctx, owner, id, login, conn)
+	})
+}
+
+// start runs work in the background until ctx or conn ends. It does
+// nothing without a saved host or while too much is running.
+func (d *Detector) start(ctx context.Context, id string, conn DetectConn, work func(context.Context)) {
+	if id == "" || conn == nil {
 		return
 	}
 	limit := d.MaxActive
@@ -106,11 +119,7 @@ func (d *Detector) Connected(ctx context.Context, t client.Target, conn DetectCo
 			case <-rctx.Done():
 			}
 		}()
-		owner, id, login := t.Owner, t.Display.ProfileID, LoginOf(t)
-		d.detect(rctx, owner, id, login, conn)
-		d.recheckRebootHint(rctx, owner, id, login, conn)
-		d.refreshGuests(rctx, owner, id, login, conn)
-		d.refreshMACs(rctx, owner, id, login, conn)
+		work(rctx)
 	}()
 }
 
