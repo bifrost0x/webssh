@@ -80,6 +80,7 @@ type PageData struct {
 	OverviewLayout                       string               `json:"overview_layout"`
 	OverviewReachability                 string               `json:"overview_reachability"`
 	OverviewHostClick                    string               `json:"overview_host_click"`
+	XrayView                             string               `json:"xray_view"`
 	OverviewPreferences                  *OverviewPreferences `json:"overview_preferences"`
 	TerminalAppearance                   map[string]any       `json:"terminal_appearance"`
 	SyncTerminalDirectory                bool                 `json:"sync_terminal_directory"`

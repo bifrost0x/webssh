@@ -44,16 +44,35 @@ is stored nowhere.
 
 ## What it shows
 
-The map has four levels: domains and open ports, web server entries, containers
-and programs, data. What belongs together stands in one column, so a domain can
-be followed straight down to its container and its data. All entries of one web
-server stand in one block, each with the port it leads to. A finding is named on
-the block it is about. The line below the map explains the lines and colours in view.
+The same reading can be seen in three ways, and as a list:
 
-A container that no domain leads to stands below the ports it is open on, and so
-does a program of the server itself, such as a database. A port only the server
-itself can use has no line from the network. The containers of one Compose
-project stand side by side, each followed by what it needs.
+| View | Answers |
+|---|---|
+| **Zones** | Who can reach what? Directly open programs, what stands behind the web server, what was only found inside the server, and the data |
+| **Flow** | Where does a domain or a port lead? One row per program, from the domains and ports through the web server to the program and its data; what only this program needs stands below it |
+| **Rings** | What surrounds the server? Domains and ports outside, the programs they lead to on the ring, everything else in the middle |
+| **List** | The same without a drawing, with every open port and its address |
+
+The buttons in the head of the view switch at any time; the choice stays in this
+browser tab. Which view comes first is set per account in **Settings →
+Preferences → X-ray view of a server**. On a phone the zones come first unless the list was chosen.
+
+Every view shows every block; a large server makes the drawing longer, it is not
+cut into pages. A finding is named on the block it is about, and a stopped
+container carries a crack. Choosing a block lights up what belongs to it. The
+line below the drawing explains the lines and colours in view.
+
+**Directly open** means that the server offers the port on an address others can
+use. A firewall in front of it cannot be seen. A port only the server itself can
+use counts as inside. The zone **Inside the server** holds everything no way in
+was found for. It is called **No way in found** if something could not be read, if
+the target of an entry is unclear, or if a container in the network of the host
+shows no port. The containers of one Compose project stand side by side,
+each followed by what it needs. A container that uses the network of another one
+stands where that one is reached.
+
+The machine that shows while a server is read is decoration. With reduced motion
+set in the operating system nothing moves.
 
 The map does not need to know a program to show it. Its name comes from the
 service manager or the process; where the server tells neither to the SSH user,
@@ -63,18 +82,19 @@ certificate leaves it and stands among the web servers. A service that a user ru
 in their own login carries the number of that account, as in `sync@1000`.
 Programs that only use UDP stand in the list alone.
 
-A level without a block is left out. If the server has no web server of its own,
+A zone without a block is left out. If the server has no web server of its own,
 for example because a proxy on another machine leads to its ports, the map starts
 at the open ports. The domains stand in the map of the machine with the proxy.
 A web server the map cannot read, such as Apache or one it has never heard of,
-stands in its level with its ports and the words **Entries not read**. If it
-answers on port 443, the domains in its certificate stand above it. Which of
+stands among the web servers with its ports and the words **Entries not read**. If it
+answers on port 443, the domains in its certificate stand with it. Which of
 them it serves, and where they lead, is not known then. Single files with settings that are
 mounted into a container do not count as its data.
 
 | Line | Meaning |
 |---|---|
-| solid | the target was found on the server, or the blocks belong together |
+| solid | the target was found on the server |
+| solid orange | a port the server itself offers to others |
 | dashed | the target is configured, but was not seen on this server |
 | dashed, "Assumed" | the SSH user may not see who holds port 80 or 443, and the only web server found runs under the same account, or the account is root |
 | dashed red | the target was found, but is not running |
@@ -83,9 +103,7 @@ mounted into a container do not count as its data.
 | dotted | a start dependency configured in Compose |
 
 Choose a block to see what belongs to it and the file or label the entry was
-read from. The list shows the same without the drawing and includes the open
-ports. On a phone the list comes first. The details of an entry say how sure its
-target is:
+read from. The details of an entry say how sure its target is:
 
 | Label | Meaning |
 |---|---|
@@ -101,6 +119,17 @@ recognised targets, mounted data and shared networks. *Probably affected* comes
 from the start dependencies in Compose, which say nothing about later, and from
 entries whose target is only inferred from the directory of a socket file.
 Connections inside the programs are not visible.
+
+## In other places
+
+- **Diagnostics → Open ports** shows which program answers at each open port.
+  It uses the last reading of the session and reads only when you press the
+  button; a press on a port opens it in the flow. Ports without a block of their
+  own, such as those of programs that only use UDP, are named below it. Windows hosts and containers
+  opened through another host do not have it.
+- Before **Stop** and **Restart** of a container, the server management names
+  what depends on it, and how many entries have an unclear target, if the server was read in the last five minutes. Without
+  such a reading it says nothing.
 
 ## What it reports
 
@@ -141,7 +170,10 @@ group amounts to root.
 
 - Without systemd or OpenRC, or with an `ss` from before 2020, an SSH user other
   than root only sees the accounts behind the ports of others. Containers in the
-  network of the host then have no ports above them.
+  network of the host then show no ports.
+- Containers with an address of their own in the local network (macvlan, ipvlan)
+  are not recognised as such. They stand under **Inside the server**, although
+  other devices can reach them.
 - Podman containers, Kubernetes, Swarm services and configurations kept only in Caddy's or
   Traefik's API are not read.
 - WebSSH does not check whether a server can be reached from the internet.

@@ -199,6 +199,14 @@ $ <mark>selected text</mark> <span class="cursor"> </span></pre>
                         <option value="connect" data-i18n="settings.hostClickConnect"{{if eq $.OverviewHostClick "connect"}} selected{{end}}>Connects right away</option>
                     </select>
                 </div>
+                {{if $.ServiceMapEnabled}}<div class="admin-settings-row">
+                    <div><label for="settingsXrayView"><strong data-i18n="settings.xrayView">X-ray view of a server</strong></label><p class="admin-muted" data-i18n="settings.xrayViewHint">How the X-ray view starts. You can switch in the view itself at any time. Saved for your account; applies when you next load WebSSH.</p></div>
+                    <select id="settingsXrayView" class="form-control settings-preference-control" data-saved="{{or $.XrayView "zones"}}">
+                        <option value="zones" data-i18n="settings.xrayZones"{{if not (or (eq $.XrayView "flow") (eq $.XrayView "rings"))}} selected{{end}}>Zones: what is reachable</option>
+                        <option value="flow" data-i18n="settings.xrayFlow"{{if eq $.XrayView "flow"}} selected{{end}}>Flow: from the entry to the data</option>
+                        <option value="rings" data-i18n="settings.xrayRings"{{if eq $.XrayView "rings"}} selected{{end}}>Rings: outside and inside</option>
+                    </select>
+                </div>{{end}}
             </div>
             <div class="admin-settings-surface settings-preferences-surface">
                 <div class="admin-settings-intro"><h3 data-i18n="settings.terminal">Terminal</h3><p class="admin-muted" data-i18n="settings.terminalHint">Control terminal history and what happens when sessions close.</p></div>

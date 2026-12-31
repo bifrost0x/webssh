@@ -87,7 +87,11 @@
                         <span class="session-resource-card-action" data-i18n="diagnostics.viewManage">View / manage</span><span class="material-icons" aria-hidden="true">chevron_right</span>
                     </button>
                 </div>
-                <details class="session-diagnostics-details" id="sessionDiagnosticsHistory" open>
+                {{if $.ServiceMapEnabled}}<details class="session-diagnostics-details" id="sessionDiagnosticsPorts" open>
+                    <summary data-i18n="serviceMap.source.ports">Open ports</summary>
+                    <div class="sm-ports"></div>
+                </details>
+                {{end}}<details class="session-diagnostics-details" id="sessionDiagnosticsHistory" open>
                     <summary data-i18n="diagnostics.historyDetails">Resource history</summary>
                 <div class="session-diagnostics-chart-grid">
                     <section class="session-diagnostics-section session-diagnostics-chart-panel" id="sessionDiagnosticsPressureSection" hidden>

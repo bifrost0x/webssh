@@ -98,6 +98,38 @@ test('container actions use resolved immutable IDs and disabled deployments rema
     await expect(dialog.getByRole('button', {name: /^reboot$/i})).toHaveCount(0);
 });
 
+test('stopping a container names what the last reading knows to depend on it', async ({page}) => {
+    await setup(page);
+    await page.evaluate(() => { window.ServerOperations.open('ops', 'container', {name: 'database'}); });
+    const dialog = page.getByRole('dialog', {name: 'Server management', exact: true});
+    const impact = dialog.locator('.server-operation-impact');
+    // Without a reading nothing is claimed.
+    await dialog.getByRole('button', {name: /^stop$/i}).click();
+    await expect(dialog.getByRole('button', {name: /confirm and execute/i})).toBeVisible();
+    await expect(impact).toHaveCount(0);
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await page.evaluate(async () => {
+        const id = `c:${'a'.repeat(12)}`;
+        const names = Array.from({length: 8}, (_, index) => `site-${index}.lab.test`);
+        const map = {nodes: [{id, kind: 'container', name: 'database', state: 'running'}, {id: 'c:bbbbbbbbbbbb', kind: 'container', name: '$& <b>app</b>', state: 'running'},
+            {id: 'w:nginx', kind: 'webserver', name: 'nginx', proxy: 'nginx'}],
+        links: [{from: 'c:bbbbbbbbbbbb', to: id, kind: 'depends'}],
+        routes: names.map((domain, index) => ({id: `r${index}`, proxy: 'w:nginx', kind: 'forward', domain, path: '/', to: id})).concat({id: 'open', proxy: 'w:nginx', kind: 'forward', domain: 'open.lab.test', path: '/', reason: 'variable'}), sources: [{kind: 'ports', status: 'ok'}]};
+        const original = window.socket.emit.bind(window.socket);
+        window.socket.emit = (event, payload, ...rest) => (event === 'request_service_map' ? (rest[0]({success: true, map}), window.socket) : original(event, payload, ...rest));
+        await window.ServiceMap.read('ops');
+    });
+    await dialog.getByRole('button', {name: /^stop$/i}).click();
+    await expect(impact).toHaveCount(3);
+    await expect(impact.first()).toHaveText(/^At least affected according to the X-ray view: site-0\.lab\.test, .*, \+2 more$/);
+    await expect(impact.nth(1)).toHaveText('Probably affected according to the X-ray view: $& <b>app</b>');
+    await expect(impact.last()).toHaveText('Entries of the web server whose target is unclear, so they may be affected too: 1');
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await dialog.getByRole('button', {name: /^start$/i}).click();
+    await expect(dialog.getByRole('button', {name: /confirm and execute/i})).toBeVisible();
+    await expect(impact).toHaveCount(0);
+});
+
 test('lost execute response reports unknown outcome without retrying', async ({page}) => {
     await setup(page);
     let executions = 0;

@@ -580,6 +580,14 @@
                 if (!current() || revision !== generation) return;
                 review.append(el('p', t('serverOps.review', 'Review the exact command and target. This action may interrupt services or your connection.')));
                 review.append(el('pre', intent.command, 'server-operation-output'));
+                if (['container.stop', 'container.restart'].includes(action)) {
+                    // Known only from a reading of the X-ray view that is still young; without one nothing is claimed.
+                    const known = window.ServiceMap?.impact?.(sessionId, target.container);
+                    const names = list => (list.length > 6 ? [...list.slice(0, 6), t('serviceMap.more', '+{count} more').replace('{count}', String(list.length - 6))] : list).join(', ');
+                    if (known?.sure.length) review.append(el('p', t('serverOps.impactSure', 'At least affected according to the X-ray view: {names}').replace('{names}', () => names(known.sure)), 'server-operation-impact'));
+                    if (known?.maybe.length) review.append(el('p', t('serverOps.impactLikely', 'Probably affected according to the X-ray view: {names}').replace('{names}', () => names(known.maybe)), 'server-operation-impact'));
+                    if (known?.unresolved) review.append(el('p', t('serverOps.impactUnclear', 'Entries of the web server whose target is unclear, so they may be affected too: {count}').replace('{count}', String(known.unresolved)), 'server-operation-impact'));
+                }
                 let confirmation;
                 if (intent.confirmation) {
                     const label = el('label', `${t('serverOps.typeHost', 'Type the host to confirm:')} ${intent.confirmation}`);

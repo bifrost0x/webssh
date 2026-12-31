@@ -37,6 +37,7 @@ type Page struct {
 	OverviewLayout       string
 	OverviewReachability string
 	OverviewHostClick    string
+	XrayView             string
 	// OverviewPanels is the effective arrangement (JSON null or array) and
 	// OverviewDismissed the acknowledged items, as checked values.
 	OverviewPanels    jsontext.Value
@@ -100,7 +101,7 @@ func (pp PageProvider) Page(ctx context.Context, acct Account) (Page, error) {
 	}
 	p := Page{
 		Theme: u.Theme, CustomTheme: u.CustomTheme, CustomThemes: u.CustomThemes, StartPage: u.StartPage, OverviewLayout: u.OverviewLayout,
-		OverviewReachability: u.OverviewReachability, OverviewHostClick: u.OverviewHostClick, OverviewPanels: u.overviewPanelsValue(),
+		OverviewReachability: u.OverviewReachability, OverviewHostClick: u.OverviewHostClick, XrayView: u.XrayView, OverviewPanels: u.overviewPanelsValue(),
 		OverviewDismissed: u.OverviewDismissed, OverviewHostOrder: u.OverviewHostOrder, SyncTerminalDirectory: u.SyncTerminalDirectory,
 		ConfirmSessionClose: u.ConfirmSessionClose, DisconnectSessionAction: u.DisconnectSessionAction,
 		TmuxCloseAction:        u.TmuxCloseAction,

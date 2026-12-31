@@ -1031,6 +1031,7 @@
             elements.os.hidden = !model.os;
             elements.state.textContent = model.status;
             elements.state.className = `session-insights-state ${model.statusClass}`;
+            windowRef?.ServiceMapPorts?.show(latestState.sessionId);
             elements.refresh.disabled = !model.available || model.inventory.loading || latestState.status === 'reconnecting';
             elements.refresh.setAttribute('aria-busy', String(model.inventory.loading));
             elements.lastUpdated.textContent = model.inventory.sampledAtLabel

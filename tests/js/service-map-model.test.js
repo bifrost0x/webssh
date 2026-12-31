@@ -5,6 +5,25 @@ const Model = require('../../static/js/service-map-model.js');
 // Answers recorded from the servers in tests/lab/servicemap.
 const load = name => Model.read(structuredClone(require(`./fixtures/service-map/${name}.json`)));
 const byName = (model, name) => [...model.nodes.values()].find(node => node.name === name).id;
+// No block may be missing or stand twice, whatever view draws it.
+function complete(model, name) {
+    const blocks = Model.blocks(model);
+    const refs = blocks.map(block => block.ref);
+    assert.equal(new Set(refs).size, refs.length, `${name}: a block stands twice`);
+    assert.deepEqual(blocks.flatMap(block => block.routes.map(item => item.id)).sort(), model.routes.map(item => item.id).sort(), `${name}: entries`);
+    for (const node of model.nodes.values()) {
+        if (node.kind === 'container') assert.ok(refs.includes(`node:${node.id}`), `${name}: ${node.name}`);
+    }
+    const placed = new Set(blocks.flatMap(block => [...block.outside, ...block.local].map(port => `${block.node.id} ${port.port}`)));
+    for (const port of model.ports) if (port.node) assert.ok(placed.has(`${port.node} ${port.port}`), `${name}: port ${port.port} of ${port.node}`);
+    // What stands below another block leads to a top.
+    const below = Model.owned(model, blocks);
+    for (const id of below.keys()) {
+        let steps = 0;
+        for (let at = id; at; at = below.get(at)) assert.ok((steps += 1) <= blocks.length, `${name}: ${id} has no top`);
+    }
+    return blocks;
+}
 const route = (model, domain, path = '/') => model.routes.find(item => item.domain === domain && item.path === path);
 
 test('an entry is only as certain as what was found', () => {
@@ -29,21 +48,8 @@ test('findings come worst first and belong to their blocks', () => {
     assert.equal(Model.subject(model.findings.find(item => item.code === 'data_port_open')), db);
 });
 
-test('every entry and every container has a place on exactly one page', () => {
-    for (const name of ['docker-01', 'web-01', 'web-01-guest', 'edge-01']) {
-        const model = load(name);
-        for (const [size, most] of [[1, 2], [2, 3], [3, 3], [4, 5], [5, 6], [6, 7], [7, 9], [8, 9]]) {
-            const pages = Model.pages(model, size, most);
-            assert.ok(pages.every(page => page.length > 0 && page.length <= most), `${name} ${size}`);
-            const shown = pages.flat();
-            assert.deepEqual(shown.filter(item => item.route).map(item => item.route.id).sort(), model.routes.map(item => item.id).sort(), name);
-            for (const node of model.nodes.values()) {
-                if (node.kind === 'container') assert.ok(shown.some(item => item.node === node.id), `${name} ${node.name}`);
-            }
-            const alone = shown.filter(item => !item.route).map(item => item.node);
-            assert.equal(new Set(alone).size, alone.length, name);
-        }
-    }
+test('every entry, every container and every open port has exactly one place', () => {
+    for (const name of ['docker-01', 'web-01', 'web-01-guest', 'edge-01', 'host-apache', 'host-caddy']) complete(load(name), name);
 });
 
 test('a web server on the host has a place when none of its entries could be read', () => {
@@ -55,11 +61,28 @@ test('a web server on the host has a place when none of its entries could be rea
     assert.equal(listed(), 1);
 });
 
-test('what a target needs stands on the same page', () => {
+test('the zones follow what others can reach', () => {
     const model = load('docker-01');
-    const page = Model.pages(model, 6).find(items => items.some(item => item.route?.domain === 'cloud.lab.test'));
-    assert.ok(Model.shows(model, page, `node:${byName(model, 'nextcloud-db')}`));
-    assert.ok(Model.shows(model, page, `node:${byName(model, 'nextcloud_db')}`), 'a volume is found with its container');
+    const zone = name => Model.blocks(model).find(block => block.node?.name === name).zone;
+    assert.equal(zone('npm'), 'gate');
+    assert.equal(zone('nextcloud'), 'behind');
+    assert.equal(zone('nextcloud-db'), 'open', 'published on all addresses');
+    assert.equal(zone('nextcloud-redis'), 'inside');
+    // Reachable through a domain and past the web server as well: the port is kept.
+    const grafana = Model.blocks(model).find(block => block.node?.name === 'grafana');
+    assert.deepEqual([grafana.zone, grafana.outside.map(port => port.port)], ['behind', [3000]]);
+    assert.equal(Model.blocks(model)[0].zone, 'gate', 'what everything comes through stands first');
+    const local = Model.read({nodes: [{id: 'a', kind: 'program', name: 'a'}], ports: [{protocol: 'tcp', address: '127.0.0.1', port: 9, scope: 'local', node: 'a'}]});
+    assert.equal(Model.blocks(local)[0].zone, 'inside', 'a local port lets nobody in');
+});
+
+test('what only one block needs stands below it', () => {
+    const model = load('docker-01');
+    const below = Model.owned(model, Model.blocks(model));
+    assert.equal(below.get(byName(model, 'nextcloud-redis')), byName(model, 'nextcloud'));
+    assert.equal(below.has(byName(model, 'nextcloud-db')), false, 'others reach it, so it keeps a row with its port');
+    const shared = Model.read({nodes: ['a', 'b', 'db'].map(id => ({id, kind: 'container', name: id})), links: ['a', 'b'].map(from => ({from, to: 'db', kind: 'depends'}))});
+    assert.equal(Model.owned(shared, Model.blocks(shared)).size, 0, 'two need it');
 });
 
 test('a failure takes along what is known to need the block and nothing else', () => {
@@ -158,8 +181,50 @@ test('circular dependencies and missing parts do not stop the page', () => {
     assert.equal(model.routes[0].to, '');
     assert.equal(model.links.length, 2);
     assert.deepEqual([...Model.affected(model, 'a').likely.nodes], ['b']);
-    assert.deepEqual(Model.pages(Model.read({}), 6), [[]]);
-    assert.deepEqual(Model.pages(Model.read(null), 6), [[]]);
+    assert.equal(complete(model, 'circle').length, 3, 'both containers and the entry whose target is gone');
+    assert.deepEqual(Model.blocks(Model.read({})), []);
+    assert.deepEqual(Model.blocks(Model.read(null)), []);
+});
+
+test('a container in the network of another one stands where that one is reached', () => {
+    const box = (id, more = {}) => ({id, kind: 'container', name: id, state: 'running', ...more});
+    const port = {port: 8080, protocol: 'tcp', scope: 'all', address: '0.0.0.0', node: 'vpn'};
+    const nodes = [box('vpn', {shares: ['app']}), box('app', {net_of: 'vpn', shares: ['vpn']}), box('db')];
+    const zones = map => Object.fromEntries(Model.blocks(Model.read(map)).map(block => [block.node.id, [block.zone, block.via || '']]));
+    assert.deepEqual(zones({nodes, ports: [port]}), {vpn: ['open', ''], app: ['open', 'vpn'], db: ['inside', '']});
+    const routes = [{id: 'r', proxy: 'w', kind: 'forward', domain: 'x.test', path: '/', to: 'vpn'}];
+    assert.deepEqual(zones({nodes: [...nodes, {id: 'w', kind: 'webserver', proxy: 'nginx'}], routes}).app, ['behind', 'vpn']);
+    assert.deepEqual(zones({nodes}).app, ['inside', '']);
+});
+
+test('a web server in a container nobody can reach is no way in', () => {
+    const nodes = [{id: 'n', kind: 'container', name: 'n', proxy: 'nginx', state: 'running'}];
+    const zone = map => Model.blocks(Model.read({nodes, ...map})).find(block => block.node.id === 'n').zone;
+    const sources = [{kind: 'ports', status: 'ok'}];
+    assert.equal(zone({sources}), 'inside');
+    assert.equal(zone({}), 'gate', 'without the ports nobody knows');
+    assert.equal(zone({sources, ports: [{port: 80, protocol: 'tcp', scope: 'all', node: 'n'}]}), 'gate');
+    assert.equal(zone({sources, routes: [{id: 'r', proxy: 'n', kind: 'forward', domain: 'x.test', path: '/'}]}), 'gate');
+    const outer = {id: 'o', kind: 'webserver', proxy: 'caddy'};
+    assert.equal(zone({sources, nodes: [...nodes, outer], routes: [{id: 'r', proxy: 'o', kind: 'forward', domain: 'x.test', path: '/', to: 'n'}]}), 'behind');
+});
+
+test('ports without a block are named once', () => {
+    const port = (number, protocol, scope, node) => ({port: number, protocol, scope, node, address: 'x'});
+    const model = Model.read({nodes: [{id: 'a', kind: 'program'}], ports: [port(51820, 'udp', 'all'), port(51820, 'udp', 'one'), port(22, 'tcp', 'all', 'a'), port(323, 'udp', 'local'), port(53, 'udp', 'all')]});
+    assert.deepEqual(Model.loose(model).map(item => `${item.port}/${item.protocol}`), ['53/udp', '51820/udp']);
+});
+
+test('only a full reading may say that nobody gets in', () => {
+    assert.equal(Model.complete(load('docker-01')), true);
+    assert.equal(Model.complete(load('web-01')), false, 'entries without a known target may lead to any container');
+    const host = structuredClone(load('docker-01').map);
+    host.nodes.push({id: 'c:host', kind: 'container', name: 'agent', state: 'running', networks: ['host']});
+    assert.equal(Model.complete(Model.read(host)), false, 'its ports were not told');
+    assert.equal(Model.complete(load('web-01-guest')), false, 'the containers were refused');
+    const model = load('docker-01');
+    model.sources = model.sources.filter(source => source.kind !== 'ports');
+    assert.deepEqual([Model.portsRead(model), Model.complete(model)], [false, false], 'the ports were not read');
 });
 
 test('a source that was refused is a gap', () => {
@@ -174,7 +239,7 @@ test('the way of a domain includes what its container waits for', () => {
         links: [{from: 'app', to: 'db', kind: 'depends'}, {from: 'other', to: 'db', kind: 'depends'}],
     });
     const nodes = ref => [...Model.trail(model, ref)].filter(item => item.startsWith('node:')).sort();
-    assert.deepEqual(nodes('domain:web app.test'), ['node:app', 'node:db']);
+    assert.deepEqual(nodes('domain:web app.test'), ['node:app', 'node:db', 'node:web'], 'and the web server it comes through');
     assert.deepEqual(nodes('node:db'), ['node:app', 'node:db', 'node:other']);
 });
 
@@ -238,66 +303,36 @@ function engine() {
     return {nodes, links, findings, ports, sources: [{kind: 'docker', status: 'ok'}]};
 }
 
-test('projects stay together, and no start dependency leads to another page', () => {
+test('projects stay together, and what a container needs follows it', () => {
     const model = Model.read(engine());
-    for (const size of [4, 5, 6, 8]) {
-        const pages = Model.pages(model, size, size + 1);
-        for (const {from, to} of model.links.filter(link => link.kind === 'depends')) {
-            const at = id => pages.findIndex(page => page.some(item => item.node === id));
-            assert.equal(at(from), at(to), `${from} and ${to} at ${size}`);
-        }
-        const projects = pages.flat().map(item => model.nodes.get(item.node).project);
-        const runs = projects.filter((name, index) => name !== projects[index - 1]);
-        assert.equal(runs.length, new Set(runs).size, `a project is torn apart at ${size}`);
-    }
-    const order = Model.columns(model).flatMap(group => group.items.map(item => item.node));
+    const order = complete(model, 'engine').map(block => block.node.id);
+    const projects = order.map(id => model.nodes.get(id).project);
+    const runs = projects.filter((name, index) => name !== projects[index - 1]);
+    assert.equal(runs.length, new Set(runs).size, 'a project is torn apart');
     assert.equal(order.length, 18);
-    assert.equal(order.indexOf('dash-socket-proxy'), order.indexOf('dash') + 1, 'what a container needs follows it');
+    assert.equal(order.indexOf('dash-socket-proxy'), order.indexOf('dash') + 1);
     assert.notEqual(order[0], 'dash-socket-proxy', 'a remark pulls nothing to the front');
+    assert.deepEqual([...Model.owned(model, Model.blocks(model))].filter(([, to]) => to === 'papers-web').map(([id]) => id).sort(), ['papers-broker', 'papers-db', 'papers-tika']);
 });
 
-test('a project larger than a page is split where nothing is needed', () => {
-    const map = engine();
-    map.nodes.forEach(node => { if (node.kind === 'container') node.project = 'all'; });
-    const model = Model.read(map);
-    const pages = Model.pages(model, 5, 6);
-    assert.equal(pages.flat().length, 18);
-    for (const {from, to} of model.links.filter(link => link.kind === 'depends')) {
-        assert.ok(pages.some(page => [from, to].every(id => page.some(item => item.node === id))), `${from} ${to}`);
-    }
-});
-
-test('a web server that is not read keeps its level, its ports and its neighbours', () => {
+test('a web server that is not read keeps its place, its ports and its neighbours', () => {
     const model = load('host-apache');
     assert.equal(Model.hasWeb(model), true);
-    const page = Model.pages(model, 8).flat();
-    assert.deepEqual(Model.levels(model, page), {web: true, data: false, named: false});
-    const names = page.map(item => model.nodes.get(item.node).name || 'unknown');
-    assert.deepEqual(names, ['apache2', 'metrics-agent', 'mariadb', 'redis-server', 'systemd-resolved', 'unknown']);
-    assert.equal(Model.isBare(model, page[0].node), true);
-    assert.deepEqual(Model.entrances(model, page[0].node).map(item => item.port), [80, 443]);
-    // Every open port has a place on the map.
-    const placed = new Set(page.flatMap(item => Model.entrances(model, item.node).map(port => port.port)));
-    assert.deepEqual([...new Set(model.ports.map(port => port.port))].filter(port => !placed.has(port)), []);
+    const blocks = complete(model, 'host-apache');
+    assert.deepEqual(blocks.map(block => block.node.name || 'unknown'), ['apache2', 'metrics-agent', 'mariadb', 'redis-server', 'systemd-resolved', 'unknown']);
+    assert.equal(blocks[0].zone, 'gate');
+    assert.equal(Model.isBare(model, blocks[0].node.id), true);
+    assert.deepEqual(blocks[0].outside.map(item => item.port), [80, 443]);
 });
 
-test('a socket leads to its service, and its web server is no block of its own', () => {
+test('a socket leads to its service', () => {
     const model = load('host-caddy');
-    const page = Model.pages(model, 8).flat();
     assert.equal(model.nodes.get(route(model, 'site.test').to).name, 'board');
     assert.equal(Model.certainty(model, route(model, 'site.test')), 'declared', 'the owner of the directory, not the listener itself');
     assert.equal(Model.certainty(model, route(model, 'old.test')), 'declared');
     const {routes, likely} = Model.affected(model, route(model, 'site.test').to);
     assert.deepEqual([routes.length, likely.routes.map(item => item.domain)], [0, ['site.test']], 'an inferred target is no certain failure');
-    assert.ok(!page.some(item => !item.route && model.nodes.get(item.node).kind === 'webserver'));
-    assert.deepEqual(Model.levels(model, page), {web: true, data: false, named: false});
-});
-
-test('a page without entries has no level for them', () => {
-    const model = load('docker-01');
-    const pages = Model.pages(model, 1, 2);
-    for (const page of pages) assert.equal(Model.levels(model, page).web, page.some(item => item.route));
-    assert.ok(pages.some(page => !Model.levels(model, page).web));
+    assert.equal(Model.blocks(model).filter(block => block.zone === 'gate').length, 1);
 });
 
 test('any server keeps every block and every port, whatever runs on it', () => {
@@ -316,15 +351,6 @@ test('any server keeps every block and every port, whatever runs on it', () => {
         const routes = Array.from({length: random(6)}, (_, at) => ({id: `d${at}`, proxy: 'w', kind: 'forward', domain: `d${random(3)}.test`, path: `/${at}`, to: random(3) ? any() : ''}));
         const findings = nodes.filter(() => !random(6)).map(node => ({code: 'x', severity: ['critical', 'warning', 'info'][random(3)], node: node.id}));
         const model = Model.read({nodes, links, ports, routes, findings});
-        const size = 1 + random(8);
-        const pages = Model.pages(model, size, size + 1);
-        const shown = pages.flat();
-        const alone = shown.filter(item => !item.route).map(item => item.node);
-        assert.equal(new Set(alone).size, alone.length, `round ${round}: a block stands twice`);
-        assert.equal(shown.filter(item => item.route).length, routes.length);
-        const placed = new Set(shown.flatMap(item => [item.node, item.route?.proxy]));
-        for (const node of nodes.filter(item => item.kind === 'container')) assert.ok(placed.has(node.id), `round ${round}: ${node.id}`);
-        for (const port of ports) assert.ok(placed.has(port.node), `round ${round}: port ${port.port} of ${port.node}`);
-        assert.ok(pages.every(page => page.length <= size + 1));
+        complete(model, `round ${round}`);
     }
 });
