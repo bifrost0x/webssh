@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"runtime/debug"
 
 	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/store"
@@ -55,6 +56,11 @@ func (r *run) write(ctx context.Context) error {
 			}
 			r.report.add(seg.step.Report())
 		}
+		// The stores are read and written; what follows writes the database
+		// to disk without allocating enough to start a collection. The pages
+		// of the stores go back to the system first: under the memory limit
+		// of a container the page cache needs that room.
+		debug.FreeOSMemory()
 		if err := r.recordSettings(ctx, tx); err != nil {
 			return err
 		}
