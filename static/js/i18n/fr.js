@@ -4178,6 +4178,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "Réessayer",
         "serviceMap.noSession": "La radiographie lit le serveur en direct et nécessite une session SSH ouverte. Connectez-vous d'abord à un hôte.",
         "admin.serviceMap": "Radiographie",
-        "admin.serviceMapHint": "Montre ce qui tourne sur un serveur connecté et comment tout est relié : entrées des serveurs web, conteneurs, données et ports ouverts. WebSSH ne fait que lire, avec les droits de l'utilisateur SSH, ne change rien sur le serveur et n'enregistre pas le résultat. Chaque lecture figure dans le journal d'audit. Rechargez les espaces de travail ouverts après un changement. Désactivé par défaut."
+        "admin.serviceMapHint": "Montre ce qui tourne sur un serveur connecté et comment tout est relié : entrées des serveurs web, conteneurs, données et ports ouverts. WebSSH ne fait que lire, avec les droits de l'utilisateur SSH, ne change rien sur le serveur et n'enregistre pas le résultat. Chaque lecture figure dans le journal d'audit. Rechargez les espaces de travail ouverts après un changement. Activé par défaut."
     }
 });

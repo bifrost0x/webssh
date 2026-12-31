@@ -4177,6 +4177,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "重试",
         "serviceMap.noSession": "服务透视会实时读取服务器，需要打开的 SSH 会话。请先连接到主机。",
         "admin.serviceMap": "服务透视",
-        "admin.serviceMapHint": "显示已连接服务器上运行的内容及其相互关系：Web 服务器条目、容器、数据和开放端口。WebSSH 仅以 SSH 用户的权限读取，不更改服务器上的任何内容，也不保存结果。每次扫描都会写入审计日志。更改后请重新加载已打开的工作区。默认关闭。"
+        "admin.serviceMapHint": "显示已连接服务器上运行的内容及其相互关系：Web 服务器条目、容器、数据和开放端口。WebSSH 仅以 SSH 用户的权限读取，不更改服务器上的任何内容，也不保存结果。每次扫描都会写入审计日志。更改后请重新加载已打开的工作区。默认开启。"
     }
 });

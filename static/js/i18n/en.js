@@ -4183,6 +4183,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "Try again",
         "serviceMap.noSession": "The X-ray view reads the server live and needs an open SSH session. Connect to a host first.",
         "admin.serviceMap": "X-ray view",
-        "admin.serviceMapHint": "Shows what runs on a connected server and how it hangs together: entries of the web servers, containers, data and open ports. WebSSH only reads for this, with the rights of the SSH user, changes nothing on the server and does not store the result. Every scan is written to the audit log. Reload open workspaces after a change. Disabled by default."
+        "admin.serviceMapHint": "Shows what runs on a connected server and how it hangs together: entries of the web servers, containers, data and open ports. WebSSH only reads for this, with the rights of the SSH user, changes nothing on the server and does not store the result. Every scan is written to the audit log. Reload open workspaces after a change. Enabled by default."
     }
 });

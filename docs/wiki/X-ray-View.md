@@ -4,13 +4,16 @@ The X-ray view reads a connected server and shows which domain leads through
 which web server to which container, and where that container keeps its data.
 It is meant for the moment when a page is down or a server was set up long ago.
 
-It is off until an administrator allows it.
+It is on by default. An administrator can turn it off.
 
-## Allow it
+## Turn it off
 
-Turn on **X-ray view** in **Administration → Integrations**. The change needs
-the administrator's confirmation. It applies to all users, who only ever read
-servers they are connected to, with the rights of their SSH user.
+Turn off **X-ray view** in **Administration → Integrations**. The change needs
+the administrator's confirmation and applies to all users. An installation
+where it was turned off before keeps that choice after an update.
+
+Users only ever read servers they are connected to, with the rights of their
+SSH user. Every reading is written to the audit log.
 
 ## Open it
 

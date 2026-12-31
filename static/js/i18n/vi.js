@@ -4178,6 +4178,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "Thử lại",
         "serviceMap.noSession": "Tính năng soi máy chủ đọc trực tiếp và cần một phiên SSH đang mở. Trước tiên hãy kết nối tới một máy chủ.",
         "admin.serviceMap": "Soi máy chủ",
-        "admin.serviceMapHint": "Hiển thị những gì đang chạy trên máy chủ đã kết nối và mối liên hệ giữa chúng: mục của máy chủ web, container, dữ liệu và cổng mở. WebSSH chỉ đọc, với quyền của người dùng SSH, không thay đổi gì trên máy chủ và không lưu kết quả. Mỗi lần quét đều được ghi vào nhật ký kiểm tra. Hãy tải lại các không gian làm việc đang mở sau khi thay đổi. Mặc định tắt."
+        "admin.serviceMapHint": "Hiển thị những gì đang chạy trên máy chủ đã kết nối và mối liên hệ giữa chúng: mục của máy chủ web, container, dữ liệu và cổng mở. WebSSH chỉ đọc, với quyền của người dùng SSH, không thay đổi gì trên máy chủ và không lưu kết quả. Mỗi lần quét đều được ghi vào nhật ký kiểm tra. Hãy tải lại các không gian làm việc đang mở sau khi thay đổi. Mặc định bật."
     }
 });

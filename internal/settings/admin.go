@@ -240,8 +240,7 @@ func storedAdmin(rows map[string]appRow, name string) any {
 		return slices.Contains(policyOf(rows).rolesOf(key), RoleUser)
 	}
 	if key := policySwitches[name]; key != "" {
-		r, ok := rows[key]
-		return ok && isBoolValue(r.value, true)
+		return policyOf(rows).switchOf(key)
 	}
 	r, ok := rows[name]
 	if name == "tailscale_ssh_restrict_tailnet_routes" {

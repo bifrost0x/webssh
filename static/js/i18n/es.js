@@ -4178,6 +4178,6 @@ window.i18n.registerLocales({
         "serviceMap.retry": "Reintentar",
         "serviceMap.noSession": "La radiografía lee el servidor en vivo y necesita una sesión SSH abierta. Conéctate primero a un host.",
         "admin.serviceMap": "Radiografía",
-        "admin.serviceMapHint": "Muestra qué se ejecuta en un servidor conectado y cómo se relaciona: entradas de los servidores web, contenedores, datos y puertos abiertos. WebSSH solo lee, con los permisos del usuario SSH, no cambia nada en el servidor y no guarda el resultado. Cada lectura queda en el registro de auditoría. Recarga los espacios de trabajo abiertos tras un cambio. Desactivado de forma predeterminada."
+        "admin.serviceMapHint": "Muestra qué se ejecuta en un servidor conectado y cómo se relaciona: entradas de los servidores web, contenedores, datos y puertos abiertos. WebSSH solo lee, con los permisos del usuario SSH, no cambia nada en el servidor y no guarda el resultado. Cada lectura queda en el registro de auditoría. Recarga los espacios de trabajo abiertos tras un cambio. Activado de forma predeterminada."
     }
 });
