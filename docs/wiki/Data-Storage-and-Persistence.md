@@ -129,7 +129,7 @@ Run the container or process under a dedicated identity and restrict
 `DATA_DIR` to it. A numeric ID shared with other containers, such as
 `99:100` on Unraid, does not isolate the data from them; see
 [Install on Unraid](Install-on-Unraid). Avoid network filesystems with weak
-locking or rename semantics unless their behaviour has been tested with
+locking or rename semantics unless their behavior has been tested with
 SQLite.
 
 ## Backup rule

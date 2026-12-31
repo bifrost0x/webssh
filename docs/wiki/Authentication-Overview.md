@@ -25,7 +25,7 @@ upgrade a session silently.
 ![WebSSH authentication assurance flow from primary identity through optional MFA and Recovery to step-up for sensitive actions](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/authentication-assurance.png?raw=true)
 
 Primary authentication, account MFA, Recovery, and administrator Step-up are
-separate contracts. Recovery never substitutes for the primary credential, and
+separate checks. Recovery never substitutes for the primary credential, and
 an authenticated Admin session still needs a fresh one-use grant for each
 sensitive action and target.
 
@@ -38,7 +38,9 @@ sensitive action and target.
   password sign-ins are also limited per submitted username and source, with a much higher ceiling per username across all sources that
   only slows distributed guessing; successful sign-ins do not count. These
   are time windows, not lockouts, and apply whether or not the account
-  exists. A sender using many sources can still fill the ceiling for one
+  exists.
+
+  A sender using many sources can still fill the ceiling for one
   username while it keeps sending, so a browser that completed a password
   sign-in before is exempt from it: after each successful password or LDAP
   password step WebSSH sets a signed, HttpOnly known-device cookie (90 days,
@@ -47,6 +49,7 @@ sensitive action and target.
   the instance secret). A cookie from the local form never counts at the LDAP
   form and the other way round, and at the LDAP form it counts for the
   directory entry only when the entry belongs to the cookie's account.
+
   With that cookie only the ceiling across sources is skipped; the limits per
   source and per username and source still apply, and five failures with one
   cookie within an hour end its exemption, so a stolen cookie gives no
@@ -54,10 +57,13 @@ sensitive action and target.
   change or reset, lock, MFA reset, identity link or unlink) invalidates its
   device cookies; when the owner changes the password or unlinks their own
   OIDC or GitHub identity, the browser that stays signed in receives a fresh
-  one. The remaining
-  risk: during such an attack, a browser without a valid device cookie (a new
+  one.
+
+  The remaining risk: during such an attack, a browser without a valid device cookie (a new
   device, cleared cookies, a private window) cannot sign in to that username
-  until the attack stops. Both username limits and the IPv6 grouping prefix
+  until the attack stops.
+
+  Both username limits and the IPv6 grouping prefix
   are Admin settings under **Settings → Administration → Authentication →
   Sign-in protection**; changes apply immediately, require reauthentication
   and are audited. See
@@ -67,7 +73,9 @@ sensitive action and target.
   three consecutive rejections each further code waits 30 seconds, doubling up
   to 15 minutes; an accepted code resets the count, and every full 30 minutes
   without a rejection halve it, so a pause does not restore the three free
-  attempts at once. A Recovery Code or
+  attempts at once.
+
+  A Recovery Code or
   passkey sign-in, a passkey step-up, enrolling or disabling TOTP, and an
   administrator MFA reset clear both counts. From five
   consecutive rejections on, a rejected sign-in code discards the pending

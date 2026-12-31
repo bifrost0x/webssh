@@ -45,7 +45,7 @@ Existing shares stay and use the key from then on.
 
 ## Use a shared host
 
-Shared hosts stand under **Shared with you** below your own hosts, with the
+Shared hosts are listed under **Shared with you** below your own hosts, with the
 name of their owner and the end date. **Connect** opens a terminal; the files
 of the session are open to you as in any other session. A host that signs in
 with a saved password needs [HTTPS](Saved-Passwords#https-is-required), as it

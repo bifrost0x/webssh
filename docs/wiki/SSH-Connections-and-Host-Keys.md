@@ -268,12 +268,13 @@ Do not immediately delete the record and retry. A change may indicate:
 The error names the key type and SHA256 fingerprint the server (or the jump
 host) presented, in the same format as the first-use prompt, followed by the
 saved keys for that host. Compare the presented fingerprint out of band with
-the system owner. A key that is revoked for the host is refused the same way
-and names the presented key. Both refusals are written to the audit log as
+the system owner. Only then revoke the old record and reconnect; the first-use
+prompt shows the fingerprint again before anything is trusted.
+
+A key that is revoked for the host is refused the same way, and the error names
+the presented key. Both refusals are written to the audit log as
 `SSH_HOST_KEY_MISMATCH` or `SSH_HOST_KEY_REVOKED_PRESENTED`, and a newly trusted
-key as `SSH_HOST_KEY_TRUSTED`. Only then revoke the old record
-and reconnect; the first-use prompt shows the fingerprint again before anything
-is trusted.
+key as `SSH_HOST_KEY_TRUSTED`.
 
 ## Key exchange and post-quantum protection
 

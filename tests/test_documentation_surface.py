@@ -1,5 +1,6 @@
 """Contracts for the repository README, canonical Wiki source, and media."""
 
+import importlib.util
 import re
 import struct
 from pathlib import Path
@@ -722,3 +723,40 @@ class DocumentationSurfaceTest(ToolTestCase):
                 assert re.search(r"DEBUG ?= ?'?True", block), (name, block)
         development = (WIKI / 'Development-and-Testing.md').read_text(encoding='utf-8')
         assert 'start.py' not in development
+
+    def test_published_wiki_pages_render_completely(self):
+        """Runs for documentation-only changes too: these pages are built from docs/wiki."""
+        spec = importlib.util.spec_from_file_location('prepare_pages', ROOT / 'scripts/prepare_pages.py')
+        packager = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(packager)
+        output = self.tmp_path() / 'public'
+        packager.prepare_pages(ROOT, output)
+        for name, (filename, _, _) in packager.WIKI_PAGES.items():
+            with self.subTest(page=name):
+                html = (output / filename).read_text(encoding='utf-8')
+                source = (WIKI / f'{name}.md').read_text(encoding='utf-8')
+                main = html.split('<main ', 1)[1].split('</main>', 1)[0]
+                prose = re.sub(r'(?s)<(pre|code)\b.*?</\1>', '', main)
+                assert not re.search(r'`|\*\*|\]\(|(?m:^\s*(#|- |\|))', prose)
+                assert main.count('<pre ') == len(re.findall(r'(?m)^```', source)) / 2
+                assert main.count('<li>') == len(re.findall(r'(?m)^ *(?:- |\d+\. )', re.sub(
+                    r'(?ms)^```.*?^```$', '', source)))
+                ids = re.findall(r' id="([^"]+)"', html)
+                assert len(ids) == len(set(ids))
+                for target, fragment in re.findall(r'href="([\w-]*(?:\.html)?)#([^"]+)"', main):
+                    linked = (output / target).read_text(encoding='utf-8') if target else html
+                    assert f' id="{fragment}"' in linked, (target, fragment)
+
+    def test_wiki_renderer_escapes_text_and_rejects_what_it_cannot_render(self):
+        spec = importlib.util.spec_from_file_location('prepare_pages', ROOT / 'scripts/prepare_pages.py')
+        packager = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(packager)
+        renderer = packager.WikiRenderer(ROOT, self.tmp_path())
+        assert renderer.blocks(['a < b & `<ROOT>/ws`, see [**x**](Saved-Passwords#y)']) == [
+            '<p>a &lt; b &amp; <code>&lt;ROOT&gt;/ws</code>, see '
+            f'<a href="{packager.WIKI_URL}Saved-Passwords#y"><strong>x</strong></a></p>']
+        assert renderer.blocks(['- one', '  more', '', '  second', '- two']) == [
+            '<ul><li><p>one\nmore</p><p>second</p></li><li>two</li></ul>']
+        for unsupported in ('> quote', '<div>', '    indented', '[x](No-Such-Page)', '![x](https://example.org/a.png)'):
+            with self.subTest(markdown=unsupported), self.assertRaises(ValueError):
+                renderer.blocks([unsupported])

@@ -39,7 +39,7 @@ handed over through a one-use HTTP route.
 
 ## Code structure
 
-The packages are organised by capability: sign-in and identity, sessions,
+The packages are organized by capability: sign-in and identity, sessions,
 hosts, terminal, files, transfers, secrets, commands, automation,
 operations, backup and the migration. The
 [package map](https://github.com/bifrost0x/webssh/blob/main/docs/development/architecture.md)

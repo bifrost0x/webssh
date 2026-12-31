@@ -440,6 +440,12 @@ This also preserves the current-main promotion guard when a documentation merge
 arrives during an earlier code release. Pages, Wiki publication and CodeQL retain
 their own triggers and do not use the PR documentation shortcut.
 
+`scripts/prepare_pages.py` also builds the wiki pages listed in `WIKI_PAGES` as
+pages of getwebssh.com, because GitHub keeps wikis out of search engines. Edit
+only the source in `docs/wiki/`. The build supports the Markdown these pages use
+and stops at anything else; `tests/test_documentation_surface.py` checks this in
+documentation-only pull requests too.
+
 When adding a new test job, add it to `all-tests.needs` and the corresponding
 required set in `scripts/check_release_gates.py`. Keep selection conditions in
 sync and test both full and documentation modes. Do not solve a failing aggregate
