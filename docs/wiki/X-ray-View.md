@@ -121,6 +121,43 @@ from the start dependencies in Compose, which say nothing about later, and from
 entries whose target is only inferred from the directory of a socket file.
 Connections inside the programs are not visible.
 
+## Containers and machines
+
+The details of a running Docker container have **Open a terminal**. WebSSH opens a
+connection of its own to the host and runs `docker exec` there with the rights of
+the SSH user; it adds no rights and asks for no `sudo` password. An SSH user who
+may not use Docker, a container that is stopped or gone and an image without a
+shell each get their own message, and never a shell of the host instead. Such a
+tab has no files, no tmux and no startup commands. When it closes, WebSSH ends
+the shell in the container; a program that ignores the end of its terminal, for
+example one started with `nohup`, goes on. A reconnect stays with
+the same server: if the saved host leads to another one by now, WebSSH refuses.
+This is not offered on [shared hosts](Shared-Hosts). **Logs and control** opens the server management with
+the container chosen.
+
+On a [Proxmox host](Profiles-Jump-Hosts-and-Commands#machines-of-a-proxmox-host)
+that is saved with the user `root`, the zone **Machines on this host** holds its LXC
+containers and virtual machines, with a light on those that have an open terminal. The
+state is as old as the time beside the title; a reading of the map renews it
+shortly after. From the details of a machine:
+
+- **Open a terminal** opens a running LXC container through the host.
+- **Connect over SSH** and **Look inside** are there when the machine is a saved
+  host of its own with an address or a network card of the machine; the same name is
+  not enough. **Look inside** opens the X-ray view of that machine; the
+  buttons in the head of the view lead back the way you came.
+- **Save as a host** opens the form for a new host with the name and, if it is
+  fixed in Proxmox, the address.
+
+An entry of a web server that leads to another machine only names an address. The
+map shows the name of that machine if exactly one saved host or one Proxmox
+machine with a fixed address has it, and that one is reached the same way as the
+server in view. Private addresses are compared only when the server in view has
+one itself, because the same address can exist in another network. Otherwise the
+block stays **Other machine**. The details say that the machine was recognised
+by its address. If that address belongs to a saved host, the block carries the name
+you gave it, and it is opened over SSH.
+
 ## In other places
 
 - **Diagnostics → Open ports** shows which program answers at each open port.

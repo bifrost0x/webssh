@@ -997,6 +997,7 @@ const SessionManager = {
 
         // Decide before anything is closed: a live session stays open when its
         // reconnect needs the form (a deleted key, a password, an unsaved route).
+        this.keepContainerHost(session);
         const plan = this.reconnectPlan(session);
         if (plan.mode === 'form') {
             if (!session.isPersistentCandidate) this.rememberDisplayName(session);
@@ -1024,6 +1025,7 @@ const SessionManager = {
                 return;
             }
             // The key or route may have been deleted while the question was open.
+            this.keepContainerHost(session);
             const confirmed = this.reconnectPlan(session);
             if (confirmed.mode === 'form') {
                 this.rememberDisplayName(session);
@@ -1223,9 +1225,56 @@ const SessionManager = {
         else window.launchProfileForPane?.(profileId, null, {vmid, name});
     },
 
+    /** The open terminal in a Docker container of the host a session is connected to. */
+    containerSession(sessionId, name) {
+        const host = this.sessions[sessionId];
+        return host ? this.getAllSessions().find(session => session.connected === true && session.guest === name
+            && window.SavedHostRoute.sameEndpoint({...session, guest: null}, host)) || null : null;
+    },
+
+    // A container of another account's host stays closed, as its other programs do.
+    opensContainers(sessionId) {
+        const session = this.sessions[sessionId];
+        return Boolean(session && !session.guest && !String(session.profileId || '').startsWith('share:'));
+    },
+
+    // A saved host names another server once it was changed; a container is on the one the session is connected to.
+    sessionProfileId(session) {
+        const saved = session?.profileId && window.ProfileManager?.profiles?.find(item => item.id === session.profileId);
+        return saved && window.SavedHostRoute.sameEndpoint(session, saved) ? saved.id : null;
+    },
+
+    // The tab of a Docker container goes back to the server it was on, or with its host asked for in the form.
+    keepContainerHost(session) {
+        if (typeof session?.guest !== 'string' || !session.profileId || window.ProfileManager?.profilesLoaded !== true) return;
+        session.profileId = this.sessionProfileId({...session, guest: null});
+    },
+
+    // Opens a terminal in a Docker container over a connection of its own to
+    // the host of the session, or shows the tab that already runs in it.
+    openContainer(sessionId, name) {
+        const host = this.sessions[sessionId];
+        if (!this.opensContainers(sessionId)) return;
+        window.primaryWorkspaceController?.showWorkspaces();
+        const open = this.containerSession(sessionId, name);
+        if (open) {
+            this.switchSession(open.id);
+            return;
+        }
+        const session = {...host, profileId: this.sessionProfileId(host), connected: false, guest: name, guestName: name, displayName: null,
+            useTmux: false, tmuxSessionName: null, useHerdr: false, isPersistentCandidate: false};
+        const plan = this.reconnectPlan(session);
+        if (plan.mode === 'form') {
+            this.prefillConnectionForm(sessionId, true, session);
+        } else if (!window.startConnection(window.SessionReconnectPlan.reconnectPayload(session, plan), null)) {
+            window.showNotification(window.i18n
+                ? i18n.t('connection.connectBusy') : 'A connection attempt is already in progress.', 'info');
+        }
+    },
+
     sessionAddress(session) {
         const address = `${session.username}@${session.host}`;
-        return session.guest ? `${address} · CT ${session.guest}` : address;
+        return session.guest ? `${address} · ${window.SavedHostRoute.guestId(session.guest)}` : address;
     },
 
     getDisplayLabel(sessionId, username, host) {
@@ -1461,7 +1510,7 @@ const SessionManager = {
 
         titleEl.textContent = this.getDisplayLabel(sessionId, session.username, session.host);
 
-        notesEl.textContent = `${session.username}@${session.host}:${session.port}${session.guest ? ` · CT ${session.guest}` : ''}`;
+        notesEl.textContent = `${session.username}@${session.host}:${session.port}${session.guest ? ` · ${window.SavedHostRoute.guestId(session.guest)}` : ''}`;
         if (session.viaJump) {
             const via = window.i18n ? i18n.t('connection.via') : 'via';
             notesEl.appendChild(document.createTextNode('  ·  '));
@@ -2287,12 +2336,12 @@ const SessionManager = {
             jumpHosts: window.JumpHostManager, socksProxies: window.SocksProxyManager});
     },
 
-    prefillConnectionForm(sessionId, forceForm = false) {
-        const session = this.sessions[sessionId];
+    prefillConnectionForm(sessionId, forceForm = false, session = this.sessions[sessionId]) {
         if (!session) {
             return;
         }
 
+        this.keepContainerHost(session);
         const authType = session.authType || (session.keyId ? 'key' : 'password');
 
         if (!forceForm && session.isPersistentCandidate && this.reconnectPlan(session).mode === 'direct') {
@@ -2313,7 +2362,7 @@ const SessionManager = {
         // The form may still be set up for the files it opened last.
         window.setConnectionTarget?.(null);
         if (session.guest) {
-            window.setPendingGuest?.(session.profileId, {vmid: session.guest, name: session.guestName}, this.guestTitle(session));
+            window.setPendingGuest?.(session.profileId, {vmid: session.guest, name: session.guestName}, this.guestTitle(session), {...session, guest: null});
         }
         this.pendingReconnectProfileId = session.profileId || null;
         this.pendingReconnectHerdr = session.useHerdr === true && !session.useTmux;
@@ -2417,6 +2466,7 @@ const SessionManager = {
     retryEndedSession(sessionId) {
         const session = this.sessions[sessionId];
         if (!session) return;
+        this.keepContainerHost(session);
         const plan = this.reconnectPlan(session);
         if (session.isPersistentCandidate || session.closeReason === this.TAILNET_CLOSE_REASON
                 || plan.mode === 'form' || !window.startConnection) {

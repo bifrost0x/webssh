@@ -23,6 +23,8 @@ type SessionConn struct {
 	Host      string
 	Port      int
 	Username  string
+	// The saved route of the connection, "" for none.
+	JumpHostID, SOCKSProxyID string
 	// Herdr and UseHerdr are the session's Herdr flags.
 	Herdr, UseHerdr bool
 	// Name is the display name of the session, if any; Tmux the tmux
@@ -45,12 +47,12 @@ func (m *Manager) SessionConn(owner int64, id string) (SessionConn, error) {
 		return SessionConn{}, err
 	}
 	info, live := s.snapshot()
-	if !live || info.Guest != 0 || s.host == nil || s.host.sshConn() == nil {
+	if !live || guestOf(info).inside() || s.host == nil || s.host.sshConn() == nil {
 		return SessionConn{}, fault.New(fault.NotFound, "Session not found.")
 	}
 	sc := SessionConn{
 		Conn: s.host.sshConn(), Done: s.done, ProfileID: info.ProfileID,
-		Host: info.Host, Port: info.Port, Username: info.Username, Herdr: info.Herdr, UseHerdr: info.UseHerdr,
+		Host: info.Host, Port: info.Port, Username: info.Username, JumpHostID: info.JumpHostID, SOCKSProxyID: info.SOCKSProxyID, Herdr: info.Herdr, UseHerdr: info.UseHerdr,
 		Name: info.DisplayName, InputIdle: s.InputIdle,
 	}
 	if s.tmux != nil {

@@ -23,7 +23,8 @@
     const TARGET_FIELDS = ['profile_id', 'host', 'username', 'password', 'key_id', 'jump_host_id', 'socks_proxy_id'];
 
     function sessionEvent(info, extra) {
-        const fields = {...info};
+        const {container, ...fields} = info;
+        if (container) Object.assign(fields, {guest: container, guest_name: container});
         delete fields.last_seq;
         for (const name of NULLABLE) {
             if (fields[name] === '') fields[name] = null;
@@ -124,6 +125,11 @@
         // A container runs its own shell; the server refuses startup, Herdr and tmux with it.
         if (Number.isInteger(data.guest) && data.guest > 0) {
             target.guest = data.guest;
+            return target;
+        }
+        // A Docker container is named; what is no name the server refuses.
+        if (typeof data.guest === 'string' && data.guest !== '') {
+            target.container = data.guest;
             return target;
         }
         const startup = startupOf(data);

@@ -38,6 +38,9 @@ type ServiceMaps struct {
 	Switch   ServiceMapSwitch
 	Audit    Auditor
 	App      func(image string) string // the known service of an image, or ""
+	// Machines reads the machines of a virtualization host again, which
+	// the page shows beside the map; it returns at once. nil: none.
+	Machines func(owner int64, sessionID string)
 	Log      *slog.Logger
 	now      func() time.Time
 	timeout  time.Duration // zero means mapTimeout; tests shorten it
@@ -129,6 +132,9 @@ func (s *ServiceMaps) scan(ctx context.Context, _ protocol.Peer, req protocol.Se
 		return no("too_large")
 	}
 	s.audit("SERVICE_MAP_RESULT", "user", p.Username, "session_id", req.SessionID, "outcome", "completed", "sources", sourceList(m))
+	if s.Machines != nil {
+		s.Machines(p.UserID, req.SessionID)
+	}
 	return protocol.ServiceMapResult{Success: true, Map: raw}, nil
 }
 

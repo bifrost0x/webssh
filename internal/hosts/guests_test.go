@@ -117,6 +117,32 @@ func TestDetectorReadsTheGuestsOnEveryConnection(t *testing.T) {
 	}
 }
 
+// A reading of the service map renews the list, and nothing else.
+func TestMachinesReadsOnlyTheGuests(t *testing.T) {
+	f := newDetectFixture(t, proxmoxHost(storedList))
+	login := Login{Host: "pve.lan", Port: 22, User: "root"}
+	conn := &fakeDetectConn{guests: answer(clusterAnswer, 0), done: make(chan struct{})}
+	f.d.Machines(t.Context(), oracleUser, "pve", login, conn)
+	f.d.wg.Wait()
+	if got := f.vmids(t); got != "101,102,103,120" || len(conn.ran()) != 1 {
+		t.Fatalf("stored %s after %d commands", got, len(conn.ran()))
+	}
+	for name, run := range map[string]func(c *fakeDetectConn){
+		"another account": func(c *fakeDetectConn) { f.d.Machines(t.Context(), oracleUser+1, "pve", login, c) },
+		"another login": func(c *fakeDetectConn) {
+			f.d.Machines(t.Context(), oracleUser, "pve", Login{Host: "pve.lan", Port: 22, User: "ops"}, c)
+		},
+		"no saved host": func(c *fakeDetectConn) { f.d.Machines(t.Context(), oracleUser, "", login, c) },
+	} {
+		c := &fakeDetectConn{guests: answer(clusterAnswer, 0), done: make(chan struct{})}
+		run(c)
+		f.d.wg.Wait()
+		if len(c.ran()) != 0 {
+			t.Errorf("%s: ran %v", name, c.ran())
+		}
+	}
+}
+
 func TestDetectorReadsNoGuestsElsewhere(t *testing.T) {
 	for name, host := range map[string]string{
 		"manual icon":    proxmoxHost(`,"platform_icon":"proxmox"`),
@@ -187,6 +213,7 @@ func TestGuestName(t *testing.T) {
 		{oracleUser, "pve", 120, "", fault.InvalidValue},
 		{oracleUser, "pve", 99, "", fault.InvalidValue},
 		{oracleUser, "pve", -101, "", fault.InvalidValue},
+		{oracleUser, "pve", protocol.ContainerGuest, "", fault.InvalidValue},
 		{oracleUser, "plain", 101, "", fault.InvalidValue},
 		{oracleUser + 1, "pve", 101, "", fault.NotFound},
 	} {

@@ -632,9 +632,9 @@
 
     window.connectionFailure = window.SSHErrorUI?.createFormFailure?.(document);
 
-    /** The container the form connects to instead of the saved host; null for the host itself. */
-    window.setPendingGuest = (profileId, guest, title = '') => {
-        SessionManager.pendingGuest = guest ? {profileId, vmid: guest.vmid, name: guest.name} : null;
+    /** The container the form connects to instead of its host; null for the host itself. `origin` is the host when it is not saved. */
+    window.setPendingGuest = (profileId, guest, title = '', origin = null) => {
+        SessionManager.pendingGuest = guest ? {profileId, vmid: guest.vmid, name: guest.name, origin} : null;
         document.getElementById('connectionForm')?.classList.toggle('connection-for-guest', Boolean(guest));
         if (!guest) return;
         document.getElementById('connectionProfileContext')?.classList.remove('hidden');
@@ -1482,7 +1482,7 @@
             payload.host,
             payload.username,
             payload.port,
-            payload.guest ? payload.guest_name || `CT ${payload.guest}` : undefined,
+            payload.guest ? payload.guest_name || window.SavedHostRoute.guestId(payload.guest) : undefined,
         );
         if (paneIndex !== null && paneIndex !== undefined) {
             pendingRequestPaneMap.set(requestId, paneIndex);
@@ -2880,12 +2880,12 @@
             if (SessionManager.pendingReconnectProfileId) connectionData.profile_context_optional = true;
             const guest = SessionManager.pendingGuest;
             if (guest) {
-                const saved = ProfileManager.getProfile(guest.profileId);
+                const saved = guest.profileId ? ProfileManager.getProfile(guest.profileId) : guest.origin;
                 if (!saved || !window.SavedHostRoute.sameEndpoint(connectionData, saved)) {
                     showNotification(window.i18n?.t('connection.guestNeedsHost') || 'The container opens only through its saved host. Keep the address, user and route of the host.', 'error');
                     return;
                 }
-                Object.assign(connectionData, {profile_id: guest.profileId, guest: guest.vmid, guest_name: guest.name});
+                Object.assign(connectionData, {...(guest.profileId ? {profile_id: guest.profileId} : {}), guest: guest.vmid, guest_name: guest.name});
             }
 
             const useTmuxCheck = document.getElementById('useTmuxCheck');

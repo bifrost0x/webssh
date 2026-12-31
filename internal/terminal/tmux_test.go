@@ -30,6 +30,8 @@ type fakeHost struct {
 	lines      []string // commands run
 	started    []string // command shells; "" is the login shell
 	probe      int
+	container  int    // status of the container probe
+	report     string // what it writes
 	has        int
 	hasErr     error
 	hasStderr  string
@@ -55,6 +57,11 @@ func (h *fakeHost) run(_ context.Context, line string, _ time.Duration) (int, []
 	switch {
 	case line == tmuxProbeCommand:
 		return h.probe, nil, nil
+	case strings.HasPrefix(line, containerProbe):
+		if h.report == "" {
+			h.report = "webssh:" + testContainerID + "\n"
+		}
+		return h.container, []byte(h.report), nil
 	case line == herdrAvailableCommand:
 		if h.noHerdr {
 			return 1, nil, nil

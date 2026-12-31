@@ -1836,7 +1836,7 @@ const ProfileManager = {
             if (typeof prefill.platform === 'string' && prefill.platform) {
                 this.greetingPlatform = {platform: prefill.platform.slice(0, 32), host: text(prefill.host, 255), port: Number(prefill.port) || 22};
             }
-            document.getElementById('profileEditorUsername')?.focus();
+            document.getElementById(prefill.host ? 'profileEditorUsername' : 'profileEditorHost')?.focus();
             return;
         }
         document.getElementById('profileEditorName')?.focus();

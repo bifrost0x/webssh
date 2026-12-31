@@ -64,10 +64,16 @@
         return matches[0]?.id || null;
     }
 
+    // `guest` of a session is the VMID of a Proxmox container or the name of a
+    // Docker container; both are other machines than the host.
+    /** What tells a container apart on its host: "CT 101" or "Docker web-1". */
+    const guestId = guest => (typeof guest === 'string' ? `Docker ${guest}` : `CT ${guest}`);
+
     /** The name of the container a session runs in ("nextcloud", "CT 101" without a name); empty for a host. */
     function guestLabel(session) {
-        return session?.guest ? String(session.guestName || '').trim() || `CT ${session.guest}` : '';
+        if (!session?.guest) return '';
+        return String(session.guestName || '').trim() || (typeof session.guest === 'string' ? session.guest : guestId(session.guest));
     }
 
-    return {canonicalHost, endpointKey, sameEndpoint, ownerId, guestLabel};
+    return {canonicalHost, endpointKey, sameEndpoint, ownerId, guestLabel, guestId};
 }));

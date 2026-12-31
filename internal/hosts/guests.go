@@ -158,6 +158,25 @@ func collectGuests(ctx context.Context, conn DetectConn) ([]Guest, error) {
 	return parseGuests(res.Stdout)
 }
 
+// guestsRead names a saved host whose machines are read.
+type guestsRead struct {
+	owner int64
+	id    string
+}
+
+// Machines reads the machines of a Proxmox host again over a connection
+// that is in use, and returns at once. A reading that is under way is enough.
+func (d *Detector) Machines(ctx context.Context, owner int64, id string, login Login, conn DetectConn) {
+	d.start(ctx, id, conn, func(rctx context.Context) {
+		key := guestsRead{owner, id}
+		if _, busy := d.reading.LoadOrStore(key, true); busy {
+			return
+		}
+		defer d.reading.Delete(key)
+		d.refreshGuests(rctx, owner, id, login, conn)
+	})
+}
+
 // refreshGuests reads the machines of a Proxmox node and stores them. A
 // failure keeps the list of the last connection with its time.
 func (d *Detector) refreshGuests(ctx context.Context, owner int64, id string, ep Login, conn DetectConn) {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in: the machine list WebSSH asks a Proxmox node for.
+[ "$1 $2" = "get /cluster/resources" ] && cat /srv/machines.json

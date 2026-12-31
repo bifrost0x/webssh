@@ -1,0 +1,4 @@
+[{"vmid":101,"type":"lxc","name":"nextcloud","status":"running","node":"pve-01","template":0},
+{"vmid":102,"type":"lxc","name":"paperless","status":"stopped","node":"pve-01","template":0},
+{"vmid":200,"type":"qemu","name":"docker-01","status":"running","node":"pve-01","template":0},
+{"vmid":201,"type":"qemu","name":"windows-11","status":"stopped","node":"pve-01","template":0}]

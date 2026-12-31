@@ -35,7 +35,8 @@
                 : '—',
             user: session.username || '—',
             persistence: session.guest
-                ? ['LXC', session.guest, session.guestName].filter(Boolean).join(' ')
+                ? typeof session.guest === 'string' ? root.SavedHostRoute.guestId(session.guest)
+                    : ['LXC', session.guest, session.guestName].filter(Boolean).join(' ')
                 : session.useTmux
                 ? `tmux${session.tmuxSessionName ? ` · ${session.tmuxSessionName}` : ''}`
                 : session.useHerdr

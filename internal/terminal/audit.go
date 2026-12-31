@@ -52,9 +52,7 @@ func (m *Manager) auditOpened(p principal.Principal, t client.Target, s *Session
 	if s.tmux != nil {
 		kv = append(kv, "tmux_session", s.tmux.name, "tmux_reattach", reattach)
 	}
-	if info.Guest != 0 {
-		kv = append(kv, "guest", info.Guest)
-	}
+	kv = append(kv, guestOf(info).auditKV()...)
 	if info.KeyExchange != "" {
 		kv = append(kv, "kex", info.KeyExchange)
 	}
@@ -68,9 +66,7 @@ func (m *Manager) auditConnectFailed(p principal.Principal, t client.Target, gue
 		return
 	}
 	kv := append([]any{"user", p.Username, "user_id", p.UserID, "ip_address", p.AuditIP()}, targetKV(t)...)
-	if guest.vmid != 0 {
-		kv = append(kv, "guest", guest.vmid)
-	}
+	kv = append(kv, guest.auditKV()...)
 	kv = append(kv, share.auditKV()...)
 	kv = append(kv, "error", string(fault.CodeOf(err)))
 	m.audit.SecurityWarning("SSH_CONNECT_FAILED", kv...)
@@ -86,8 +82,6 @@ func (s *Session) auditClosed(reason string) {
 	kv := []any{"user", s.auditUser, "user_id", s.owner, "ip_address", s.auditIP,
 		"session_id", s.id, "host", info.Host, "port", info.Port, "ssh_user", info.Username,
 		"reason", reason, "duration_seconds", int64(s.m.now().Sub(s.created) / time.Second)}
-	if info.Guest != 0 {
-		kv = append(kv, "guest", info.Guest)
-	}
+	kv = append(kv, guestOf(info).auditKV()...)
 	s.m.audit.Security("SSH_SESSION_CLOSED", kv...)
 }

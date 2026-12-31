@@ -10,10 +10,16 @@
     const KINDS = {container: ['kindContainer', 'Container'], webserver: ['layerWeb', 'Web server'], program: ['kindProgram', 'Program'],
         remote: ['kindRemote', 'Other machine'], unknown: ['kindProgram', 'Program'], volume: ['kindVolume', 'Storage']};
 
-    const nodeName = node => node?.name || (node?.kind === 'unknown' && t('unknownProgram', 'Not visible')) || t('port', 'Port {port}', {port: node?.publish?.[0]?.host_port ?? String(node?.id || '').replace(/^\D+/, '')});
+    /** The number of a machine on its Proxmox host. */
+    const machineId = machine => `${machine.type === 'lxc' ? 'CT' : 'VM'} ${machine.vmid}`;
+    const machineName = machine => machine.name || (machine.vmid ? machineId(machine) : '');
+    /** Where a machine that was recognised by its address runs. */
+    const machinePlace = machine => (machine.vmid ? `${machineId(machine)} · ${t('onHost', 'on {name}', {name: machine.nodeName})}` : t('savedHost', 'Saved host'));
+
+    const nodeName = node => (node?.machine && machineName(node.machine)) || node?.name || (node?.kind === 'unknown' && t('unknownProgram', 'Not visible')) || t('port', 'Port {port}', {port: node?.publish?.[0]?.host_port ?? String(node?.id || '').replace(/^\D+/, '')});
     const domainName = route => route.domain || t('otherDomainsLong', 'All other domains');
     const entryName = route => `${domainName(route)}${route.path && route.path !== '/' ? ` ${route.path}` : ''}`;
-    const kindName = node => (node.account ? t('kindAccount', 'Account') : t(...(KINDS[node.kind] || KINDS.program)));
+    const kindName = node => (node.account ? t('kindAccount', 'Account') : node.machine?.vmid ? (node.machine.type === 'lxc' ? t('kindLxc', 'LXC container') : t('kindVm', 'Virtual machine')) : t(...(KINDS[node.kind] || KINDS.program)));
 
     function refName(model, ref) {
         const [kind, id] = Model.split(ref);
@@ -76,14 +82,20 @@
         return node.state ? t(`state.${node.state}`, node.state) : '';
     }
 
+    /** How a machine stands when it does not run, as far as its Proxmox host told last. */
+    const machineState = machine => (!machine?.vmid || machine.status === 'running' ? ''
+        : ['unknown', '', undefined].includes(machine.status) ? t('state.unknown', 'State unknown') : stateName({state: machine.status}));
+
     /** A container that does not run, or does not get to. */
-    const isDown = node => node.kind === 'container' && node.state !== 'running';
+    const isDown = node => (node.kind === 'container' && node.state !== 'running') || (node.kind === 'machine' && node.state === 'stopped');
 
     /** The worst finding of a block in two or three words, for its card. */
     function badge(model, ref) {
         const [kind, id] = Model.split(ref);
         const item = kind === 'node' && model.nodes.get(id);
-        if (item && (isDown(item) || item.health === 'unhealthy')) return stateName(item);
+        // Many machines are switched off on purpose; it matters where an entry leads to one.
+        const matters = item && (item.kind !== 'machine' || model.routes.some(route => route.to === id));
+        if (item && matters && (isDown(item) || item.health === 'unhealthy')) return stateName(item);
         const [finding] = Model.findingsOf(model, ref);
         return finding ? t(`badge.${finding.code}`, finding.code, {port: finding.port ?? 0}) : '';
     }
@@ -118,5 +130,5 @@
     }
 
     root.ServiceMapText = {t, nodeName, domainName, entryName, kindName, refName, findingText, findingList, targetName, entriesNote, reason, level,
-        isDown, badge, stateName, evidence, sourceName, when, moment, ago, webName: node => webOf(node?.proxy) || nodeName(node)};
+        isDown, badge, stateName, machineState, machineId, machinePlace, evidence, sourceName, when, moment, ago, webName: node => webOf(node?.proxy) || nodeName(node)};
 }(window));
