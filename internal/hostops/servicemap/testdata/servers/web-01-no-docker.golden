@@ -3,9 +3,10 @@ source docker - denied files=0 []
 source ports - ok files=0 []
 source nginx nginx ok files=9 []
 node webserver nginx  state=running proxy=nginx networks=[] shares=0
-node program p:8082  state= proxy= networks=[] shares=0 127.0.0.1:8082->8082/tcp
+node program p:8082  state= proxy= networks=[] shares=0 ::1:8082->8082/tcp 127.0.0.1:8082->8082/tcp
 node program p:8081  state= proxy= networks=[] shares=0 127.0.0.1:8081->8081/tcp
 node program p:8083  state= proxy= networks=[] shares=0 127.0.0.1:8083->8083/tcp
+node unknown unknown  state= proxy= networks=[] shares=0
 route blog.lab.test/ forward tls=true "[::1]:8082" -> p:8082  conditional=false /etc/nginx/http.d/blog.conf:6 
 route intern.lab.test/ forward tls=true "127.0.0.1:8082" -> p:8082  conditional=false /etc/nginx/http.d/blog.conf:13 
 route stage.lab.test/ forward tls=false "" -> - variable conditional=false /etc/nginx/http.d/misc.conf:8 

@@ -1,0 +1,91 @@
+{
+  "scanned_at": 1800000000,
+  "root": false,
+  "unstable": false,
+  "complete": true,
+  "sources": [
+    {
+      "kind": "docker",
+      "status": "absent"
+    },
+    {
+      "kind": "ports",
+      "status": "ok"
+    },
+    {
+      "kind": "caddy",
+      "node": "w:caddy",
+      "status": "ok",
+      "files": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": "w:caddy",
+      "kind": "webserver",
+      "name": "caddy",
+      "state": "running",
+      "proxy": "caddy"
+    },
+    {
+      "id": "u:board",
+      "kind": "program",
+      "name": "board"
+    },
+    {
+      "id": "unknown",
+      "kind": "unknown",
+      "name": ""
+    }
+  ],
+  "routes": [
+    {
+      "id": "d0",
+      "proxy": "w:caddy",
+      "kind": "forward",
+      "domain": "site.test",
+      "path": "/",
+      "tls": true,
+      "target": "/run/board/web.sock",
+      "to": "u:board",
+      "inferred": true,
+      "source": {
+        "file": "/etc/caddy/Caddyfile",
+        "line": 2
+      }
+    },
+    {
+      "id": "d1",
+      "proxy": "w:caddy",
+      "kind": "forward",
+      "domain": "old.test",
+      "path": "/",
+      "tls": true,
+      "target": "/run/old/old.sock",
+      "reason": "socket",
+      "source": {
+        "file": "/etc/caddy/Caddyfile",
+        "line": 5
+      }
+    }
+  ],
+  "links": [],
+  "ports": [
+    {
+      "protocol": "tcp",
+      "address": "0.0.0.0",
+      "port": 22,
+      "scope": "all",
+      "node": "unknown"
+    },
+    {
+      "protocol": "tcp",
+      "address": "*",
+      "port": 443,
+      "scope": "all",
+      "node": "w:caddy",
+      "program": "caddy"
+    }
+  ],
+  "findings": []
+}

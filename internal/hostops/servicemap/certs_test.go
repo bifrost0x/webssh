@@ -106,10 +106,10 @@ func TestCertificatesWithoutForwarding(t *testing.T) {
 func TestListenerOfAContainer(t *testing.T) {
 	m := &Map{Nodes: []Node{{ID: "c:1", Kind: NodeContainer, Publish: []Bind{{HostPort: 8443, Port: 443, Protocol: "tcp"}}}},
 		Ports: []Port{{Protocol: "tcp", Address: "192.168.1.5", Port: 8443, Node: "c:1"}, {Protocol: "tcp", Address: "::", Port: 8443, Node: "c:1"}, {Protocol: "tcp", Address: "0.0.0.0", Port: 443}}}
-	if a, ok := m.listenerOf(Route{Proxy: "c:1", tlsPort: 443}); !ok || a.String() != "[::1]:8443" {
+	if a, ok := m.doors().of(Route{Proxy: "c:1", tlsPort: 443}); !ok || a.String() != "[::1]:8443" {
 		t.Errorf("%v %v", a, ok)
 	}
-	if _, ok := m.listenerOf(Route{Proxy: "c:1", tlsPort: 444}); ok {
+	if _, ok := m.doors().of(Route{Proxy: "c:1", tlsPort: 444}); ok {
 		t.Error("unpublished port")
 	}
 }

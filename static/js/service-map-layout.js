@@ -99,7 +99,8 @@
             return path([[x, NETWORK], [x, y], [x + 16, y], [x + 16, LEVELS[2]]]);
         }
 
-        const size = columns => ({width: widthOf(columns), height: bottom(3) + PLATE + 8});
+        /** Without data the picture ends below the containers, with room for the lines between them. */
+        const size = (columns, data = true) => ({width: widthOf(columns), height: data ? bottom(3) + PLATE + 8 : bottom(2) + PLATE + 62});
         return {LEVELS, inlet, drop, wait, port, past, size};
     }
 

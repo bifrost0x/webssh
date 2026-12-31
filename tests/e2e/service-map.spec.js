@@ -3,6 +3,8 @@ const {login, openView, csrfToken, THEMES, withoutTransitions, reviewScreenshot}
 
 const docker = require('../js/fixtures/service-map/docker-01.json');
 const guest = require('../js/fixtures/service-map/web-01-guest.json');
+const apache = require('../js/fixtures/service-map/host-apache.json');
+const caddyHost = require('../js/fixtures/service-map/host-caddy.json');
 
 async function setServiceMap(page, on) {
     await page.goto('/settings#integrations');
@@ -155,7 +157,7 @@ test('a server without a web server shows its open ports instead of empty levels
     await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
     await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
     await expect(dialog(page).locator('.sm-sign')).toHaveText([/Open ports/, /Containers and programs/, /Data/]);
-    await expect(side(page)).toContainText('No web server was found on this server');
+    await expect(side(page)).toContainText('No web server the map knows was found on this server');
     await reviewScreenshot(page, {path: testInfo.outputPath('ports.png')});
     const port = name => dialog(page).locator(`.sm-card[data-ref="ports:${id(name)}"]`);
     const container = name => dialog(page).locator(`.sm-card[data-ref="node:${id(name)}"]`);
@@ -177,6 +179,94 @@ test('a server without a web server shows its open ports instead of empty levels
     await page.evaluate(() => { window.mapReply = {success: true, map: {...window.mapReply.map, ports: [], findings: []}}; });
     await dialog(page).locator('.sm-rescan').click();
     await expect(dialog(page).locator('.sm-blank')).toHaveText('No open port was assigned to these containers.');
+});
+
+test('programs of the server stand on the map with their ports', async ({page}, testInfo) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 1600, height: 900});
+    await openWorkspace(page, {success: true, map: apache});
+    await page.evaluate(() => window.ServiceMap.open('map-one'));
+    await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    // No data was read, so there is no empty level for it.
+    await expect(dialog(page).locator('.sm-sign')).toHaveText([/Domains and ports/, /Web server/, /Containers and programs/]);
+    const card = ref => dialog(page).locator(`.sm-card[data-ref="${ref}"]`);
+    await expect(card('node:w:apache2')).toHaveCount(1);
+    await expect(card('node:w:apache2')).toContainText('Entries not read');
+    await expect(card('ports:w:apache2')).toHaveText('Port 80, 443');
+    await expect(card('node:u:mariadb')).toContainText('Program');
+    await expect(card('ports:u:mariadb')).toContainText('This server only');
+    const [port, web, program] = [await card('ports:w:apache2').boundingBox(), await card('node:w:apache2').boundingBox(), await card('node:u:mariadb').boundingBox()];
+    expect(port.y + port.height).toBeLessThan(web.y);
+    expect(web.y + web.height).toBeLessThan(program.y);
+    await expect(dialog(page).locator('.sm-legend')).toContainText('Belongs together');
+    await expect(dialog(page).locator('.sm-legend')).not.toContainText('Target found');
+    await reviewScreenshot(page, {path: testInfo.outputPath('apache.png')});
+
+    await card('node:unknown').click();
+    await expect(side(page)).toContainText('does not tell this SSH user which program');
+    await expect(side(page).locator('.sm-what-if')).toHaveCount(0);
+    await card('node:unknown').click();
+    await card('node:w:apache2').click();
+    await expect(side(page).locator('.sm-row')).toHaveText([/80\/tcp/, /443\/tcp/]);
+    await dialog(page).locator('[data-view="list"]').click();
+    await expect(dialog(page).locator('.sm-list .sm-row', {hasText: '3306/tcp'})).toContainText('mariadb');
+
+    // A socket is named by its file and leads to the service that owns it.
+    await page.evaluate(map => { window.mapReply = {success: true, map}; }, caddyHost);
+    await dialog(page).locator('[data-view="map"]').click();
+    await dialog(page).locator('.sm-rescan').click();
+    await expect(card('route:d0')).toHaveText('→ web.sock');
+    await expect(side(page).locator('.sm-source', {hasText: 'Caddy'}).locator('strong')).toHaveText('Caddy');
+    await expect(card('node:u:board')).toHaveCount(1);
+    await expect(card('route:d1').first()).toHaveText('→ old.sock');
+    await expect(dialog(page).locator('.sm-card.is-open', {hasText: 'old.sock'})).toHaveAttribute('title', '/run/old/old.sock');
+    await expect(dialog(page).locator('.sm-legend')).toContainText('Configured');
+    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await reviewScreenshot(page, {path: testInfo.outputPath('caddy.png')});
+});
+
+test('a program WebSSH does not know is shown with the domains of its certificate', async ({page}, testInfo) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 1600, height: 900});
+    const open = (port, node, more = {}) => ({protocol: 'tcp', address: '*', port, scope: 'all', node, ...more});
+    const map = {nodes: [
+        {id: 'u:strange', kind: 'webserver', name: 'strange-gateway', names: ['cloud.example.test', 'office.example.test', '<b>x</b>.test'], cert: {status: 'ok', not_after: 1_900_000_000, issuer: 'Lab CA'}},
+        {id: 'a:mysql', kind: 'program', name: 'mysql', account: true}, {id: 'w:httpd', kind: 'webserver', name: 'httpd', proxy: 'httpd'},
+        {id: 'unknown', kind: 'unknown', name: ''}, {id: 'u:dns', kind: 'program', name: 'dns'},
+        {id: 'u:inner', kind: 'webserver', name: 'inner', names: ['inner.example.test']},
+    ], ports: [open(443, 'u:strange'), open(3306, 'a:mysql'), open(80, 'w:httpd', {assumed: true}), open(22, 'unknown'), open(8443, 'unknown'),
+        open(53, 'u:dns'), open(53, 'u:dns', {protocol: 'udp'}), open(443, 'u:inner', {scope: 'local', address: '127.0.0.1'}), open(8080, 'w:httpd')], sources: [{kind: 'ports', status: 'ok'}, {kind: 'strange-gateway', node: 'u:strange', status: 'unsupported'}]};
+    await openWorkspace(page, {success: true, map});
+    await page.evaluate(() => window.ServiceMap.open('map-one'));
+    await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+    const card = ref => dialog(page).locator(`.sm-card[data-ref="${ref}"]`);
+    await expect(card('ports:u:strange')).toHaveText('cloud.example.test +2Port 443');
+    await expect(card('node:u:strange')).toContainText('Entries not read');
+    await expect(card('ports:unknown')).toContainText('Port 22');
+    await expect(card('ports:u:dns')).toHaveText('Port 53');
+    await expect(card('ports:u:dns')).toHaveAttribute('aria-label', /Ports of dns: Port 53/);
+    await expect(card('ports:u:inner')).toHaveText('inner.example.testPort 443 · This server only');
+    await expect(card('node:a:mysql')).toContainText('Account');
+    await expect(dialog(page).locator('.sm-legend')).toContainText('Assumed');
+    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await reviewScreenshot(page, {path: testInfo.outputPath('unknown.png')});
+    await card('ports:u:strange').click();
+    await expect(side(page)).toContainText('office.example.test');
+    await expect(side(page)).toContainText('<b>x</b>.test');
+    await expect(side(page)).toContainText('issued by Lab CA');
+    await expect(side(page)).toContainText('The configuration was not read');
+    await card('node:a:mysql').click();
+    await expect(side(page)).toContainText('Account');
+    await expect(side(page).getByRole('button', {name: 'What fails'})).toHaveCount(0);
+    await card('node:w:httpd').click();
+    await expect(side(page)).toContainText('assumes the only web server it found');
+    await dialog(page).getByRole('button', {name: 'List', exact: true}).click();
+    const list = dialog(page).locator('.sm-list');
+    await expect(list).toContainText('httpd · Assumed');
+    await expect(list).toContainText('mysql · Account');
 });
 
 test('gaps, failures and hostile names are shown as what they are', async ({page}) => {

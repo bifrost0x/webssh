@@ -11,6 +11,8 @@ node webserver nginx  state=running proxy=nginx networks=[] shares=0
 node volume blog_content  state= proxy= networks=[] shares=0
 node volume blog_db  state= proxy= networks=[] shares=0
 node volume shop_db  state= proxy= networks=[] shares=0
+node unknown unknown  state= proxy= networks=[] shares=0
+node program sshd  state= proxy= networks=[] shares=0 0.0.0.0:22->22/tcp
 route blog.lab.test/ forward tls=true "[::1]:8082" -> blog-app-1  conditional=false /etc/nginx/http.d/blog.conf:6 
 route intern.lab.test/ forward tls=true "127.0.0.1:8082" -> blog-app-1  conditional=false /etc/nginx/http.d/blog.conf:13 
 route stage.lab.test/ forward tls=false "" -> - variable conditional=false /etc/nginx/http.d/misc.conf:8 

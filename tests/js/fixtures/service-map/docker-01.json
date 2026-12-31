@@ -290,6 +290,25 @@
    "id": "v:tools_vault",
    "kind": "volume",
    "name": "tools_vault"
+  },
+  {
+   "id": "unknown",
+   "kind": "unknown",
+   "name": ""
+  },
+  {
+   "id": "p:22",
+   "kind": "program",
+   "name": "sshd",
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 22,
+     "port": 22,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
   }
  ],
  "routes": [
@@ -488,14 +507,16 @@
    "address": "0.0.0.0",
    "port": 22,
    "scope": "all",
-   "program": "sshd"
+   "program": "sshd",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
    "address": "::",
    "port": 22,
    "scope": "all",
-   "program": "sshd"
+   "program": "sshd",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
@@ -571,7 +592,8 @@
    "protocol": "tcp",
    "address": "127.0.0.11",
    "port": 39821,
-   "scope": "local"
+   "scope": "local",
+   "node": "unknown"
   },
   {
    "protocol": "udp",

@@ -379,8 +379,8 @@
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.nodeName(item), item.image, Text.stateName(item)));
             // A web server whose entries could not be read has no other line here.
-            const servers = [...m.nodes.values()].filter(item => item.kind === 'webserver' && !m.routes.some(route => route.proxy === item.id) && keep(`node:${item.id}`))
-                .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.webName(item), '', ''));
+            const servers = [...m.nodes.values()].filter(item => Model.isBare(m, item.id) && keep(`node:${item.id}`))
+                .map(item => row(`node:${item.id}`, Model.severity(m, `node:${item.id}`), Text.webName(item), item.names?.join(', ') || Text.entriesNote(m, item.id), ''));
             const focused = doc.activeElement?.dataset?.ref;
             const top = main.querySelector('.sm-list')?.scrollTop || 0;
             const list = node('div', 'sm-list');
@@ -399,7 +399,10 @@
             const seen = new Map();
             for (const port of m.ports) {
                 if (id && port.node !== id) continue;
-                const owner = port.node && m.nodes.get(port.node) ? Text.nodeName(m.nodes.get(port.node)) : port.program || '';
+                const holder = m.nodes.get(port.node);
+                const name = holder?.kind === 'unknown' ? '' : holder ? Text.nodeName(holder) : port.program || '';
+                const doubt = port.assumed ? t('legend.assumed', 'Assumed') : holder?.account ? Text.kindName(holder) : '';
+                const owner = [name, doubt].filter(Boolean).join(' · ');
                 const key = `${port.protocol}/${port.port}/${port.scope}/${owner}/${port.scope === 'one' ? port.address : ''}`;
                 if (!seen.has(key)) seen.set(key, {...port, owner});
             }
@@ -426,7 +429,7 @@
             const parts = [node('h3', `sm-lead ${found.length ? `is-${found[0].finding.severity}` : 'is-ok'}`, overview())];
             if (m.map.unstable) parts.push(node('p', 'sm-notice', t('unstable', 'Containers changed while the server was read. Scan again once it has settled.')));
             if (Model.gaps(m).length) parts.push(node('p', 'sm-notice', t('incomplete', 'Not everything could be read. What is missing is listed under “Sources read”.')));
-            if (m.nodes.size && !Model.hasWeb(m)) parts.push(node('p', 'sm-hint', t('noWeb', 'No web server was found on this server, so the map starts at the open ports. Domains stand in the X-ray view of the machine whose web server handles them.')));
+            if (m.nodes.size && !Model.hasWeb(m) && ![...m.nodes.values()].some(item => item.names?.length)) parts.push(node('p', 'sm-hint', t('noWeb', 'No web server the map knows was found on this server, so the map starts at the open ports. Domains stand in the X-ray view of the machine whose web server handles them.')));
             if (state.view === 'map') parts.push(node('p', 'sm-hint', t('pick', 'Choose a finding or a block of the map.')));
             const rows = node('div', 'sm-rows');
             rows.append(...found.map(({finding, title: name}) => row(Model.subject(finding), finding.severity, name)));
@@ -486,7 +489,8 @@
                 if (![...parts].some(item => item.textContent === box.textContent)) parts.push(box);
             }
             parts.push(...{node: nodeDetails, route: routeDetails, domain: domainDetails, data: dataDetails, ports: portDetails}[kind](m, id, ref));
-            if (kind === 'node') {
+            // An account can hold the ports of programs that have nothing in common.
+            if (kind === 'node' && m.nodes.get(id).kind !== 'unknown' && !m.nodes.get(id).account) {
                 const start = button('bolt', t('whatIf', 'What fails without this?'), 'btn btn-primary sm-what-if', () => { state.whatIf = true; render(); });
                 parts.push(start);
             }
@@ -499,7 +503,12 @@
             const unique = refs => [...new Set(refs)];
             const published = unique((item.publish || []).map(bind => `${bind.everyone ? '' : `${bind.address.includes(':') ? `[${bind.address}]` : bind.address}:`}${bind.host_port} → ${bind.port}/${bind.protocol}`));
             const running = item.state === 'running';
+            const open = item.kind === 'container' ? [] : ports(m, id);
             return [
+                item.kind === 'unknown' ? node('p', 'sm-notice', t('unknownHint', 'The server does not tell this SSH user which program holds these ports.')) : null,
+                ...presented(item),
+                section(t('source.ports', 'Open ports'), open),
+                assumedNote(m, id),
                 facts([
                     [t('stateLabel', 'State'), Text.stateName(item), item.health === 'unhealthy' || ['restarting', 'dead'].includes(item.state)],
                     [t('since', 'Running since'), running && item.started && Text.when(item.started)],
@@ -549,10 +558,23 @@
             return [facts([[t('certificate', 'Certificate'), certified && certificate(certified)]]), rows];
         }
 
+        /** The domains of a program whose configuration was not read. */
+        function presented(item) {
+            if (!item?.names?.length) return [];
+            const names = node('section', 'sm-section');
+            const list = node('ul', 'sm-affected');
+            list.append(...item.names.map(name => node('li', '', name)));
+            names.append(heading(t('certNames', 'Domains in the certificate')), list,
+                node('p', 'sm-hint', t('certNamesHint', 'The configuration was not read. These names stand in the certificate this program shows; which of them it serves cannot be seen.')));
+            return [names, facts([[t('certificate', 'Certificate'), certificate(item)]])];
+        }
+        const assumedNote = (m, id) => (m.ports.some(port => port.node === id && port.assumed)
+            ? node('p', 'sm-notice', t('assumedHint', 'The server does not tell this SSH user which program holds these ports. The map assumes the only web server it found.')) : null);
+
         function portDetails(m, id) {
             const rows = node('div', 'sm-rows');
             rows.append(...ports(m, id));
-            return [rows, chips(t('leadsTo', 'Leads to'), [`node:${id}`])];
+            return [...presented(m.nodes.get(id)), rows, assumedNote(m, id), chips(t('leadsTo', 'Leads to'), [`node:${id}`])];
         }
 
         const dataDetails = (m, id) => [
@@ -578,7 +600,7 @@
                 domains.length + nodes.size > 0 && heading(t('atLeast', 'At least affected')),
                 listed(domains),
                 chips(t('sectionContainers', 'Containers'), held(nodes)),
-                likely.nodes.size > 0 && heading(t('likely', 'Probably affected')),
+                likely.nodes.size + maybe.length > 0 && heading(t('likely', 'Probably affected')),
                 likely.nodes.size > 0 && node('p', 'sm-hint', t('likelyWhy', 'Compose starts these only after {name}.', {name: Text.nodeName(m.nodes.get(id))})),
                 listed(maybe),
                 chips(t('sectionContainers', 'Containers'), held(likely.nodes)),

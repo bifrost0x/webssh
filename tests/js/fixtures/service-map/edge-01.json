@@ -185,10 +185,23 @@
    "bind": true
   },
   {
-   "id": "b:/srv/traefik/traefik.yml",
-   "kind": "volume",
-   "name": "/srv/traefik/traefik.yml",
-   "bind": true
+   "id": "p:22",
+   "kind": "program",
+   "name": "sshd",
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 22,
+     "port": 22,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
+  },
+  {
+   "id": "unknown",
+   "kind": "unknown",
+   "name": ""
   }
  ],
  "routes": [
@@ -313,12 +326,6 @@
    "to": "b:/srv/traefik/dynamic",
    "kind": "mount",
    "at": "/etc/traefik/dynamic"
-  },
-  {
-   "from": "c:d1e4e9579518",
-   "to": "b:/srv/traefik/traefik.yml",
-   "kind": "mount",
-   "at": "/etc/traefik/traefik.yml"
   }
  ],
  "ports": [
@@ -326,13 +333,15 @@
    "protocol": "tcp",
    "address": "0.0.0.0",
    "port": 22,
-   "scope": "all"
+   "scope": "all",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
    "address": "::",
    "port": 22,
-   "scope": "all"
+   "scope": "all",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
@@ -380,7 +389,8 @@
    "protocol": "tcp",
    "address": "127.0.0.11",
    "port": 36391,
-   "scope": "local"
+   "scope": "local",
+   "node": "unknown"
   },
   {
    "protocol": "udp",
