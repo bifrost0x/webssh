@@ -3,6 +3,7 @@ package hostops
 import (
 	"context"
 	json "encoding/json/v2"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -55,6 +56,17 @@ func TestServiceMapScan(t *testing.T) {
 	if len(a.events) != 2 || a.events[0] != "SERVICE_MAP_REQUESTED user=alice session_id=s1 host=edge-01 port=22 ssh_user=root" ||
 		a.events[1] != "SERVICE_MAP_RESULT user=alice session_id=s1 outcome=completed sources=docker:ok,ports:ok,traefik:ok" {
 		t.Errorf("audit %q", a.events)
+	}
+}
+
+func TestServiceMapRenewsTheMachines(t *testing.T) {
+	m, _, _ := newMaps(t, true)
+	var asked []string
+	m.Machines = func(owner int64, id string) { asked = append(asked, fmt.Sprint(owner, " ", id)) }
+	runScan(t, m, asAlice(), "nobody")
+	runScan(t, m, asAlice(), "s1")
+	if len(asked) != 1 || asked[0] != "1 s1" {
+		t.Errorf("asked %q", asked)
 	}
 }
 

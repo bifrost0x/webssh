@@ -149,7 +149,9 @@ a host import) does not.
 
 A saved host that detection recognised as Proxmox VE and that signs in as
 `root` shows the machines of its node. Every connection to the host reads them
-once over a separate SSH channel; nothing runs on a schedule. The list comes from
+once over a separate SSH channel, and so does a reading of the
+[X-ray view](X-ray-View#containers-and-machines), which shows them as blocks;
+nothing runs on a schedule. The list comes from
 `pvesh get /cluster/resources --type vm`, the network lines (`net0`, `ipconfig0`
 and so on) from the machine configurations in `/etc/pve`. WebSSH stores the number
 (VMID), kind, name, status, MAC addresses and fixed IP addresses of at most 200

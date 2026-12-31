@@ -17,6 +17,7 @@ import (
 	"github.com/bifrost0x/webssh/internal/settings"
 	"github.com/bifrost0x/webssh/internal/ssh/client"
 	"github.com/bifrost0x/webssh/internal/ssh/tailscale"
+	"github.com/bifrost0x/webssh/internal/terminal"
 )
 
 // discoveryArea wires the area "discovery": discovery, platform facts and the overview (internal/hostops, internal/hosts).
@@ -46,6 +47,10 @@ func (w *discoveryWiring) prepare(sys *system) error {
 	sys.optional.reachability = w.reach
 	sys.optional.discoveryAvailable = w.discoveryAvailable
 	sys.optional.connectionObserver = func(t client.Target, c *client.Conn) { w.detector.Connected(w.ctx, t, c) }
+	sys.optional.refreshMachines = func(owner int64, s terminal.SessionConn) {
+		w.detector.Machines(w.ctx, owner, s.ProfileID, hosts.Login{Host: s.Host, Port: s.Port, User: s.Username,
+			JumpHostID: s.JumpHostID, SOCKSProxyID: s.SOCKSProxyID}, s.Conn)
+	}
 	sys.closers = append(sys.closers, func() error {
 		cancel()
 		sctx, stop := context.WithTimeout(context.Background(), 5*time.Second)

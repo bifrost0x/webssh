@@ -14,19 +14,28 @@ services:
   docker-01:
     <<: *server
     hostname: docker-01
+    networks: {default: {ipv4_address: 172.29.77.11}}
     environment: {LAB_IMAGES: whoami npm}
   web-01:
     <<: *server
     hostname: web-01
+    networks: {default: {ipv4_address: 172.29.77.12}}
     environment: {LAB_IMAGES: whoami}
   edge-01:
     <<: *server
     hostname: edge-01
+    networks: {default: {ipv4_address: 172.29.77.13}}
     environment: {LAB_IMAGES: whoami traefik}
   caddy-01:
     <<: *server
     hostname: caddy-01
+    networks: {default: {ipv4_address: 172.29.77.14}}
     environment: {LAB_IMAGES: whoami caddy}
+  pve-01:
+    <<: *server
+    hostname: pve-01
+    environment: {LAB_IMAGES: whoami}
+    networks: {default: {ipv4_address: 172.29.77.10}}
   webssh:
     build: ../../..
     image: webssh-map-lab:local
@@ -34,3 +43,7 @@ services:
     ports: ["127.0.0.1:${LAB_PORT_WEBSSH:-5055}:5000"]
     volumes: ["webssh:/app/data", "./runtime/password:/run/lab-password:ro"]
 volumes: {webssh: {}}
+# Fixed addresses: the entries of pve-01 and edge-01 name machines by them.
+networks:
+  default:
+    ipam: {config: [{subnet: 172.29.77.0/24}]}

@@ -106,10 +106,12 @@
             claim(gate, known ? {...entryOf(known), name: gate.name} : {host: address(gate.item.host), name: gate.name, virt: '', macs: [], route: 'direct'});
         }
         const home = new Map();
+        const byName = new Set();
         for (const list of claims.values()) {
             const sure = list.filter(item => item.by !== 'name');
             const named = sure.length || new Set(list.map(item => item.host)).size > 1 ? [] : list;
             [...sure, ...named].forEach(item => home.set(item.owner, item.machine));
+            named.filter(item => item.by === 'name').forEach(item => byName.add(item.owner));
         }
 
         // A server that is a jump host and a proxy as well is one gate.
@@ -134,7 +136,7 @@
         };
         nodes.forEach(node => platform(`node:${node.id}`, {kind: 'proxmox', node, gate: gated(node), missing: routeOf(node) === 'missing'}));
         const taken = new Set([...home.values()].map(machine => machine.key));
-        const block = (host, machine) => ({host, node: machine?.node || null, guest: machine?.guest || null, gate: null, isGate: null});
+        const block = (host, machine) => ({host, node: machine?.node || null, guest: machine?.guest || null, gate: null, isGate: null, byName: false});
         hosts.forEach(host => {
             if (nodes.includes(host) || gateHosts.has(host)) return;
             const machine = home.get(host);
@@ -142,13 +144,13 @@
             const missing = routeOf(host) === 'missing';
             const target = machine ? platform(`node:${machine.node.id}`)
                 : gate ? platform(gate.key, {kind: 'gate', gate}) : missing ? platform('missing', {kind: 'missing', missing}) : platform('own', {kind: 'own'});
-            target.blocks.push({...block(host, machine), gate, missing});
+            target.blocks.push({...block(host, machine), gate, missing, byName: byName.has(host)});
         });
         for (const gate of gates.values()) {
             const machine = home.get(gate);
             if (!machine) continue;
             gate.machine = machine;
-            platform(`node:${machine.node.id}`).blocks.push({...block(gate.hosts[0] || null, machine), gate: gated(machine.node), isGate: gate});
+            platform(`node:${machine.node.id}`).blocks.push({...block(gate.hosts[0] || null, machine), gate: gated(machine.node), isGate: gate, byName: byName.has(gate)});
         }
         machines.filter(machine => !taken.has(machine.key)).forEach(machine => {
             platform(`node:${machine.node.id}`).blocks.push({...block(null, machine), gate: gated(machine.node)});

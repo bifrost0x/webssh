@@ -1,0 +1,22 @@
+# Leads to machines of pve-01 by their address only.
+http:
+  routers:
+    cloud:
+      rule: Host(`cloud.lab.test`)
+      entryPoints:
+        - web
+      service: cloud
+    npm:
+      rule: Host(`npm.lab.test`)
+      entryPoints:
+        - web
+      service: npm
+  services:
+    cloud:
+      loadBalancer:
+        servers:
+          - url: "http://172.29.77.21:80"
+    npm:
+      loadBalancer:
+        servers:
+          - url: "http://172.29.77.11:81"

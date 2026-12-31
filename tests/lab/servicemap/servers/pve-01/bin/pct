@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stand-in: a shell that says which container it stands for.
+[ "$1" = enter ] || exit 2
+grep -q "\"vmid\":$2,.*\"status\":\"running\"" /srv/machines.json || { echo "container $2 not running!" >&2; exit 255; }
+exec env PS1="root@ct$2:~# " bash --norc

@@ -57,9 +57,12 @@ func (m *Manager) openTarget(ctx context.Context, p principal.Principal, req *pr
 	id, ok := strings.CutPrefix(req.Target.ProfileID, sharePrefix)
 	if !ok {
 		t, err := m.resolve(ctx, p.UserID, req.Target)
+		if err == nil {
+			err = checkContainerHost(req.Target, t)
+		}
 		return t, nil, err
 	}
-	if m.shared == nil || req.Target.Guest != 0 {
+	if m.shared == nil || req.Target.Guest != 0 || req.Target.Container != "" {
 		return client.Target{}, nil, fault.New(fault.NotAvailable, "")
 	}
 	req.Target = protocol.OpenTarget{ProfileID: req.Target.ProfileID}

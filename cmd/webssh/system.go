@@ -103,6 +103,8 @@ type optional struct {
 	discoveryAvailable func(context.Context, principal.Principal) bool
 	reachability       *hostops.Reachability
 	connectionObserver func(client.Target, *client.Conn)
+	// refreshMachines reads the machines of a saved Proxmox host again.
+	refreshMachines func(owner int64, s terminal.SessionConn)
 	// passkeyPlaceholder stores a passkey that never authenticates (end-to-
 	// end seed only).
 	//lint:ignore U1000 read by the end-to-end build (e2e.go)

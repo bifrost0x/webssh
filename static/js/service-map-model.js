@@ -188,6 +188,7 @@
      *   behind  an entry of a web server leads here
      *   open    others reach it at a port of its own
      *   inside  nothing that was read leads here from outside
+     *   machine a container or virtual machine of a Proxmox host
      * A container in the network of another one is reached where that one is; `via` names it.
      * An entry without a known target is a block of its own and stands behind.
      */
@@ -200,7 +201,7 @@
             const ports = entrances(model, node.id);
             const outside = ports.filter(port => port.scope !== 'local');
             found.push({ref: `node:${node.id}`, node, routes, outside, local: ports.filter(port => port.scope === 'local'), stored: model.mounts.get(node.id) || [],
-                zone: isGate(node) && !isHidden(model, node, outside) ? 'gate' : routes.length ? 'behind' : outside.length ? 'open' : 'inside'});
+                zone: node.kind === 'machine' ? 'machine' : isGate(node) && !isHidden(model, node, outside) ? 'gate' : routes.length ? 'behind' : outside.length ? 'open' : 'inside'});
         };
         const items = columns(model).flatMap(group => group.items);
         const known = id => model.nodes.get(id);
@@ -211,14 +212,16 @@
         }
         // A web server of the system with entries has no column of its own.
         for (const node of model.nodes.values()) if (isGate(node)) add(node, leading(node.id));
+        for (const node of model.nodes.values()) if (node.kind === 'machine') add(node, leading(node.id));
         const of = new Map(found.filter(({node}) => node).map(block => [block.node.id, block]));
         const reached = ({routes, outside}) => routes.length > 0 || outside.length > 0;
         for (const block of found.filter(({node, zone}) => node && zone === 'inside')) {
             const others = [block.node.net_of, ...list(block.node.shares)].map(id => of.get(id)).filter(other => other && reached(other));
             if (others.length) Object.assign(block, {via: others[0].node.id, zone: others.some(({routes}) => routes.length) ? 'behind' : 'open'});
         }
-        // What everything comes through stands first.
-        return [...found.filter(({zone}) => zone === 'gate'), ...found.filter(({zone}) => zone !== 'gate')];
+        // What everything comes through stands first, the machines with systems of their own last.
+        const last = {gate: 0, machine: 2};
+        return found.sort((a, b) => (last[a.zone] ?? 1) - (last[b.zone] ?? 1));
     }
 
     /** What a block waits for at its start and that nothing else needs, to stand below it. */
@@ -269,7 +272,8 @@
         }
         const serves = (route, set) => set.has(route.to) || set.has(route.proxy);
         const entry = route => [route.proxy, route.domain, route.path, Boolean(route.tls)].join('\n');
-        const runs = node => node.kind !== 'container' || node.state === 'running';
+        // The state of a machine is only known when its Proxmox host could tell.
+        const runs = node => (node.kind === 'machine' ? node.state !== 'stopped' : node.kind !== 'container' || node.state === 'running');
         const outside = set => new Set(model.routes
             .filter(route => route.to && !route.conditional && !serves(route, set) && runs(model.nodes.get(route.to))).map(entry));
         const [beyondCertain, beyondAll] = [outside(nodes), outside(all)];
@@ -354,7 +358,7 @@
         if (route.kind !== 'forward') return 'declared';
         const to = model.nodes.get(route.to);
         // Behind a shared network it was not read which container answers.
-        if (to) return route.inferred || to.kind === 'remote' || list(to.shares).length ? 'declared' : 'observed';
+        if (to) return route.inferred || ['remote', 'machine'].includes(to.kind) || list(to.shares).length ? 'declared' : 'observed';
         if (['several', 'competing', 'shared_network'].includes(route.reason)) return 'ambiguous';
         return route.target ? 'declared' : 'unreadable';
     }

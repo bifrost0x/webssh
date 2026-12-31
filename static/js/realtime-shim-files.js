@@ -158,7 +158,7 @@
     const terminal = () => globalThis.WebSSHRealtimeTerminal || require('./realtime-terminal.js');
     const quickTarget = data => {
         const target = terminal().openTarget(data) || {};
-        for (const name of ['startup', 'use_herdr', 'use_tmux', 'tmux_session_name', 'display_name', 'guest']) delete target[name];
+        for (const name of ['startup', 'use_herdr', 'use_tmux', 'tmux_session_name', 'display_name', 'guest', 'container']) delete target[name];
         // A saved password is used alone; nothing typed goes with it.
         for (const prefix of ['', 'jump_', 'socks_']) if (target[`${prefix}saved_password`]) delete target[`${prefix}password`];
         if (data.client_request_id) target.client_request_id = data.client_request_id;
