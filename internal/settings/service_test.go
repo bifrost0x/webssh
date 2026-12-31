@@ -94,6 +94,7 @@ func TestUpdateRefusesInvalidValues(t *testing.T) {
 		msgInvalidDisconnect: {DisconnectSessionAction: new("reconnect")},
 		msgInvalidTmuxClose:  {TmuxCloseAction: new("keep")},
 		msgInvalidHostClick:  {OverviewHostClick: new("open")},
+		msgInvalidXrayView:   {XrayView: new("plates")},
 		msgInvalidDuration:   {SessionDurationMinutes: new(45)},
 		msgInvalidAppearance: {TerminalAppearance: jsontext.Value(`{"font_size":99}`)},
 		msgInvalidPanels:     {OverviewPanels: jsontext.Value(`[{"id":"x","w":4}]`)},
@@ -170,6 +171,22 @@ func TestOnboarding(t *testing.T) {
 	}
 	if err := s.SetOnboarding(ctx, 2, "bogus", true); err == nil {
 		t.Error("unknown tour state accepted")
+	}
+}
+
+func TestXrayViewDefaultsToZonesAndPersists(t *testing.T) {
+	s, _ := newService(t, Environment{})
+	u, err := s.User(t.Context(), 3)
+	if err != nil || u.XrayView != DefaultXrayView || DefaultXrayView != "zones" {
+		t.Fatalf("default %q %v", u.XrayView, err)
+	}
+	for _, v := range XrayViews {
+		if _, err := s.Update(t.Context(), 3, Changes{XrayView: new(v)}); err != nil {
+			t.Fatal(err)
+		}
+		if u, _ := s.User(t.Context(), 3); u.XrayView != v {
+			t.Fatalf("stored %q, want %q", u.XrayView, v)
+		}
 	}
 }
 

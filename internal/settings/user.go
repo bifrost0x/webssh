@@ -19,6 +19,7 @@ type User struct {
 	OverviewLayout       string
 	OverviewReachability string
 	OverviewHostClick    string
+	XrayView             string
 	// OverviewPanels are the stored placements that are still valid, in
 	// the form the browser sent them; nil is the default layout.
 	OverviewPanels    []jsontext.Value
@@ -50,6 +51,7 @@ func defaultUser() User {
 		OverviewLayout:          DefaultOverviewLayout,
 		OverviewReachability:    DefaultOverviewReachability,
 		OverviewHostClick:       DefaultOverviewHostClick,
+		XrayView:                DefaultXrayView,
 		OverviewDismissed:       []string{},
 		TerminalAppearance:      jsontext.Value("{}"),
 		ConfirmSessionClose:     DefaultConfirmSessionClose,
@@ -75,6 +77,8 @@ func validStored(key string, v jsontext.Value) bool {
 		return validChoice(v, OverviewReachabilityMode)
 	case keyOverviewHostClick:
 		return validChoice(v, OverviewHostClicks)
+	case keyXrayView:
+		return validChoice(v, XrayViews)
 	case keyDisconnectAction:
 		return validChoice(v, DisconnectSessionActions)
 	case keyTmuxCloseAction:
@@ -145,6 +149,7 @@ func buildUser(stored map[string]jsontext.Value) (User, bool) {
 	str(keyOverviewLayout, &u.OverviewLayout)
 	str(keyOverviewReachability, &u.OverviewReachability)
 	str(keyOverviewHostClick, &u.OverviewHostClick)
+	str(keyXrayView, &u.XrayView)
 	str(keyDisconnectAction, &u.DisconnectSessionAction)
 	str(keyTmuxCloseAction, &u.TmuxCloseAction)
 	boolean(keyConfirmSessionClose, &u.ConfirmSessionClose)

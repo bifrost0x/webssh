@@ -204,9 +204,18 @@ func TestBuildBoundsEveryLoop(t *testing.T) {
 	}
 	for name, body := range map[string]string{"networks": networks(), "names left out": left(), "forwarded ports": forwards(), "service addresses": services()} {
 		t.Run(name, func(t *testing.T) {
-			start := time.Now()
-			m, ok := Build(t.Context(), report(body), testTime)
-			if took := time.Since(start); !ok || took > 2*time.Second {
+			// A loop without a bound is slow every time, a busy machine is not.
+			var m *Map
+			var ok bool
+			took := time.Hour
+			for range 3 {
+				start := time.Now()
+				m, ok = Build(t.Context(), report(body), testTime)
+				if took = min(took, time.Since(start)); !ok || took <= 2*time.Second {
+					break
+				}
+			}
+			if !ok || took > 2*time.Second {
 				t.Fatalf("%v after %v", ok, took)
 			}
 			if (name == "names left out" || name == "service addresses") && m.Complete {

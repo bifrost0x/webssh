@@ -17,7 +17,9 @@ var (
 	OverviewReachabilityMode = []string{"off", "manual", "automatic"}
 	// OverviewHostClicks are what a click on a host in the overview map
 	// does: select it and show its route, or connect to it.
-	OverviewHostClicks       = []string{"select", "connect"}
+	OverviewHostClicks = []string{"select", "connect"}
+	// XrayViews are the ways the X-ray view draws a server.
+	XrayViews                = []string{"zones", "flow", "rings"}
 	DisconnectSessionActions = []string{"retry", "close"}
 	// TmuxCloseActions are the answers to closing a tab with a persistent
 	// tmux session: ask each time, leave tmux running, or end it.
@@ -37,6 +39,7 @@ const (
 	DefaultOverviewLayout          = "dashboard"
 	DefaultOverviewReachability    = "manual"
 	DefaultOverviewHostClick       = "select"
+	DefaultXrayView                = "zones"
 	DefaultDisconnectSessionAction = "retry"
 	DefaultTmuxCloseAction         = "ask"
 	DefaultSessionDuration         = 30
@@ -69,6 +72,7 @@ const (
 	keyOverviewLayout       = "overview_layout"
 	keyOverviewReachability = "overview_reachability"
 	keyOverviewHostClick    = "overview_host_click"
+	keyXrayView             = "xray_view"
 	keyOverviewPanels       = "overview_panels"
 	keyOverviewDismissed    = "overview_dismissed"
 	keyOverviewHostOrder    = "overview_host_order"

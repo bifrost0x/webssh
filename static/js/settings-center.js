@@ -232,6 +232,7 @@
         bindPreferenceSelect('settingsOverviewLayout', 'overview_layout');
         bindPreferenceSelect('settingsOverviewReachability', 'overview_reachability');
         bindPreferenceSelect('settingsOverviewHostClick', 'overview_host_click');
+        bindPreferenceSelect('settingsXrayView', 'xray_view');
     }
 
     function bindPreferenceSelect(id, key) {

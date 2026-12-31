@@ -11,14 +11,24 @@
     const View = root.ServiceMapView;
     const {node, icon, button, iconButton, facts} = root.DetailView;
     const {t} = Text;
-    const Layout = root.ServiceMapLayout;
     const SCAN_MOTION = 900;
+    const OPENING = 1500; // while the ray passes down the closed machine
+    const PASSING = 700;
     const NARROW = 760;
     // One result per session, for as long as the session is open.
     const results = new Map();
     // A scan goes on when its dialog is closed; opening it again waits for the same answer.
     const running = new Map();
     let current = null;
+    // The view chosen in this tab; before that the one of the account.
+    let chosen = '';
+    const VIEWS = [['zones', 'shield', 'Zones'], ['flow', 'account_tree', 'Flow'], ['rings', 'track_changes', 'Rings'], ['list', 'view_list', 'List']];
+    const drawnView = name => Object.hasOwn(View.views, name);
+    /** On a narrow page only the zones and the list fit without scrolling sideways. */
+    const firstView = () => {
+        const own = chosen || doc.body.dataset.xrayView;
+        return root.innerWidth <= NARROW && own !== 'list' ? 'zones' : drawnView(own) || own === 'list' ? own : 'zones';
+    };
 
     const manager = () => (typeof SessionManager === 'undefined' ? null : SessionManager);
     // A reading this young is shown again; opening the map later reads anew.
@@ -39,8 +49,16 @@
         });
     });
     function request(id) {
-        if (!running.has(id)) running.set(id, ask(id).finally(() => running.delete(id)));
+        if (!running.has(id)) running.set(id, ask(id).then(answer => keep(id, answer)).finally(() => running.delete(id)));
         return running.get(id);
+    }
+    /** A finished reading, for every place that shows one while the session is open. */
+    function keep(id, answer) {
+        if (!answer.success || !answer.map) return {reason: answer.reason || 'unavailable'};
+        const kept = {model: Model.read(answer.map), at: answer.at, tick: answer.tick};
+        if (sessionOf(id)) results.set(id, kept);
+        root.setTimeout(() => root.dispatchEvent(new CustomEvent('service-map-read', {detail: {sessionId: id}})), 0);
+        return {kept};
     }
     /** How old a reading is. After the clock was set back only the running time is left; it stands still in sleep. */
     function ageOf({at, tick}) {
@@ -57,22 +75,23 @@
         if (!opener || seen(opener)) return opener;
         const menu = opener.closest('details')?.querySelector('summary');
         if (seen(menu)) return menu;
-        const name = ['key', 'compactKey', 'overviewKey'].find(key => opener.dataset[key]);
+        const name = ['key', 'compactKey', 'overviewKey', 'ref'].find(key => opener.dataset[key]);
         return name ? [...doc.querySelectorAll(`[data-${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`)]
             .find(element => element.dataset[name] === opener.dataset[name] && seen(element)) : null;
     }
 
-    function open(sessionId, opener = doc.activeElement) {
+    /** Opens the view of a session, on request with a block chosen: {ref, view, whatIf}. */
+    function open(sessionId, opener = doc.activeElement, aim = {}) {
         const session = sessionOf(sessionId);
         if (!session?.connected || current) {
             if (!session?.connected) root.showNotification?.(t('noSession', 'The X-ray view reads the server live and needs an open SSH session. Connect to a host first.'), 'info');
             return;
         }
-        current = createDialog(sessionId, session, opener);
+        current = createDialog(sessionId, session, opener, aim);
     }
 
-    function createDialog(sessionId, session, opener) {
-        const state = {view: root.innerWidth <= NARROW ? 'list' : 'map', page: 0, selected: null, whatIf: false, only: false, busy: false, reason: ''};
+    function createDialog(sessionId, session, opener, aim) {
+        const state = {view: aim.view || firstView(), selected: null, whatIf: false, only: false, busy: false, reason: '', aim};
         // The host to connect again, should this session end.
         const hosts = root.ProfileManager?.profiles || [];
         const owner = root.SavedHostRoute.ownerId(session, hosts);
@@ -89,8 +108,8 @@
         const views = node('div', 'sm-views');
         views.setAttribute('role', 'group');
         views.setAttribute('aria-label', t('viewLabel', 'View'));
-        const viewButtons = [['map', 'layers', 'Map'], ['list', 'view_list', 'List']].map(([name, glyph, fallback]) => {
-            const element = button(glyph, t(name, fallback), 'btn btn-secondary', () => { state.view = name; render(); });
+        const viewButtons = VIEWS.map(([name, glyph, fallback]) => {
+            const element = button(glyph, t(drawnView(name) ? `view.${name}` : name, fallback), 'btn btn-secondary', () => { chosen = name; state.view = name; render(); });
             element.dataset.view = name;
             views.append(element);
             return element;
@@ -111,16 +130,14 @@
         dialog.append(header, stale, body, status);
         let drawing = null;
         let drawn = '';
+        let listed = 0; // the width the list was drawn for
 
-        const columnsNow = () => Layout.columnsFor(main.clientWidth - 8);
-        const pagesNow = () => { const {good, most} = columnsNow(); return Model.pages(model(), good, most); };
         const model = () => kept?.model;
         const pick = ref => {
             state.selected = state.selected === ref ? null : ref;
             state.whatIf = false;
-            const at = state.selected ? pagesNow().findIndex(page => Model.shows(model(), page, ref)) : -1;
-            if (at >= 0 && !Model.shows(model(), pagesNow()[state.page] || [], ref)) state.page = at;
             render();
+            reveal();
             if (root.innerWidth <= NARROW) (state.selected ? side.querySelector('.sm-back') : main).focus?.();
         };
 
@@ -129,20 +146,17 @@
             // The pressed button is disabled or replaced meanwhile; keys must not reach the page behind.
             const pressed = doc.activeElement;
             main.focus({preventScroll: true});
-            Object.assign(state, {busy: true, reason: '', selected: null, whatIf: false, page: 0});
+            Object.assign(state, {busy: true, reason: '', selected: null, whatIf: false});
             render();
             status.textContent = t('scanning', 'Reading the server…');
             const [answer] = await Promise.all([request(sessionId), still() ? null : wait(SCAN_MOTION)]);
             state.busy = false;
-            if (answer.success && answer.map) {
-                kept = {model: Model.read(answer.map), at: answer.at, tick: answer.tick};
-                if (sessionOf(sessionId)) results.set(sessionId, kept);
-            } else {
-                state.reason = answer.reason || 'unavailable';
-            }
+            if (answer.kept) kept = answer.kept; else state.reason = answer.reason;
             if (!dialog.isConnected) return;
+            takeAim();
             render(true);
             if (doc.activeElement === main && pressed !== main && dialog.contains(pressed) && !pressed.disabled) pressed.focus({preventScroll: true});
+            reveal();
             if (!state.reason) status.textContent = overview();
             else if (!kept) status.textContent = failure();
         }
@@ -163,6 +177,7 @@
             only.disabled = !ready;
             renderAge();
             dialog.classList.toggle('has-choice', Boolean(state.selected) && ready);
+            main.classList.toggle('is-film', !ready || drawnView(state.view));
             dialog.dataset.state = state.busy ? 'busy' : ready ? 'ready' : 'failed';
             if (!ready) {
                 drawn = '';
@@ -170,7 +185,7 @@
                 return;
             }
             const focused = side.contains(doc.activeElement);
-            if (state.view === 'map') renderMap(fresh); else { drawn = ''; renderList(); }
+            if (drawnView(state.view)) renderMap(fresh); else { drawn = ''; renderList(); }
             renderSide();
             if (focused && !side.contains(doc.activeElement)) side.querySelector('button')?.focus({preventScroll: true});
         }
@@ -233,7 +248,9 @@
             if (state.busy) {
                 note.append(node('strong', '', t('scanning', 'Reading the server…')),
                     node('p', '', t('scanningHint', 'This only reads, with the rights of the SSH user {user}.', {user: session.username})));
-                main.replaceChildren(...(root.innerWidth <= NARROW ? [] : [View.waiting(columnsNow().good)]));
+                const closed = View.casing();
+                if (!still()) closed.append(View.strip(), View.beam());
+                main.replaceChildren(closed);
             } else if (!alive()) {
                 note.append(icon('link_off', 'sm-failed'), node('strong', '', t('lostEmpty', 'No connection to the server. The X-ray view reads live and needs an open SSH session.')), ...wayToSession());
                 main.replaceChildren();
@@ -270,79 +287,60 @@
         }
 
         function renderMap(fresh) {
-            const {good} = columnsNow();
-            const pages = pagesNow();
-            // Another width divides the columns anew: the one that came first stays in view.
-            if (good !== state.columns) {
-                const held = item => [item.route?.id, item.node].join();
-                state.page = Math.max(0, pages.findIndex(items => items.some(item => held(item) === state.first || (state.selected && Model.shows(model(), [item], state.selected)))));
-                state.columns = good;
-            }
-            const page = pages[state.page] || pages[0];
-            state.first = page.length ? [page[0].route?.id, page[0].node].join() : '';
-            const key = [kept.at, pages.length, ...page.map(item => item.route?.id || item.node)].join('/');
-            if (!page.length) {
-                const note = node('div', 'sm-message');
-                note.append(node('strong', '', t('empty', 'No web server and no container was found that the map can show.')));
-                main.replaceChildren(note);
-                return;
-            }
-            if (drawn !== key) {
-                const focused = doc.activeElement?.dataset?.ref;
-                const closed = fresh && !still();
-                drawing = View.draw(model(), page, {pick, closed});
+            const [space, room] = [main.clientWidth, main.clientHeight];
+            // The zones wrap by themselves; the others are drawn for the room there is.
+            const about = `${kept.at}/${state.view}`;
+            // On a phone the details hide the drawing; it stays as it is until they close.
+            const key = !space && drawn.startsWith(about) ? drawn : [about, ...(state.view === 'zones' ? [] : [space, Math.round(room / 40)])].join('/');
+            if (drawn === key) {
+                drawing.fit?.();
+            } else {
+                const before = drawn;
+                const focused = main.contains(doc.activeElement) ? doc.activeElement.dataset.ref : null;
+                drawing = View.views[state.view](model(), {pick, space: space - 12, room: Math.max(320, room - 60)});
+                if (!drawing.element.querySelector('.sm-card')) {
+                    const note = node('div', 'sm-message');
+                    note.append(node('strong', '', t('empty', 'No web server and no container was found that the map can show.')));
+                    main.replaceChildren(note);
+                    drawn = '';
+                    return;
+                }
                 const scroll = node('div', 'sm-scroll');
                 scroll.append(drawing.element);
-                const foot = node('div', 'sm-foot');
-                foot.append(...(pages.length > 1 ? [pager(pages)] : []));
-                main.replaceChildren(scroll, foot);
-                if (closed) root.requestAnimationFrame(() => root.requestAnimationFrame(drawing.open));
+                main.replaceChildren(scroll, node('div', 'sm-foot'));
+                // What does not fit begins in its middle, not in an empty corner.
+                if (state.view === 'rings') scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
                 drawn = key;
                 if (focused) [...main.querySelectorAll('[data-ref]')].find(item => item.dataset.ref === focused)?.focus({preventScroll: true});
+                if (!still() && (fresh || (before && before.split('/')[1] !== state.view))) shine(fresh);
             }
             drawing.update(lights());
             const foot = main.querySelector('.sm-foot');
-            foot.querySelector('.sm-legend')?.remove();
-            foot.prepend(View.legend(drawing, state.whatIf));
-            // The legend takes its lines first; the map gets the room that is left.
-            fit();
+            const legend = View.legend(drawing, state.whatIf);
+            foot.replaceChildren(legend);
+            foot.hidden = !legend.childNodes.length;
         }
 
-        function pager(pages) {
-            const bar = node('nav', 'sm-pager');
-            bar.setAttribute('aria-label', t('map', 'Map'));
-            const before = pages.slice(0, state.page).reduce((sum, item) => sum + item.length, 0);
-            const total = pages.reduce((sum, item) => sum + item.length, 0);
-            const go = (step, name) => {
-                state.page += step;
-                state.selected = null;
-                state.whatIf = false;
-                render();
-                const next = main.querySelector(`[data-go="${name}"]`);
-                (next?.disabled ? main.querySelector('[data-go]:not(:disabled)') : next)?.focus({preventScroll: true});
-            };
-            const step = (glyph, name, label, by, off) => {
-                const element = iconButton(glyph, label, () => go(by, name));
-                element.dataset.go = name;
-                element.disabled = off;
-                return element;
-            };
-            bar.append(step('chevron_left', 'previous', t('previous', 'Previous part'), -1, state.page === 0),
-                node('span', '', t('page', '{from} to {to} of {total}', {from: before + 1, to: before + pages[state.page].length, total})),
-                step('chevron_right', 'next', t('next', 'Next part'), 1, state.page === pages.length - 1));
-            return bar;
+        /** The ray passes over the picture; after a reading it opens the closed machine on its way. */
+        function shine(opening) {
+            const ray = node('div', `sm-shine${opening ? ' is-opening' : ''}`);
+            ray.append(...(opening ? [View.casing(), View.strip()] : []), View.beam());
+            main.append(ray);
+            root.setTimeout(() => ray.remove(), opening ? OPENING : PASSING);
         }
 
-        /** The map shrinks to the room there is, down to where its names stay readable. */
-        function fit() {
-            const scroll = main.querySelector('.sm-scroll');
-            if (!scroll || !drawing) return;
-            const {offsetWidth: width, offsetHeight: height} = drawing.element;
-            const across = (scroll.clientWidth - 8) / width;
-            // Two columns are the least that shows a way, so on a small phone they shrink further.
-            const least = drawing.element.dataset.columns === '2' ? Math.min(Layout.SMALLEST, across) : Layout.SMALLEST;
-            const scale = Math.min(1.25, Math.max(least, Math.min(across, (scroll.clientHeight - 8) / height)));
-            drawing.element.style.zoom = String(Math.floor(scale * 100) / 100);
+        /** Brings the chosen block into view. */
+        function reveal() {
+            // An entry has no card of its own in every view; what it leads to is lit then.
+            if (state.selected && main.checkVisibility?.() !== false) (main.querySelector('.sm-card[aria-pressed="true"]') || main.querySelector('.sm-card.is-trail:not(.is-gate)'))?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        }
+
+        /** The block the view was opened for, once it is known. */
+        function takeAim() {
+            const {ref, whatIf} = state.aim;
+            const id = ref && Model.split(ref)[1];
+            if (!kept || !ref || !(model().nodes.has(id) || model().routes.some(route => route.id === id))) return;
+            Object.assign(state, {selected: ref, whatIf: Boolean(whatIf), aim: {}});
         }
 
         // List
@@ -387,11 +385,21 @@
             list.append(...[section(t('sectionEntries', 'Domains and their targets'), entries),
                 section(t('sectionContainers', 'Containers'), containers),
                 section(t('layerWeb', 'Web server'), servers),
-                state.only ? null : section(t('sectionPorts', 'Open ports of the server'), ports(m))].filter(Boolean));
+                state.only ? null : portSection(m)].filter(Boolean));
             if (!list.childNodes.length) list.append(node('p', 'sm-hint', overview()));
             main.replaceChildren(list);
+            const film = list.querySelector('.sm-ports-film');
+            film?.append(View.ports(m, {pick, space: film.clientWidth}).element);
+            listed = main.clientWidth;
             list.scrollTop = top;
             if (focused) [...list.querySelectorAll('[data-ref]')].find(item => item.dataset.ref === focused)?.focus({preventScroll: true});
+        }
+
+        /** The way from every open port to its program, and all listeners below. */
+        function portSection(m) {
+            const element = section(t('sectionPorts', 'Open ports of the server'), ports(m));
+            element?.querySelector('h3').after(node('div', 'sm-ports-film'));
+            return element;
         }
 
         /** The listeners; the same port over IPv4 and IPv6 is one row. */
@@ -430,7 +438,7 @@
             if (m.map.unstable) parts.push(node('p', 'sm-notice', t('unstable', 'Containers changed while the server was read. Scan again once it has settled.')));
             if (Model.gaps(m).length) parts.push(node('p', 'sm-notice', t('incomplete', 'Not everything could be read. What is missing is listed under “Sources read”.')));
             if (m.nodes.size && !Model.hasWeb(m) && ![...m.nodes.values()].some(item => item.names?.length)) parts.push(node('p', 'sm-hint', t('noWeb', 'No web server the map knows was found on this server, so the map starts at the open ports. Domains stand in the X-ray view of the machine whose web server handles them.')));
-            if (state.view === 'map') parts.push(node('p', 'sm-hint', t('pick', 'Choose a finding or a block of the map.')));
+            if (drawnView(state.view)) parts.push(node('p', 'sm-hint', t('pick', 'Choose a finding or a block of the map.')));
             const rows = node('div', 'sm-rows');
             rows.append(...found.map(({finding, title: name}) => row(Model.subject(finding), finding.severity, name)));
             if (found.length) parts.push(rows);
@@ -617,7 +625,9 @@
         main.tabIndex = -1;
         main.setAttribute('aria-labelledby', 'serviceMapTitle');
         const resized = new root.ResizeObserver(() => {
-            if (drawn && state.view === 'map' && columnsNow().good !== state.columns) render(); else fit();
+            // Only the drawing depends on the room; the details keep their place and the focus.
+            if (!main.clientWidth || state.busy) return;
+            if (drawn) renderMap(); else if (main.querySelector('.sm-list') && listed !== main.clientWidth) renderList();
         });
         resized.observe(main);
         const aging = root.setInterval(refresh, AGE_CHECK);
@@ -634,7 +644,7 @@
         doc.body.prepend(dialog);
         dialog.showModal();
         main.focus({preventScroll: true});
-        if (kept && ageOf(kept).ms < FRESH) render(); else scan();
+        if (kept && ageOf(kept).ms < FRESH) { takeAim(); render(); reveal(); } else scan();
         return {refresh};
     }
 
@@ -673,9 +683,24 @@
     }
     /** Windows has nothing the map can read. */
     const readable = host => root.HostPlatform?.resolve(host)?.id !== 'windows';
+    /** Whether the session is one the map can read at all, connected or not. */
+    const fits = id => Boolean(sessionOf(id)) && !sessionOf(id).guest && readable(hostOf(id));
     const available = id => Boolean(sessionOf(id)?.connected) && !sessionOf(id).guest && root.socket?.connected !== false && readable(hostOf(id));
+
+    /** What a reading that is still young says about stopping a container; nothing without one. */
+    function impact(id, container) {
+        const kept = results.get(id);
+        const ref = [...(kept?.model.nodes.values() || [])].find(item => item.kind === 'container' && container && String(container).startsWith(item.id.replace(/^c:/, '')));
+        if (!ref || ageOf(kept).ms >= OLD) return null;
+        const {nodes, routes, likely, unresolved} = Model.affected(kept.model, ref.id);
+        const names = (from, set) => [...new Set([...from.map(route => Text.domainName(route)), ...[...set].map(other => Text.nodeName(kept.model.nodes.get(other)))])];
+        const sure = names(routes, nodes);
+        return {sure, maybe: names(likely.routes, likely.nodes).filter(name => !sure.includes(name)), unresolved};
+    }
+    /** The last reading of a session with its age, and a new one on request. */
+    const last = id => (results.has(id) ? {...results.get(id), ...ageOf(results.get(id))} : null);
 
     // The ways to the map come from service-map-entry.js. Without it there are none,
     // and the lists of hosts that ask for one still have to appear.
-    root.ServiceMap = {offered: () => false, open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, available};
+    root.ServiceMap = {offered: () => false, impact, last, read: request, open, isOpen: () => Boolean(current), sessionFor, hostOf, readable, fits, available};
 }(window));

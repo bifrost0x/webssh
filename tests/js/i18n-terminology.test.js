@@ -78,6 +78,7 @@ test('every key the pages and scripts look up literally exists in every language
         'service-map-entry.js': 'serviceMap.',
         'service-map-text.js': 'serviceMap.',
         'service-map-view.js': 'serviceMap.',
+        'service-map-ports.js': 'serviceMap.',
     };
     for (const file of [...files('internal/httpapi/pages', '.gohtml'), ...files('static/js', '.js')]) {
         const source = read(file);

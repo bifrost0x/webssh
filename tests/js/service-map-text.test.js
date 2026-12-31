@@ -28,6 +28,13 @@ test('no text tells anyone to join the docker group', () => {
     for (const locale of LOCALES) for (const [key, text] of texts(locale)) assert.doesNotMatch(text, /usermod|gpasswd|adduser/i, `${locale} ${key}`);
 });
 
+test('every line and colour of the legend has its words', () => {
+    // These keys are not looked up literally, so the search for missing keys does not see them.
+    const entries = [...read('static/js/service-map-view.js').matchAll(/\['([\w]+)', '([\w.]+)', '[^']+'\]/g)].map(([, , key]) => key);
+    assert.ok(entries.length >= 10, `${entries.length} entries`);
+    for (const locale of LOCALES) for (const key of entries) assert.ok(texts(locale).has(`serviceMap.${key}`), `${locale} ${key}`);
+});
+
 test('every code of the server has its words', () => {
     const go = files('internal/hostops/servicemap', '.go').filter(name => !name.endsWith('_test.go')).map(read).join('\n');
     const table = texts('en');

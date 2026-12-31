@@ -43,6 +43,23 @@ async function openWorkspace(page, answer) {
     await openView(page, 'workspaces');
 }
 
+// The view on screen, once the ray has passed.
+async function show(page, name) {
+    await dialog(page).locator(`[data-view="${name}"]`).click();
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
+}
+// Names that are cut off, and blocks that cover each other.
+const faults = page => dialog(page).locator('.sm-stage').evaluate(stage => {
+    const cards = [...stage.querySelectorAll('.sm-card')];
+    const boxes = cards.map(card => card.getBoundingClientRect());
+    const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+    // A name may be higher than its card, so names and dots of the rings are compared as they are drawn.
+    const drawn = cards.map(card => [...card.querySelectorAll('.is-dot strong, .is-dot .sm-point')].map(part => part.getBoundingClientRect()));
+    const touches = (a, b) => over(boxes[a], boxes[b]) || drawn[a].some(one => drawn[b].some(two => over(one, two)));
+    return {covered: cards.filter((card, index) => cards.some((_, other) => other > index && touches(index, other))).map(card => card.dataset.ref),
+        cut: cards.map(card => card.querySelector('strong')).filter(name => name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 2).map(name => name.textContent)};
+});
+
 const dialog = page => page.locator('.service-map-dialog');
 const side = page => dialog(page).locator('.sm-side');
 const tile = (page, name) => dialog(page).locator('.sm-card', {hasText: name}).first();
@@ -88,24 +105,35 @@ test('one reading leads from a finding to what depends on it', async ({page}, te
     await card.click();
     await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
     await expect(side(page)).toContainText('Findings: 3');
-    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
     await reviewScreenshot(page, {path: testInfo.outputPath('map.png')});
-    // Every entry of one web server stands in one block, and each name can be read.
-    await expect(dialog(page).locator('.sm-server')).toHaveCount(1);
-    await expect(tile(page, 'docs.lab.test')).toContainText('Target not running');
+    await expect(dialog(page).locator('.sm-zone > h3 > span')).toHaveText(['Directly open', 'Behind the web server', 'Inside the server', 'Data']);
+    const zone = name => dialog(page).locator(`.sm-zone.is-${name}`);
+    await expect(zone('open')).toContainText('nextcloud-db');
+    await expect(zone('open')).toContainText('A firewall in front cannot be seen here');
+    await expect(zone('behind')).toContainText('cloud.lab.test');
+    await expect(zone('inside')).toContainText('nextcloud-redis');
     await expect(tile(page, 'nextcloud-db')).toContainText('Port 5432 open');
-    expect(await dialog(page).locator('.sm-card strong').evaluateAll(items => items.filter(item => item.scrollWidth > item.clientWidth + 1
-        || item.scrollHeight > item.clientHeight + 2).map(item => item.textContent))).toEqual([]);
+    await expect(tile(page, 'paperless')).toHaveClass(/is-down/);
+    expect(await faults(page)).toEqual({covered: [], cut: []});
+    // A choice draws its ways between the zones.
+    await expect(dialog(page).locator('.sm-line')).toHaveCount(0);
+    await tile(page, 'jellyfin').click();
+    await expect(dialog(page).locator('.sm-line')).not.toHaveCount(0);
+    await tile(page, 'jellyfin').click();
+    await expect(dialog(page).locator('.sm-line')).toHaveCount(0);
+
+    await show(page, 'flow');
+    await expect(dialog(page).locator('.sm-gate, .sm-card.is-gate')).not.toHaveCount(0);
+    expect(await faults(page)).toEqual({covered: [], cut: []});
+    await reviewScreenshot(page, {path: testInfo.outputPath('flow.png')});
     const legend = dialog(page).locator('.sm-legend');
     for (const words of ['Target found', 'Target is not running', 'Past the web server', 'Configured start dependency']) await expect(legend).toContainText(words);
     await expect(legend).not.toContainText('Target not assigned');
 
-    // The web server is a container itself; its ports lead to it on the next page.
+    // The web server is a container itself; its ports lead to it.
     const web = docker.nodes.find(node => node.proxy).id;
-    await dialog(page).locator('[data-go="next"]').click();
     await expect(dialog(page).locator(`.sm-card[data-ref="ports:${web}"]`)).toContainText('Port 80');
-    await reviewScreenshot(page, {path: testInfo.outputPath('map-next.png')});
-    await dialog(page).locator('[data-go="previous"]').click();
 
     await side(page).locator('.sm-row', {hasText: 'nextcloud-db'}).click();
     await expect(side(page).locator('.sm-finding')).toContainText('5432');
@@ -116,10 +144,15 @@ test('one reading leads from a finding to what depends on it', async ({page}, te
     await expect(side(page)).not.toContainText('At least affected');
     await expect(tile(page, 'nextcloud-db')).toHaveClass(/is-failed/);
     await expect(tile(page, 'cloud')).toHaveClass(/is-likely/);
-    await expect(tile(page, 'media')).toHaveClass(/is-dim/);
+    await expect(tile(page, 'jellyfin')).toHaveClass(/is-dim/);
     await expect(legend).toHaveText(/At least affected\s*Probably affected/);
     await side(page).locator('.sm-what-if').click();
+    // The choice stays when the view changes.
+    await show(page, 'rings');
+    await expect(tile(page, 'nextcloud-db')).toHaveAttribute('aria-pressed', 'true');
     await side(page).locator('.sm-back').click();
+    expect((await faults(page)).covered).toEqual([]);
+    await reviewScreenshot(page, {path: testInfo.outputPath('rings.png')});
 
     await dialog(page).locator('[data-view="list"]').click();
     await expect(dialog(page).locator('.sm-list')).toContainText('photos.lab.test /share');
@@ -155,7 +188,7 @@ function withoutWeb() {
     return map;
 }
 
-test('a server without a web server shows its open ports instead of empty levels', async ({page}, testInfo) => {
+test('a server without a web server starts with its open ports', async ({page}, testInfo) => {
     await login(page, 'e2e_admin', {workspace: false});
     await setServiceMap(page, true);
     await page.setViewportSize({width: 1600, height: 900});
@@ -165,19 +198,23 @@ test('a server without a web server shows its open ports instead of empty levels
     await openWorkspace(page, {success: true, map});
     await page.evaluate(() => window.ServiceMap.open('map-one'));
     await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
-    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
-    await expect(dialog(page).locator('.sm-sign')).toHaveText([/Open ports/, /Containers and programs/, /Data/]);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
+    await expect(dialog(page).locator('.sm-zone > h3 > span')).toHaveText(['Directly open', 'Inside the server', 'Data']);
+    await expect(dialog(page).locator('.sm-wall.is-gate')).toHaveCount(0);
+    await show(page, 'flow');
     await expect(side(page)).toContainText('No web server the map knows was found on this server');
     await reviewScreenshot(page, {path: testInfo.outputPath('ports.png')});
     const port = name => dialog(page).locator(`.sm-card[data-ref="ports:${id(name)}"]`);
     const container = name => dialog(page).locator(`.sm-card[data-ref="node:${id(name)}"]`);
     await expect(port('grafana')).toHaveText('Port 3000');
     await expect(port('nextcloud-db')).toHaveClass(/is-critical/);
-    await expect(port('jellyfin')).toContainText('This server only');
-    // Port and container stand above each other.
-    const [above, below] = [await port('grafana').boundingBox(), await container('grafana').boundingBox()];
-    expect(Math.abs(above.x - below.x)).toBeLessThan(1);
-    expect(below.y).toBeGreaterThan(above.y + above.height);
+    await expect(port('jellyfin')).toHaveCount(0);
+    await expect(container('jellyfin')).toContainText('Port 9090 · This server only');
+    // The port stands before its container, at the same height.
+    const middle = box => box.y + box.height / 2;
+    const [before, after] = [await port('grafana').boundingBox(), await container('grafana').boundingBox()];
+    expect(Math.abs(middle(before) - middle(after))).toBeLessThan(1);
+    expect(after.x).toBeGreaterThan(before.x + before.width);
     await port('grafana').click();
     await expect(container('grafana')).toHaveClass(/is-trail/);
     await expect(side(page).locator('.sm-row')).toHaveText([/3000\/tcp.*All addresses/]);
@@ -185,10 +222,15 @@ test('a server without a web server shows its open ports instead of empty levels
     await expect(container('grafana')).toHaveAttribute('aria-pressed', 'true');
     await expect(port('grafana')).toHaveClass(/is-trail/);
 
-    // Nothing open: the level says so.
+    // Nothing open: no zone and no line for it.
     await page.evaluate(() => { window.mapReply = {success: true, map: {...window.mapReply.map, ports: [], findings: []}}; });
     await dialog(page).locator('.sm-rescan').click();
-    await expect(dialog(page).locator('.sm-blank')).toHaveText('No open port was assigned to these containers.');
+    await expect(dialog(page).locator('.sm-card[data-ref^="ports:"]')).toHaveCount(0);
+    await expect(container('grafana')).toHaveCount(1);
+    await show(page, 'zones');
+    await expect(dialog(page).locator('.sm-zone > h3 > span')).toHaveText(['Inside the server', 'Data']);
+    await dialog(page).locator('[data-view="list"]').click();
+    await expect(dialog(page).locator('.sm-ports-film')).toHaveCount(0);
 });
 
 test('programs of the server stand on the map with their ports', async ({page}, testInfo) => {
@@ -198,19 +240,18 @@ test('programs of the server stand on the map with their ports', async ({page}, 
     await openWorkspace(page, {success: true, map: apache});
     await page.evaluate(() => window.ServiceMap.open('map-one'));
     await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
-    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
-    // No data was read, so there is no empty level for it.
-    await expect(dialog(page).locator('.sm-sign')).toHaveText([/Domains and ports/, /Web server/, /Containers and programs/]);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
+    // Nothing is reached through a domain and no data was read, so there is no empty zone.
+    await expect(dialog(page).locator('.sm-zone > h3 > span')).toHaveText(['Directly open', 'No way in found']);
+    await expect(dialog(page).locator('.sm-zone.is-inside')).toContainText('Not everything could be read');
+    await expect(dialog(page).locator('.sm-wall.is-gate')).toContainText('apache2');
+    await show(page, 'flow');
     const card = ref => dialog(page).locator(`.sm-card[data-ref="${ref}"]`);
     await expect(card('node:w:apache2')).toHaveCount(1);
     await expect(card('node:w:apache2')).toContainText('Entries not read');
     await expect(card('ports:w:apache2')).toHaveText('Port 80, 443');
-    await expect(card('node:u:mariadb')).toContainText('Program');
-    await expect(card('ports:u:mariadb')).toContainText('This server only');
-    const [port, web, program] = [await card('ports:w:apache2').boundingBox(), await card('node:w:apache2').boundingBox(), await card('node:u:mariadb').boundingBox()];
-    expect(port.y + port.height).toBeLessThan(web.y);
-    expect(web.y + web.height).toBeLessThan(program.y);
-    await expect(dialog(page).locator('.sm-legend')).toContainText('Belongs together');
+    await expect(card('node:u:mariadb')).toContainText('Port 3306 · This server only');
+    await expect(dialog(page).locator('.sm-legend')).toContainText('Directly open');
     await expect(dialog(page).locator('.sm-legend')).not.toContainText('Target found');
     await reviewScreenshot(page, {path: testInfo.outputPath('apache.png')});
 
@@ -225,15 +266,15 @@ test('programs of the server stand on the map with their ports', async ({page}, 
 
     // A socket is named by its file and leads to the service that owns it.
     await page.evaluate(map => { window.mapReply = {success: true, map}; }, caddyHost);
-    await dialog(page).locator('[data-view="map"]').click();
+    await show(page, 'flow');
     await dialog(page).locator('.sm-rescan').click();
-    await expect(card('route:d0')).toHaveText('→ web.sock');
+    await expect(card('route:d0')).toHaveText('site.test');
     await expect(side(page).locator('.sm-source', {hasText: 'Caddy'}).locator('strong')).toHaveText('Caddy');
     await expect(card('node:u:board')).toHaveCount(1);
-    await expect(card('route:d1').first()).toHaveText('→ old.sock');
+    await expect(card('route:d1').first()).toHaveText('old.test');
     await expect(dialog(page).locator('.sm-card.is-open', {hasText: 'old.sock'})).toHaveAttribute('title', '/run/old/old.sock');
     await expect(dialog(page).locator('.sm-legend')).toContainText('Configured');
-    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
     await reviewScreenshot(page, {path: testInfo.outputPath('caddy.png')});
 });
 
@@ -252,16 +293,18 @@ test('a program WebSSH does not know is shown with the domains of its certificat
     await openWorkspace(page, {success: true, map});
     await page.evaluate(() => window.ServiceMap.open('map-one'));
     await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+    await show(page, 'flow');
     const card = ref => dialog(page).locator(`.sm-card[data-ref="${ref}"]`);
     await expect(card('ports:u:strange')).toHaveText('cloud.example.test +2Port 443');
     await expect(card('node:u:strange')).toContainText('Entries not read');
     await expect(card('ports:unknown')).toContainText('Port 22');
     await expect(card('ports:u:dns')).toHaveText('Port 53');
     await expect(card('ports:u:dns')).toHaveAttribute('aria-label', /Ports of dns: Port 53/);
-    await expect(card('ports:u:inner')).toHaveText('inner.example.testPort 443 · This server only');
+    await expect(card('ports:u:inner')).toHaveCount(0);
+    await expect(card('node:u:inner')).toContainText('Port 443 · This server only');
     await expect(card('node:a:mysql')).toContainText('Account');
     await expect(dialog(page).locator('.sm-legend')).toContainText('Assumed');
-    await expect(dialog(page).locator('.sm-stage')).not.toHaveClass(/is-closed/);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
     await reviewScreenshot(page, {path: testInfo.outputPath('unknown.png')});
     await card('ports:u:strange').click();
     await expect(side(page)).toContainText('office.example.test');
@@ -317,14 +360,17 @@ test('gaps, failures and hostile names are shown as what they are', async ({page
 });
 
 test('the map keeps to the page on a phone and stays readable in every theme', async ({page}, testInfo) => {
+    test.setTimeout(90_000);
     await login(page, 'e2e_admin', {workspace: false});
     await setServiceMap(page, true);
     await page.setViewportSize({width: 390, height: 844});
     await openWorkspace(page, {success: true, map: docker});
     await page.locator('#compactSessionMenuBtn').click();
     await page.locator('#compactMapAction').click();
-    await expect(dialog(page).locator('.sm-list')).toBeVisible();
+    await expect(dialog(page).locator('.sm-zones')).toBeVisible();
     const fits = () => dialog(page).evaluate(element => element.scrollWidth <= element.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth);
+    expect(await fits()).toBe(true);
+    await dialog(page).locator('[data-view="list"]').click();
     expect(await fits()).toBe(true);
     await dialog(page).locator('.sm-list button.sm-row', {hasText: 'nextcloud-db'}).click();
     await expect(side(page).locator('.sm-back')).toBeFocused();
@@ -332,63 +378,286 @@ test('the map keeps to the page on a phone and stays readable in every theme', a
     expect(await fits()).toBe(true);
     await side(page).locator('.sm-back').click();
     await reviewScreenshot(page, {path: testInfo.outputPath('phone.png')});
-    await dialog(page).locator('[data-view="map"]').click();
-    // The map divides its columns by the width instead of running out of the page.
-    const total = {};
+    await show(page, 'zones');
     for (const width of [360, 820, 1100, 1700]) {
-        // No line crosses the name of a web server.
-        const crossed = () => dialog(page).locator('.sm-stage').evaluate(stage => {
-            const names = [...stage.querySelectorAll('.is-sign')].flatMap(sign => [...sign.children]).map(item => item.getBoundingClientRect());
-            return [...stage.querySelectorAll('.sm-line .sm-way')].filter(way => names.some(name => {
-                const matrix = way.getScreenCTM();
-                for (let at = 0; at <= way.getTotalLength(); at += 3) {
-                    const point = way.getPointAtLength(at).matrixTransform(matrix);
-                    if (point.x > name.left && point.x < name.right && point.y > name.top && point.y < name.bottom) return true;
-                }
-                return false;
-            })).length;
-        });
         await page.setViewportSize({width, height: 800});
         await expect.poll(() => dialog(page).locator('.sm-scroll').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-        await expect.poll(crossed).toBe(0);
+        expect(await fits()).toBe(true);
+        await expect.poll(() => faults(page)).toEqual({covered: [], cut: []});
         // The way out stands beside the title, not in a line of its own.
         const [title, close] = await Promise.all(['#serviceMapTitle', '.sm-close'].map(name => dialog(page).locator(name).boundingBox()));
         expect(Math.abs(title.y + title.height / 2 - close.y - close.height / 2)).toBeLessThan(16);
-        expect(await dialog(page).locator('.is-sign strong').evaluateAll(names => names.filter(name => name.scrollWidth > name.clientWidth + 1).map(name => name.textContent))).toEqual([]);
-        total[width] = await dialog(page).locator('.sm-pager > span').textContent();
     }
-    await page.setViewportSize({width: 1100, height: 720});
-    await expect.poll(() => dialog(page).locator('.sm-scroll').evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
-    expect(new Set(Object.values(total)).size).toBeGreaterThan(2);
+    // The other views need room and scroll in their own box; the page never does.
+    await page.setViewportSize({width: 390, height: 844});
+    for (const view of ['flow', 'rings']) {
+        await show(page, view);
+        expect(await fits()).toBe(true);
+        expect((await faults(page)).covered).toEqual([]);
+    }
     await page.setViewportSize({width: 1280, height: 800});
     await withoutTransitions(page);
     const weak = {};
-    for (const theme of THEMES) {
+    for (const [view, theme] of ['zones', 'flow', 'rings'].flatMap(name => THEMES.map(theme => [name, theme]))) {
+        if (await dialog(page).locator(`[data-view="${view}"]`).getAttribute('aria-pressed') !== 'true') await show(page, view);
         await page.evaluate(name => { document.documentElement.dataset.theme = name; document.body.dataset.theme = name; }, theme);
         const contrast = await dialog(page).evaluate(element => {
             const context = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+            const known = new Map();
             const luminance = (...layers) => {
+                const key = layers.join();
+                if (known.has(key)) return known.get(key);
                 context.clearRect(0, 0, 1, 1);
                 for (const color of layers) { context.fillStyle = color; context.fillRect(0, 0, 1, 1); }
                 const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map(value => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
-                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                known.set(key, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+                return known.get(key);
             };
             const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
             const style = item => getComputedStyle(item);
             const ground = style(element).backgroundColor;
-            const cards = [...element.querySelectorAll('.sm-card:not(.is-sign)')];
+            // The film has a ground of its own; the brightest part behind the words counts.
+            const film = style(element.querySelector('.sm-main')).backgroundColor;
+            const cards = [...element.querySelectorAll('.sm-card')];
             const results = cards.flatMap(card => [...card.querySelectorAll('strong, small, em')].map(text => ratio(
-                luminance(ground, style(card).backgroundColor), luminance(style(text).color))));
-            for (const text of element.querySelectorAll('.sm-sign, .sm-network, .sm-legend')) results.push(ratio(luminance(ground), luminance(style(text).color)));
-            const server = element.querySelector('.sm-server');
-            results.push(ratio(luminance(ground, style(server).backgroundColor), luminance(style(element.querySelector('.is-sign strong')).color)));
+                luminance(film, style(card).backgroundColor), luminance(style(text).color))));
+            for (const text of element.querySelectorAll('.sm-column, .sm-zone > h3 > *, .sm-wall > span, .sm-legend, .sm-legend span')) results.push(ratio(luminance(film), luminance(style(text).color)));
             const panel = style(element.querySelector('.sm-side')).backgroundColor;
             for (const text of element.querySelectorAll('.sm-side :is(.sm-lead, .sm-hint, .sm-row strong, .sm-tag)')) results.push(ratio(luminance(ground, panel), luminance(style(text).color)));
             return Math.min(...results);
         });
-        if (contrast < 4.5) weak[theme] = contrast;
+        if (contrast < 4.5) weak[`${view} ${theme}`] = contrast;
     }
     expect(weak).toEqual({});
+});
+
+// 130 containers, half of them behind one web server.
+function many() {
+    const map = structuredClone(docker);
+    const web = map.nodes.find(node => node.proxy).id;
+    const id = index => `c:${String(index).padStart(12, 'f')}`;
+    for (let index = 0; index < 120; index += 1) {
+        map.nodes.push({id: id(index), kind: 'container', name: `service-number-${index}`, image: 'x', state: 'running', project: `p${index % 17}`});
+        if (index < 50) map.routes.push({id: `m${index}`, proxy: web, domain: `host-${index}.lab.test`, path: '/', kind: 'forward', target: `http://x${index}:80`, to: id(index)});
+        else if (index % 3 === 0) map.ports.push({port: 9000 + index, protocol: 'tcp', address: '0.0.0.0', scope: 'all', node: id(index)});
+        if (index % 5 === 1) map.links.push({from: id(index - 1), to: id(index), kind: 'depends'});
+    }
+    return map;
+}
+
+test('names and places hold on narrow pages, with long names and in the list', async ({page}) => {
+    const map = structuredClone(docker);
+    map.nodes.find(item => item.name === 'jellyfin').name = 'x'.repeat(128);
+    await login(page, 'e2e_admin', {workspace: false});
+    await openWorkspace(page, {success: true, map});
+    await page.evaluate(() => ServiceMap.open('map-one'));
+    await ready(page);
+    await show(page, 'zones');
+    const tallest = await dialog(page).locator('.sm-tiles .sm-card').evaluateAll(cards => Math.max(...cards.map(card => card.offsetHeight)));
+    expect(tallest, 'a long name does not blow up its row').toBeLessThan(170);
+    for (const width of [1366, 1000]) {
+        await page.setViewportSize({width, height: 760});
+        await show(page, 'flow');
+        const covered = await dialog(page).locator('.sm-stage').evaluate(stage => {
+            const boxes = selector => [...stage.querySelectorAll(selector)].map(item => item.getBoundingClientRect());
+            return boxes('.sm-column').filter(head => [...boxes('.sm-card'), ...boxes('.sm-column')].some(box => box.left !== head.left
+                ? box.left < head.right && head.left < box.right && box.top < head.bottom && head.top < box.bottom : box.top > head.top && box.top < head.bottom)).length;
+        });
+        expect(covered, `column names at ${width}`).toBe(0);
+        expect(await dialog(page).locator('.sm-scroll').evaluate(box => box.scrollWidth - box.clientWidth), `flow fits at ${width}`).toBeLessThanOrEqual(0);
+    }
+    await dialog(page).locator('[data-view="list"]').click();
+    await page.setViewportSize({width: 800, height: 760});
+    await expect.poll(() => dialog(page).locator('.sm-ports-film').evaluate(film => film.querySelector('.sm-stage').offsetWidth - film.clientWidth)).toBeLessThanOrEqual(0);
+    await page.setViewportSize({width: 390, height: 844});
+    await show(page, 'flow');
+    expect(await dialog(page).locator('.sm-column').evaluateAll(heads => heads.filter(head => head.scrollWidth > head.clientWidth + 1).map(head => head.textContent)), 'column names on a phone').toEqual([]);
+    await dialog(page).locator('[data-view="rings"]').click();
+    await expect.poll(() => dialog(page).locator('.sm-scroll').evaluate(box => Math.abs(box.scrollLeft * 2 - (box.scrollWidth - box.clientWidth)))).toBeLessThan(4);
+});
+
+test('every view shows every block of any server, and the account decides which one opens', async ({page}) => {
+    test.setTimeout(90_000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.goto('/settings#preferences');
+    const select = page.locator('#settingsXrayView');
+    await expect(select).toHaveValue('zones');
+    await select.selectOption('rings');
+    await expect(select).toHaveAttribute('data-saved', 'rings');
+    await page.setViewportSize({width: 1500, height: 900});
+    try {
+        await openWorkspace(page, {success: true, map: docker});
+        await page.evaluate(() => window.ServiceMap.open('map-one'));
+        await expect(dialog(page).locator('.sm-rings')).toBeVisible();
+        for (const name of ['docker-01', 'web-01', 'web-01-guest', 'edge-01', 'host-apache', 'host-caddy', 'many']) {
+            const map = name === 'many' ? many() : require(`../js/fixtures/service-map/${name}.json`);
+            await page.evaluate(reply => { window.mapReply = {success: true, map: reply}; }, map);
+            await dialog(page).locator('.sm-rescan').click();
+            await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+            const wanted = await page.evaluate(reply => {
+                const model = window.ServiceMapModel.read(reply);
+                return window.ServiceMapModel.blocks(model).map(block => block.ref).sort();
+            }, map);
+            for (const view of ['zones', 'flow', 'rings']) {
+                await show(page, view);
+                const shown = await dialog(page).locator('.sm-card').evaluateAll(cards => cards.map(card => card.dataset.ref));
+                expect(wanted.filter(ref => !shown.includes(ref)), `${name} in ${view}`).toEqual([]);
+                expect((await faults(page)).covered, `${name} in ${view}`).toEqual([]);
+            }
+        }
+        await page.keyboard.press('Escape');
+        // The view chosen last stays for this tab.
+        await page.evaluate(() => window.ServiceMap.open('map-one'));
+        await expect(dialog(page).locator('[data-view="rings"]')).toHaveAttribute('aria-pressed', 'true');
+        const refused = await page.request.post('/api/account/preferences', {data: {xray_view: 'plates'}, headers: {'X-CSRFToken': await csrfToken(page)}});
+        expect(refused.status()).toBe(400);
+        expect(errors).toEqual([]);
+    } finally {
+        await page.request.post('/api/account/preferences', {data: {xray_view: 'zones'}, headers: {'X-CSRFToken': await csrfToken(page)}});
+    }
+});
+
+test('the diagnostics show the open ports on request and lead into the map', async ({page}, testInfo) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 1500, height: 900});
+    await openWorkspace(page, {success: true, map: docker});
+    await page.locator('#contextDiagnosticsTab').click();
+    const ports = page.locator('#sessionDiagnosticsPorts');
+    await expect(ports).toContainText('Shows which program answers at each open port');
+    expect(await page.evaluate(() => window.mapRequests.length), 'nothing is read unasked').toBe(0);
+    await ports.getByRole('button', {name: 'Read open ports'}).click();
+    const db = docker.nodes.find(node => node.name === 'nextcloud-db').id;
+    const port = ports.locator(`.sm-card[data-ref="ports:${db}"]`);
+    await expect(port).toHaveText('5432');
+    await expect(port).toHaveAttribute('aria-label', /Ports of nextcloud-db: Port 5432/);
+    await expect(port).toHaveClass(/is-critical/);
+    await expect(ports.locator('.sm-card', {hasText: 'nextcloud-redis'})).toHaveCount(0);
+    expect(await page.evaluate(() => { const box = document.querySelector('.session-diagnostics-content'); return box.scrollWidth - box.clientWidth; })).toBeLessThanOrEqual(1);
+    await reviewScreenshot(page, {path: testInfo.outputPath('ports.png')});
+    // What is offered for the map is offered here, and nothing else.
+    const offered = change => page.evaluate(value => {
+        const session = SessionManager.sessions['map-one'];
+        session.guest = value;
+        window.ServiceMapPorts.show('map-one');
+        const shown = !document.getElementById('sessionDiagnosticsPorts').hidden;
+        delete session.guest;
+        window.ServiceMapPorts.show('map-one');
+        return shown;
+    }, change);
+    expect([await offered({kind: 'lxc'}), await offered(undefined)]).toEqual([false, true]);
+    await expect.poll(() => ports.locator('.sm-card strong').evaluateAll(names => names.filter(name => name.scrollWidth > name.clientWidth + 1).map(name => name.textContent))).toEqual([]);
+    await port.click();
+    await expect(dialog(page).locator(`.sm-flow .sm-card[data-ref="ports:${db}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(side(page)).toContainText('5432/tcp');
+    expect(await page.evaluate(() => window.mapRequests.length), 'the same reading is shown').toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    // A failed reading says why and leaves what was known.
+    await page.evaluate(() => { window.mapReply = {success: false, reason: 'busy'}; });
+    await ports.getByRole('button', {name: 'Scan again'}).click();
+    await expect(ports).toContainText('This server is being read right now');
+    await expect(port).toHaveCount(1);
+});
+
+test('the open ports keep their place, and the map its details, while the page moves on', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 1500, height: 700});
+    const map = structuredClone(docker);
+    map.ports.push({protocol: 'udp', address: '0.0.0.0', port: 51820, scope: 'all'});
+    await openWorkspace(page, {success: true, map});
+    await page.locator('#contextDiagnosticsTab').click();
+    const ports = page.locator('#sessionDiagnosticsPorts');
+    await ports.getByRole('button', {name: 'Read open ports'}).click();
+    await expect(ports).toContainText('Further open ports: 51820/udp');
+    const film = ports.locator('.sm-ports-film');
+    const card = film.locator('button[data-ref^="ports:"]').last();
+    const ref = await card.getAttribute('data-ref');
+    await card.focus();
+    const top = await film.evaluate(box => box.scrollTop);
+    // Two minutes later the diagnostics are drawn again.
+    await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 2 * 60_000; ServiceMapPorts.show('map-one'); });
+    await expect(ports).toContainText('minutes ago');
+    await expect(card).toBeFocused();
+    expect(await film.evaluate(box => box.scrollTop)).toBe(top);
+    // The map reads again; the way back still leads to the pressed port.
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toHaveAttribute('data-state', 'ready');
+    await expect.poll(() => page.evaluate(() => window.mapRequests.length)).toBe(2);
+    await expect(dialog(page).locator('.sm-shine')).toHaveCount(0);
+    await expect(dialog(page).locator(`.sm-card[data-ref="${ref}"]`)).toHaveAttribute('aria-pressed', 'true');
+    const last = side(page).locator('button').last();
+    await last.focus();
+    const depth = await side(page).evaluate(box => { box.scrollTop = 40; return box.scrollTop; });
+    const before = await dialog(page).locator('.sm-stage').evaluate(stage => stage.offsetWidth);
+    await page.setViewportSize({width: 1300, height: 700});
+    await expect.poll(() => dialog(page).locator('.sm-stage').evaluate(stage => stage.offsetWidth)).not.toBe(before);
+    await expect(last).toBeFocused();
+    expect(await side(page).evaluate(box => box.scrollTop)).toBe(depth);
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(ports.locator(`[data-ref="${ref}"]`)).toBeFocused();
+    // On a phone the drawing waits behind the details, where it was.
+    await page.setViewportSize({width: 390, height: 700});
+    await page.evaluate(() => ServiceMap.open('map-one'));
+    await ready(page);
+    await show(page, 'flow');
+    const scroll = dialog(page).locator('.sm-scroll');
+    const block = dialog(page).locator('.sm-flow .sm-card[data-ref^="node:"]').last();
+    await block.scrollIntoViewIfNeeded();
+    const place = await scroll.evaluate(box => box.scrollTop);
+    expect(place).toBeGreaterThan(0);
+    await block.click();
+    await page.evaluate(() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+    await expect(dialog(page).locator('.sm-back')).toBeFocused();
+    await dialog(page).locator('.sm-back').click();
+    await expect.poll(() => scroll.evaluate(box => box.scrollTop)).toBe(place);
+});
+
+test('on a phone the tabs of the session tools keep their room', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await page.setViewportSize({width: 390, height: 844});
+    await openWorkspace(page, {success: true, map: docker});
+    await expect(page.locator('html')).toHaveAttribute('data-form', 'phone');
+    await page.locator('#contextDiagnosticsTab').evaluate(tab => tab.click());
+    await expect(page.locator('#sessionDiagnosticsMapCard')).toBeVisible();
+    await expect(page.locator('#contextMapBtn')).toBeHidden();
+    const widths = await page.locator('#contextWorkspaceTabs > button').evaluateAll(tabs => tabs.map(tab => tab.offsetWidth));
+    expect(Math.min(...widths)).toBeGreaterThan(50);
+});
+
+test('only UDP ports are no reason to say that nothing is open', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await openWorkspace(page, {success: true, map: {...docker, routes: [], findings: [], ports: [{protocol: 'udp', address: '0.0.0.0', port: 51820, scope: 'all', program: 'wg'}]}});
+    await page.locator('#contextDiagnosticsTab').click();
+    const ports = page.locator('#sessionDiagnosticsPorts');
+    await ports.getByRole('button', {name: 'Read open ports'}).click();
+    await expect(ports).toContainText('Further open ports: 51820/udp (wg)');
+    await expect(ports).not.toContainText('No port was found');
+});
+
+test('stopping a container names what is known to depend on it', async ({page}) => {
+    await login(page, 'e2e_admin', {workspace: false});
+    await setServiceMap(page, true);
+    await openWorkspace(page, {success: true, map: docker});
+    const id = name => docker.nodes.find(node => node.name === name).id.slice(2);
+    const impact = container => page.evaluate(value => window.ServiceMap.impact('map-one', value), container);
+    expect(await impact(id('nextcloud-db')), 'nothing is claimed without a reading').toBeNull();
+    await page.evaluate(() => window.ServiceMap.read('map-one'));
+    const db = await impact(`${id('nextcloud-db')}${'0'.repeat(52)}`);
+    expect([db.sure, db.maybe, db.unresolved]).toEqual([[], ['cloud.lab.test', 'nextcloud'], 0]);
+    expect((await impact(id('jellyfin'))).sure.sort()).toEqual(['media.lab.test', 'photos.lab.test']);
+    expect(await impact('')).toBeNull();
+    expect(await impact('ffffffffffff')).toBeNull();
+    // An old reading says nothing about now.
+    await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 10 * 60_000; });
+    expect(await impact(id('jellyfin'))).toBeNull();
 });
 
 const ready = page => expect(dialog(page)).toHaveAttribute('data-state', 'ready');

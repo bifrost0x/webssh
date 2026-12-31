@@ -36,7 +36,7 @@
     const doors = new WeakMap();
     /** The open ports of a container or program, the widest open first and each once. */
     function entrances(model, id) {
-        // Asked for many times while the pages are laid out.
+        // Asked for many times while the map is laid out.
         if (!doors.has(model.ports)) doors.set(model.ports, new Map());
         const known = doors.get(model.ports);
         if (!known.has(id)) {
@@ -56,13 +56,6 @@
         const node = model.nodes.get(id);
         return Boolean(node) && (node.kind === 'webserver' || Boolean(node.proxy)) && !model.routes.some(route => route.proxy === id);
     };
-    /** What a page has to show in the levels a server may lack. */
-    const levels = (model, page) => ({
-        web: page.some(({route, node}) => route || isBare(model, node)),
-        data: page.some(({node}) => model.mounts.has(node)),
-        named: page.some(({node}) => list(model.nodes.get(node)?.names).length > 0),
-    });
-
     // Findings about a port that is open to others.
     const OPEN = ['data_port_open', 'engine_open', 'around_webserver'];
 
@@ -182,31 +175,69 @@
         return [...sorted, ...remaining(model, reached, rank)];
     }
 
+    /** A web server stands between the network and what it serves. */
+    const isGate = node => node.kind === 'webserver' || Boolean(node.proxy);
+
+    /** A container with a web server inside that nothing outside can reach is a helper, not a way in. */
+    const isHidden = (model, node, outside) => node.kind === 'container' && isBare(model, node.id) && !outside.length && portsRead(model)
+        && !node.net_of && !list(node.shares).length && !list(node.networks).includes('host');
+
     /**
-     * The columns on pages of at most `size`; a domain or project is only
-     * split when it is larger than a page, and then between parts that do not
-     * need each other. Up to `most` columns stay on one page.
+     * Every block with its place, in the order of the columns:
+     *   gate    a web server
+     *   behind  an entry of a web server leads here
+     *   open    others reach it at a port of its own
+     *   inside  nothing that was read leads here from outside
+     * A container in the network of another one is reached where that one is; `via` names it.
+     * An entry without a known target is a block of its own and stands behind.
      */
-    function pages(model, size, most = size + 1) {
-        const result = [[]];
-        const groups = columns(model);
-        const all = groups.flatMap(group => group.items);
-        if (all.length <= most) return [all];
-        for (const items of groups.flatMap(group => (group.items.length > size && group.parts) || [group.items])) {
-            for (let from = 0; from < items.length; from += size) {
-                const part = items.slice(from, from + size);
-                if (result.at(-1).length + part.length > size) result.push([]);
-                result.at(-1).push(...part);
-            }
+    function blocks(model) {
+        const found = [];
+        const seen = new Set();
+        const add = (node, routes) => {
+            if (!node || seen.has(node.id)) return;
+            seen.add(node.id);
+            const ports = entrances(model, node.id);
+            const outside = ports.filter(port => port.scope !== 'local');
+            found.push({ref: `node:${node.id}`, node, routes, outside, local: ports.filter(port => port.scope === 'local'), stored: model.mounts.get(node.id) || [],
+                zone: isGate(node) && !isHidden(model, node, outside) ? 'gate' : routes.length ? 'behind' : outside.length ? 'open' : 'inside'});
+        };
+        const items = columns(model).flatMap(group => group.items);
+        const known = id => model.nodes.get(id);
+        const leading = id => items.filter(({route}) => route?.to === id).map(({route}) => route);
+        for (const {route, node} of items) {
+            if (route && !route.to) found.push({ref: `route:${route.id}`, node: null, routes: [route], outside: [], local: [], stored: [], zone: 'behind'});
+            else add(known(node), leading(node));
         }
-        return result;
+        // A web server of the system with entries has no column of its own.
+        for (const node of model.nodes.values()) if (isGate(node)) add(node, leading(node.id));
+        const of = new Map(found.filter(({node}) => node).map(block => [block.node.id, block]));
+        const reached = ({routes, outside}) => routes.length > 0 || outside.length > 0;
+        for (const block of found.filter(({node, zone}) => node && zone === 'inside')) {
+            const others = [block.node.net_of, ...list(block.node.shares)].map(id => of.get(id)).filter(other => other && reached(other));
+            if (others.length) Object.assign(block, {via: others[0].node.id, zone: others.some(({routes}) => routes.length) ? 'behind' : 'open'});
+        }
+        // What everything comes through stands first.
+        return [...found.filter(({zone}) => zone === 'gate'), ...found.filter(({zone}) => zone !== 'gate')];
     }
 
-    /** Whether a page shows a block. */
-    function shows(model, page, ref) {
-        const [kind, id] = split(ref);
-        return page.some(({route, node}) => (kind === 'route' ? route?.id === id
-            : kind === 'domain' ? route && domainRef(route) === ref : node === id || (kind === 'node' && (model.mounts.get(node) || []).includes(id))));
+    /** What a block waits for at its start and that nothing else needs, to stand below it. */
+    function owned(model, all) {
+        const of = new Map(all.filter(({node}) => node).map(block => [block.node.id, block]));
+        const waits = model.links.filter(link => link.kind === 'depends' && link.from !== link.to && of.has(link.from) && of.has(link.to));
+        const users = new Map();
+        for (const {from, to} of waits) users.set(to, new Set([...(users.get(to) || []), from]));
+        const below = new Map();
+        for (const [to, from] of users) if (from.size === 1 && of.get(to).zone === 'inside') below.set(to, [...from][0]);
+        // Blocks that wait for each other have no top.
+        for (const id of [...below.keys()]) {
+            const way = new Set([id]);
+            for (let at = below.get(id); at; at = below.get(at)) {
+                if (way.has(at)) { below.delete(id); break; }
+                way.add(at);
+            }
+        }
+        return below;
     }
 
     /**
@@ -298,11 +329,25 @@
             for (const link of waits) if (refs.has(`node:${link.from}`)) refs.add(`node:${link.to}`);
         }
         first.forEach(other => refs.add(other));
-        return withStorage(model, refs);
+        withStorage(model, refs);
+        // The web server is on the way; what it stores and needs itself is not.
+        for (const route of model.routes) if (refs.has(`route:${route.id}`)) refs.add(`node:${route.proxy}`);
+        return refs;
     }
 
     /** Sources that were not read to the end, with what is missing. */
     const gaps = model => model.sources.filter(source => !['ok', 'absent'].includes(source.status) || list(source.notes).length);
+
+    const portsRead = model => model.sources.some(source => source.kind === 'ports' && source.status === 'ok');
+    /**
+     * Whether every way in is known: all was read, every entry has its target,
+     * and no container uses the network of the host without a port to show for it.
+     */
+    const complete = model => portsRead(model) && !gaps(model).length && !model.routes.some(route => route.kind === 'forward' && !route.to)
+        && ![...model.nodes.values()].some(node => node.state === 'running' && list(node.networks).includes('host') && !entrances(model, node.id).length);
+    /** Ports others can use that belong to no block, such as those of programs that only use UDP; each once. */
+    const loose = model => [...new Map(model.ports.filter(port => !port.node && port.scope !== 'local')
+        .sort((a, b) => a.port - b.port || byText(a.protocol, b.protocol)).map(port => [`${port.port}/${port.protocol}`, port])).values()];
 
     /** How sure the way of an entry is: observed, declared, ambiguous or unreadable. */
     function certainty(model, route) {
@@ -314,5 +359,5 @@
         return route.target ? 'declared' : 'unreadable';
     }
 
-    return {read, split, domainRef, entrances, hasWeb, isBare, levels, findingsOf, severity, subject, columns, pages, shows, affected, fallen, trail, gaps, certainty};
+    return {read, split, domainRef, entrances, hasWeb, isBare, findingsOf, severity, subject, columns, isGate, blocks, owned, affected, fallen, trail, gaps, portsRead, complete, loose, certainty};
 }));

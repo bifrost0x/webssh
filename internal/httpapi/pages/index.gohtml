@@ -77,7 +77,7 @@
     <link rel="stylesheet" href="{{$.Asset "css/interaction.css"}}">
     <link rel="stylesheet" href="{{$.Asset "css/compact-shell.css"}}">
 </head>
-<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "volt"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
+<body class="webssh-shell webssh-ui" data-primary-workspace="overview" data-sftp-chmod-enabled="{{if $.SFTPChmodEnabled}}true{{else}}false{{end}}" data-sync-terminal-directory="{{if $.SyncTerminalDirectory}}true{{else}}false{{end}}" data-theme="{{or $.Theme "volt"}}" data-saved-custom-theme="{{$.CustomThemeJSON}}" data-confirm-session-close="{{if $.ConfirmSessionClose}}true{{else}}false{{end}}" data-reached-over-https="{{if $.ReachedOverHTTPS}}true{{else}}false{{end}}" data-automation-secure="{{if $.AutomationSecure}}true{{else}}false{{end}}" data-disconnect-session-action="{{$.DisconnectSessionAction}}" data-tmux-close-action="{{$.TmuxCloseAction}}" data-xray-view="{{or $.XrayView "zones"}}" data-connection-history-scope="{{$.ConnectionHistoryScope}}" data-auth-session-expires-at="{{$.AuthSessionExpiresAt}}" data-auth-server-now="{{$.AuthServerNow}}" data-terminal-appearance="{{$.TerminalAppearanceJSON}}">
     <script src="{{$.Asset "js/theme-preference.js"}}"></script>
 
     {{template "index_header" $}}
@@ -256,6 +256,7 @@
     <script src="{{$.Asset "js/service-map-view.js"}}"></script>
     <script src="{{$.Asset "js/service-map.js"}}"></script>
     <script src="{{$.Asset "js/service-map-entry.js"}}"></script>
+    <script src="{{$.Asset "js/service-map-ports.js"}}"></script>
     {{end}}
     {{if $.HostSharingEnabled}}<script src="{{$.Asset "js/host-sharing.js"}}"></script>{{end}}
     <script src="{{$.Asset "js/host-discovery.js"}}"></script>
