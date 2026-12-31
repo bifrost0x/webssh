@@ -63,7 +63,7 @@ they are never stored in profiles.
 ## Platform and service detection
 
 When a saved host in **Automatic** icon mode connects, WebSSH runs one
-read-only probe over a separate SSH channel and stores what it recognised with
+read-only probe over a separate SSH channel and stores what it recognized with
 the profile. It runs at connect time only, at most once a week per host, and
 never on a schedule of its own. Quick connections are not probed. The probe
 needs `/bin/sh` on the host and runs under it from sh, bash, zsh, fish, csh or
@@ -112,29 +112,35 @@ changes nothing and runs nothing with elevated rights. Proxmox VE hosts have
 additions, described in [Machines of a Proxmox host](#machines-of-a-proxmox-host), and so have
 their virtual machines and containers, see [City map](#city-map).
 
-Windows, MikroTik RouterOS and Cisco IOS hosts are recognised only from their
+Windows, MikroTik RouterOS and Cisco IOS hosts are recognized only from their
 SSH greeting. **Find hosts** and the reachability check read it without logging
 in, so what they read only labels the host: it never removes stored facts and
-never decides whether the probe runs. On connect, WebSSH takes the greeting
+never decides whether the probe runs.
+
+On connect, WebSSH takes the greeting
 from the logged-in connection, whose host key was verified. When it names one
 of these systems, the probe does not run and what an earlier probe found at
 that endpoint is dropped. When it names another platform, or none, a stored
 Windows, MikroTik or Cisco hint is replaced and the probe keeps its usual
-schedule. A greeting that differs from the one of the previous logged-in
-connection runs the probe on that connection when it last ran more than a day
-ago, so greetings that alternate ask it at most once a day; what the overview
-read without logging in never counts as such a change.
-A Dropbear greeting marks a host as embedded until a connection detects more. When a host answers
+schedule. If the greeting differs from the one of the previous logged-in
+connection, the probe runs on that connection, provided it last ran more than a
+day ago. Alternating greetings therefore trigger it at most once a day. What the
+overview read without logging in never counts as such a change. A Dropbear
+greeting marks a host as embedded until a connection detects more.
+
+When a host answers
 with something other than the probe output, for example a forced command or a
 menu, the profile records that detection is not possible, keeps any facts an
 earlier run found and does not run the probe again for a week. A host that
-prints nothing within four seconds, or only colour or window title sequences,
+prints nothing within four seconds, or only color or window title sequences,
 may only have a slow login shell, so it is asked again after a day and an
 earlier detection stays as it is. When the probe starts answering but
 does not finish within four seconds, for example on a hung network mount,
 stored facts stay as they are and it runs again after a day. The same applies
 to any other failure once the probe was sent, such as a connection that closes
-meanwhile. If the connection store is full, the attempt is kept in memory
+meanwhile.
+
+If the connection store is full, the attempt is kept in memory
 instead, so the probe still does not repeat on every login. That memory
 belongs to the server process: it is lost when WebSSH restarts, and each
 server process keeps its own.
@@ -147,7 +153,7 @@ a host import) does not.
 
 ## Machines of a Proxmox host
 
-A saved host that detection recognised as Proxmox VE and that signs in as
+A saved host that detection recognized as Proxmox VE and that signs in as
 `root` shows the machines of its node. Every connection to the host reads them
 once over a separate SSH channel; nothing runs on a schedule. The list comes from
 `pvesh get /cluster/resources --type vm`, the network lines (`net0`, `ipconfig0`
@@ -184,7 +190,7 @@ container, never a shell on the host. A container that was stopped after the
 list was read answers with the message of `pct`, and the session ends.
 
 `pct enter` sets `TERM=linux` inside the container. Programs that expect
-`xterm-256color` show fewer colours there.
+`xterm-256color` show fewer colors there.
 
 Not offered: other users than `root`, hosts with a manually chosen icon,
 starting or stopping machines, and consoles of virtual machines. A virtual
@@ -199,7 +205,7 @@ server runs and how it is reached. **Classic** draws only the routes to the
 saved hosts; the choice is kept in the browser.
 
 - Each saved Proxmox host is a platform with its machines. Servers without a
-  saved Proxmox host stand together on a platform of their own, servers behind a
+  saved Proxmox host share a platform of their own, servers behind a
   jump host or SOCKS5 proxy on one behind it.
 - A click on a server shows what it runs on and its route, with a button to
   connect. A machine that is not saved yet offers **Save as host** instead, or
@@ -217,7 +223,7 @@ are used, because private addresses may repeat behind different jump hosts.
 
 To know the card, WebSSH reads the MAC addresses of a saved host from
 `/sys/class/net` when it connects, at most once a week. It does so only for hosts that
-detection recognised as a virtual machine or container, and only while your
+detection recognized as a virtual machine or container, and only while your
 account has a saved Proxmox host with a machine list. A manually chosen icon
 turns this off for the host.
 
@@ -280,13 +286,19 @@ steps that matches names the role:
 
 So a platform always beats the services: a router platform that also runs
 Jellyfin is a Network host, and a TrueNAS or Proxmox host that runs Docker
-keeps its Storage or Hypervisor role. On any other host a container runtime
+keeps its Storage or Hypervisor role.
+
+On any other host a container runtime
 makes it a Container host, also when it runs Paperless or Immich in
 containers; the same applications without a runtime still give Documents or
-Photos. The same goes for a graphical host. Database and Web describe hosts
+Photos. The same goes for a graphical host.
+
+Database and Web describe hosts
 that run nothing but infrastructure: Database allows only databases and web
 servers, Web only web servers. One more application and the host does not
-match them. VPN and overlay networks (WireGuard, Tailscale, ZeroTier,
+match them.
+
+VPN and overlay networks (WireGuard, Tailscale, ZeroTier,
 OpenVPN) say how a host is reached, not what it is: the rules ignore them,
 and they come after all other services. A host that boots into a
 graphical target and matched nothing is a Workstation, also when it runs a
@@ -306,12 +318,12 @@ greeting or host-name hint never does. In the host editor, the **Role** field
 offers **Automatic** and the 17 roles. A manual role only changes how the host
 is shown: detection keeps running and keeps its schedule.
 
-Each role has its own accent colour, tuned per theme; forced-colors mode uses
-the system colours.
+Each role has its own accent color, tuned per theme; forced-colors mode uses
+the system colors.
 
 The overview shows, per host:
 
-- a role pill, a card edge and tint in the role colour, and the platform icon
+- a role pill, a card edge and tint in the role color, and the platform icon
   on a role-tinted tile;
 - the system line with the virtualization kind (for example
   `Debian 12 · LXC`, or the distribution and its family for a derived one);
@@ -350,10 +362,10 @@ Search in the overview also matches role, platform and service names. The
 classic overview layout keeps its compact rows: platform icon, virtualization
 badge, role pill and the names of the services, without tint or profile.
 
-In the workspace, tabs carry the role colour as an edge and no service logos,
+In the workspace, tabs carry the role color as an edge and no service logos,
 so the host name has the whole tab. Above each terminal in the grid, an
 identity line names the role, the host, the system and the services as text;
-the service names give way before the host name is cut. In window mode the
+when space is short, the service names are shortened before the host name. In window mode the
 same information sits in the window's title bar. A saved host that is a plain
 Server with no known system, machine or service gets no identity line, and
 its terminal keeps the full pane. Rows in the host rail on the left have a
@@ -488,12 +500,14 @@ UDP, BIND and GSSAPI are not supported. WebSSH does not use `ALL_PROXY` or execu
 
 ## Connection storage limits and recovery
 
-Saved profiles, jump hosts and SOCKS5 proxies have per-field, record-count, and
-serialized-byte budgets. Defaults permit 500 profiles, 100 jump hosts and
+Saved profiles, jump hosts and SOCKS5 proxies are limited per field, in number
+and in stored size. Defaults permit 500 profiles, 100 jump hosts and
 100 SOCKS5 proxies, 2 MiB per store, and 4 MiB combined across all three stores.
-Mutations share a per-user rate limit. A collection above those limits stays listable but cannot grow. Stop every WebSSH process, then use the bounded
-recovery CLI to discover non-secret record summaries and opaque selectors, then
-delete exact records:
+All changes share a per-user rate limit. A collection above those limits can
+still be listed but cannot grow. To reduce it, use the recovery commands; they
+also work while the server runs, but always need `--confirm-offline`. The first
+lists the records without secrets, each with a selector; the second deletes
+exactly the record of a selector:
 
 ```bash
 webssh connection-store list \
@@ -503,12 +517,13 @@ webssh connection-store delete \
 ```
 
 Use `--kind jump-hosts` for jump hosts or `--kind socks-proxies` for SOCKS5 proxies.
-Recovery enforces the separate byte and record ceilings before and after parsing,
-never prints startup commands or unknown fields, and retains both route stores'
-reference protection. The opaque selector binds one record's current ordinal and content, so repeated or
-truncated display IDs cannot delete the wrong record; list again after every
-successful deletion. No mutation may grow an oversized store. Stored key
-references must belong to the same WebSSH account.
+The commands have their own size and record limits, checked before and after
+parsing, and never print startup commands or unknown fields. Jump hosts and
+SOCKS5 proxies that a profile still uses cannot be deleted. A selector depends on
+the current position and content of its record, so repeated or truncated display
+IDs cannot delete the wrong record; list again after every successful deletion.
+No change may grow an oversized store. Stored key references must belong to the
+same WebSSH account.
 
 ## Command library
 
@@ -616,7 +631,7 @@ stored as a fallback.
 ## Managing the command library, favorites and sets
 
 The Commands workspace and session sidebar use the same three areas:
-**Library** (accent colour, library symbol), **Favorites** (gold star), and
+**Library** (accent color, library symbol), **Favorites** (gold star), and
 **Command Sets** (green tone, sequence symbol). Text labels identify every type;
 colors are an additional cue. A favorite marks an existing command or set,
 without creating a copy or changing how it runs. Favorites remain local to

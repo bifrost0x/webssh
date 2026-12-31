@@ -29,7 +29,7 @@ Files opens:
 
 ![Files with the saved hosts and an SMB share in the list on the left and the files of the chosen host beside it](https://github.com/bifrost0x/webssh/blob/main/assets/files-hosts.png?raw=true)
 
-On laptops and larger screens these places stand in the host list on the left,
+On laptops and larger screens these places are in the host list on the left,
 with the groups of the Workspace. A click opens the files on the active side.
 The list stays open beside one side of files. Once both sides are in use it
 closes to give them its width; **Hosts** brings it back, and it closes again
@@ -165,8 +165,8 @@ explicit environment value to false and recreate the service. Unavailable action
 remain disabled with an explanation; direct mutation requests are denied.
 
 The action appears for SFTP sources after a successful handshake advertises
-`lsetstat@openssh.com` version 1. SMB has no Unix permission editor. Unsupported
-servers fail closed; WebSSH does not fall back to ordinary path-based chmod,
+`lsetstat@openssh.com` version 1. SMB has no Unix permission editor. On
+unsupported servers the change is refused; WebSSH does not fall back to ordinary path-based chmod,
 shell commands, or sudo.
 
 The OpenSSH server of Windows keeps only a read-only attribute. Files show as
@@ -302,16 +302,13 @@ touching SFTP or SMB.
 
 ![WebSSH realtime session and bulk transfer lifecycle showing transfer records, single-use tokens, HTTP streams, and bounded jobs](https://github.com/bifrost0x/webssh/blob/main/docs/media/diagrams/session-and-transfer-lifecycle.png?raw=true)
 
-The control record retains user and connection ownership while the body path
-uses a short-lived token. This separation keeps large payloads away from the
-realtime channel without weakening cancellation, quota, or lifecycle
-tracking.
+Uploads and downloads do not travel over the realtime channel. That channel
+only starts a transfer: it records which user and connection the transfer belongs
+to and issues a short-lived, single-use token bound to that user. The upload,
+download or folder archive is then streamed over HTTP with this token.
+Cancellation, quotas and lifecycle tracking still apply.
 
-Large file bodies do not travel as base64 realtime messages. The realtime channel creates
-bounded control state and single-use user-bound transfer tokens. HTTP routes
-stream upload, download, and folder archives.
-
-The body routes are:
+The HTTP routes are:
 
 - `POST /api/transfers/<token>/upload` for streamed uploads;
 - `GET /api/transfers/<token>/download` for streamed file downloads;
@@ -335,15 +332,15 @@ transfer queue tracks progress, errors, cancellation, and conflict choices such
 as skip or overwrite.
 
 An SMB source uses one authenticated SMB session for navigation and transfers.
-Cancellation is one idempotent request: the queue changes to **Cancelling** once and waits for
-the authoritative terminal event instead of requiring repeated clicks.
+One click on cancel is enough: the queue changes to **Cancelling** and waits
+until the server reports the end of the transfer. Further clicks have no effect.
 
 HTTP responses, realtime events, notifications, and queue rows use
-the same allowlisted transfer failure contract. The visible reason distinguishes
+the same fixed list of failure reasons. The visible reason distinguishes
 permission denial, an existing destination, a missing path, an unavailable
 share or source, a timeout, a configured limit, cancellation, and unavailable
-atomic replacement. Backend exception text, paths, and credentials are not
-reflected to the browser.
+atomic replacement. Internal error text, paths, and credentials are not
+sent to the browser.
 
 When the browser or server knows the actual byte count, configured-limit
 errors include the operation, actual size, and exact limit. Unknown or
@@ -421,7 +418,7 @@ of another entry in the same folder, a number is added before the extension
 
 ## Preview and editor safety
 
-![File editor showing the destination, a coloured line diff, the original-file backup and the explicit save confirmation](https://github.com/bifrost0x/webssh/blob/main/assets/file-edit-review.png?raw=true)
+![File editor showing the destination, a colored line diff, the original-file backup and the explicit save confirmation](https://github.com/bifrost0x/webssh/blob/main/assets/file-edit-review.png?raw=true)
 
 Preview loads only bounded content. Tail mode limits requested line count. The
 editor refuses files above its size cap and saves through the resolved, owned
@@ -435,18 +432,18 @@ in total). A request beyond the bound waits for others to finish and, after
 30 seconds, is refused with "Too many large files are being opened. Try again
 shortly."
 
-Preview, editor, download, archive, and server-to-server reads bind their byte
-limits to the already-open remote object. SFTP obtains size and type through
-handle `fstat`; SMB uses the SMB2 CREATE response and rejects directory or
-reparse-point handles. Observed bytes remain capped as a second guard if a file
-grows after it was opened. Path metadata is not reused to authorize bytes from
-a later open.
+Preview, editor, download, archive, and server-to-server reads check their byte
+limits against the remote file they have already opened, not against its path.
+SFTP reads size and type with `fstat` on the handle; SMB uses the SMB2 CREATE
+response and rejects directory or reparse-point handles. The bytes read are
+capped as well, in case a file grows after it was opened. If a file is opened
+again, its size and type are read again.
 
 For SFTP, the remote SSH account and server configuration define which paths
 are reachable; WebSSH does not add a virtual allowed-folder boundary. Deploy
 `internal-sftp` with a server-side chroot when a user must be confined to one
-subtree. Handle binding prevents a later pathname swap, but it is not a
-replacement for server-side filesystem confinement.
+subtree. Checking the open file protects against a path that is swapped later,
+but it does not replace confinement on the server.
 
 Text saves carry the revision that was previewed and reject stale content.
 Atomic replacement is the default. If an SMB account cannot provide it, the
@@ -549,8 +546,8 @@ session is still connected.
 
 ### Transfer waits after closing a tab
 
-This can be intentional. WebSSH retains the quick connection until queued or
-active transfer references terminalize.
+This can be intentional. WebSSH keeps the quick connection until its queued and
+active transfers finish.
 
 ### Preview refuses a large file
 
@@ -608,12 +605,14 @@ opens the folder on its own, nothing is typed into the terminal, and a notice
 says so once. Files stays in that folder until the terminal changes its own
 folder; switching sync off and on, or to another session and back, returns to
 the terminal folder.
+
 For managed tmux sessions the outer terminal's alternate screen is expected;
 the server separately rejects copy mode and alternate-screen applications
 inside the active tmux pane. A confirmed directory change from a sync-generated
 `cd` acknowledges that command even when tmux coalesces prompt-mode signals,
 provided no user input or shell change occurred meanwhile. Unknown or replayed
-prompts and unfinished manual input remain guarded.
+prompts and unfinished manual input still block a folder change.
+
 For managed tmux, sending a folder change requires the explicit Bash primary-prompt
 integration described in [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions).
 Directory following can work without it, but an Enter or Ctrl+C, terminal output,
@@ -621,9 +620,10 @@ or `bracket_paste_flag` alone does not authorize sending `cd`. The prompt marker
 must match the current shell and generation, with an empty input state and
 bracketed paste enabled. Other shells can still support directory following;
 the explicit tmux prompt integration currently supports Bash only.
-These are conservative UI guards, not an atomic shell protocol: custom prompt
-behavior and concurrent input from another SSH/tmux client cannot be fully
-inferred. Paths containing control characters are never sent to the terminal.
+
+These checks are cautious, but they cannot rule out every conflict: WebSSH cannot
+fully detect custom prompt behavior or input that another SSH/tmux client sends
+at the same time. Paths containing control characters are never sent to the terminal.
 
 The directory is sampled about every 1.5 seconds while the opted-in Workspace
 file panel is visible; folder clicks request a fresh sample. Hidden panels,

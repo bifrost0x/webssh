@@ -30,7 +30,7 @@ Check more only if one of these applies:
   check of your own (the image has no shell);
 - WebSSH runs behind a reverse proxy: it must forward WebSocket upgrades
   and the `Origin` header;
-- you rely on behaviour listed in the
+- you rely on behavior listed in the
   [3.4 Change Reference](3.4-Change-Reference), for example scripts that call
   the HTTP API.
 
@@ -103,7 +103,7 @@ The [checklist below](#before-you-upgrade) covers each step. The way back to
 | U04 | Everyone signs in once. Browser sessions, "remember me" cookies and known-device cookies are not carried over. Also discarded: enrollments in progress, step-up confirmations, issued first-factor bootstrap codes, sign-ins with OIDC or GitHub that were in progress, and the counters of the sign-in rate limits. Passwords, second factors and passkeys stay. | Tell users to expect one new sign-in. Issue new bootstrap codes where the report lists open ones. |
 | U05 | If the 3.3 data changes while 3.4 runs, for example because a forgotten 3.3 container still uses the volume, 3.4 notices within a minute, reports not ready and refuses new sign-ins and changes until it is restarted. | Stop the 3.3 container, then see [Starting 3.4 again after the way back](#starting-34-again-after-the-way-back). |
 | U06 | 3.4 creates `logs/.webssh-go/keyring-material` (32 random bytes). Together with `SECRET_KEY` it protects the secrets in the new database. While the 3.3 data exists the file lives below `logs/` on purpose, so that a backup made by 3.3 after a way back never carries it. | Do not delete `logs/.webssh-go/`. Keep it in volume backups. Without it, saved SSH keys, saved passwords and second factors cannot be read. |
-| U07 | Settings whose default is safer in 3.4 keep their 3.3 behaviour on an upgraded installation. The migration records them explicitly: host discovery and reachability for all users (`U68`), legacy SSH algorithms (`U57`), the origin rule of `CORS_ORIGINS=*` (`U33`), the tailnet rule (`U64`) and the close confirmation of sessions. New installations get the safer defaults. | Review them in Administration once the update has settled. |
+| U07 | Settings whose default is safer in 3.4 keep their 3.3 behavior on an upgraded installation. The migration records them explicitly: host discovery and reachability for all users (`U68`), legacy SSH algorithms (`U57`), the origin rule of `CORS_ORIGINS=*` (`U33`), the tailnet rule (`U64`) and the close confirmation of sessions. New installations get the safer defaults. | Review them in Administration once the update has settled. |
 
 ### When the first start stops
 

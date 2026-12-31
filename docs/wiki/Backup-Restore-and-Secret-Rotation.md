@@ -96,7 +96,7 @@ confirmation expired.
 
 After a restore every user signs in again; step-up confirmations,
 bootstrap codes and known-device cookies end, unfinished passkey, GitHub
-and second-factor sign-ins as well as pending TOTP enrolments are
+and second-factor sign-ins as well as pending TOTP enrollments are
 discarded, and schedules need a new approval. The restore state is kept in `DATA_DIR/go/restore-status.json`,
 so an interrupted restore is completed or rolled back at the next start.
 While a failed rollback is unresolved, `/ready` and the sign-in page answer
@@ -138,7 +138,7 @@ no longer needed. `rotate-secret-key` is refused until then.
   installation's, as with 3.3, and the restored secrets are sealed with it
   and the installation's key material. Beside 3.3 data the secrets are
   sealed again under the active key and `DATA_DIR/secret_key` stays; the
-  recent connections and favourites a browser kept for the archive's key
+  recent connections and favorites a browser kept for the archive's key
   are then not shown (they are stored in the browser under a name derived
   from the key).
   Its migration report is kept as `DATA_DIR/go/restore-report-<UTC>.json`

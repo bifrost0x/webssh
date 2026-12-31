@@ -157,7 +157,7 @@ class PublicProductSurfaceTest(ToolTestCase):
         assert download in (ROOT / 'docs/wiki/Quick-Start.md').read_text(encoding='utf-8')
         assert 'trusted network' in text
         assert 'saved passwords and automation need HTTPS' in text
-        assert 'https://github.com/bifrost0x/webssh/wiki/Quick-Start' in text
+        assert 'href="quick-start.html"' in text
         assert 'docker run' not in text
         assert 'mailto:hi@getwebssh.com' in text
 
@@ -272,6 +272,7 @@ class PublicProductSurfaceTest(ToolTestCase):
                 tmp_path = self.tmp_path()
                 output = tmp_path / 'site'
                 shutil.copytree(ROOT / 'site', output)
+                packager().add_wiki_pages(ROOT, output)
                 page = output / 'features.html'
                 page.write_text(page.read_text(encoding='utf-8').replace(*replacement), encoding='utf-8')
                 with self.assertRaisesRegex(ValueError, 'metadata|policy'):

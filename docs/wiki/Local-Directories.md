@@ -155,7 +155,7 @@ Read this before you share a directory.
 > and so on, and the mover can put the database or the keys on another disk
 > than the marker. A source on `/mnt/disk*`, `/mnt/cache`, `/mnt/<pool>` or
 > `/mnt/user` can therefore reach parts of `DATA_DIR` that no check
-> recognises. Keep `appdata` on a cache-only (pool-only) share and share
+> recognizes. Keep `appdata` on a cache-only (pool-only) share and share
 > single folders of other shares.
 - **Hard links** are files: a hard link inside a source to a file elsewhere on
   the same file system can be read through the source. Only someone who can

@@ -66,7 +66,7 @@ In these containers install the drop-in
 `systemd/webssh.service.d/zzzz-webssh-sandbox.conf` from the archive. It
 restores the four options of the unit; its name sorts after the image's
 drop-in. `ProcSubset` stays at its default in the unit, because automation
-reads the boot id below `/proc/sys` to recognise the host WebSSH runs on:
+reads the boot id below `/proc/sys` to recognize the host WebSSH runs on:
 
 ```bash
 install -d -m 0755 /etc/systemd/system/webssh.service.d
@@ -244,14 +244,9 @@ docker cp webssh-old:/app/webssh ./webssh-3.4.5
 docker rm webssh-old
 ```
 
-3.4.5 starts on the data of 3.5.0, 3.5.0 on the data of 3.5.1, 3.5.1
-on the data of 3.5.2, 3.5.2 on the data of 3.5.3, 3.5.3 on the data of
-3.5.4, 3.5.4 on the data of 3.5.5, 3.5.5 on the data of 3.5.6, 3.5.6
-on the data of 3.5.7, 3.5.7 on the data of 3.5.8, 3.5.8 on the data of
-3.5.9, 3.5.9 on the data of 3.5.10, 3.5.10 on the data of 3.5.11, 3.5.11
-on the data of 3.5.12, 3.5.12 on the data of 3.6.0, 3.6.0 on the data
-of 3.6.1, 3.6.1 on the data of 3.6.2, 3.6.2 on the data of 3.6.3, and
-3.6.3 on the data of 3.6.4.
+From 3.4.5 to 3.6.3, each release starts on the data of the release that
+directly follows it: 3.4.5 on the data of 3.5.0, 3.5.12 on the data of 3.6.0,
+and 3.6.3 on the data of 3.6.4.
 
 ### Backup
 
@@ -348,7 +343,7 @@ profile in complain mode first and look for denials.
    | TCP and UDP over IPv4 and IPv6 | listener, SSH, SFTP, SMB, LDAP, OIDC, DNS |
    | netlink raw sockets | route checks of the tailnet rule; without them tailnet targets are refused (the abstraction `nameservice` allows them) |
    | `/etc/hosts`, `/etc/resolv.conf`, `/etc/nsswitch.conf`, CA certificates, `/usr/share/zoneinfo` | names, TLS to identity providers, `TZ` |
-   | `/proc/sys/kernel/random/boot_id`, `/proc/self/{stat,cgroup,mountinfo}`, `/proc/sys/net/core/somaxconn`, cgroup `cpu.max` and `memory.max` | recognising the host WebSSH runs on, Go runtime limits |
+   | `/proc/sys/kernel/random/boot_id`, `/proc/self/{stat,cgroup,mountinfo}`, `/proc/sys/net/core/somaxconn`, cgroup `cpu.max` and `memory.max` | recognizing the host WebSSH runs on, Go runtime limits |
    | signals from systemd, signals to itself | stop; the Go runtime signals its own threads |
    | `/dev/tty` | prompts of `create-admin` and `reset-password` with `--pty` |
 

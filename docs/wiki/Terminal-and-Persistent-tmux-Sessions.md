@@ -104,7 +104,7 @@ On a phone the session tools open as a sheet. Pull its handle up for the full
 height or down to close it.
 
 The keyboard button below the terminal opens the command field. On touch screens
-the keys that phone keyboards lack stand beside it:
+the keys that phone keyboards lack are beside it:
 
 - Esc, Tab and the arrow keys go straight to the terminal. Tab first sends the
   text in the command field, without Enter, so the shell can complete it. Hold an
@@ -212,7 +212,7 @@ is bound to that complete selection; changing it or reconnecting a recipient
 cancels the pending send. Cancel keeps the draft. Broadcast appends Enter when
 sending, including after removal of trailing line breaks in the preview.
 
-Treat broadcast as a high-impact operation:
+One mistake in a broadcast reaches every selected server:
 
 - verify the visible target set;
 - start with a harmless command;
@@ -281,8 +281,8 @@ Service action controls do not execute commands. They generate an allowlisted
 `systemctl` command and copy it to the clipboard with visible confirmation. The
 operator decides whether and where to run it.
 
-Diagnostics are a convenience layer over the current SSH session, not a host
-monitoring or privilege-escalation agent.
+Diagnostics read from the current SSH session. They do not replace host
+monitoring and give no additional privileges.
 
 ## Browser refresh and reconnect
 
@@ -527,7 +527,11 @@ Open quotes, continuations, here-documents, running commands, copy mode and unfi
 
 ## Named workspace presets
 
-Open **Layout → Workspace presets** in the workspace toolbar, or **Workspace presets** in the session menu on phones and tablets. Save a name, one/two/four panes and up to that many of your saved hosts. Saved presets also appear by name directly in **Layout**; select one to apply its pane layout. The menu refreshes when opened and reflects saved or removed presets immediately. Presets belong to your account and retain only layout and host references, never passwords, commands or terminal output. Use the preset manager to apply a layout and reveal an explicit Connect button for each host. Neither action logs in or executes commands by itself. Existing assigned sessions remain connected; smaller layouts compact occupied panes and retain enough panes for every assigned session. More than four open floating windows must be docked or reduced before applying a preset. Deleted hosts are shown as unavailable in the manager; remove the affected preset and save updated choices.
+Open **Layout → Workspace presets** in the workspace toolbar, or **Workspace presets** in the session menu on phones and tablets. Save a name, a layout of one, two or four panes and up to that many of your saved hosts. Presets belong to your account and store only the layout and references to hosts, never passwords, commands or terminal output.
+
+Saved presets also appear by name directly in **Layout**; select one to apply its pane layout. The menu refreshes when opened and reflects saved or removed presets immediately. Applying a preset does not log in anywhere or run commands. The preset manager then shows a **Connect** button for each host, so you decide what to connect.
+
+Existing assigned sessions remain connected. A smaller layout moves occupied panes together and keeps enough panes for every assigned session. More than four open floating windows must be docked or reduced before applying a preset. Deleted hosts are shown as unavailable in the manager; remove the affected preset and save updated choices.
 
 Reconnection never proves that a previous command succeeded; inspect the remote state before repeating work.
 

@@ -57,23 +57,28 @@ is created only where the operator controls who gets it:
   account, the sign-in creates a suffixed name, which is not listed.
 - OIDC sign-in creates no accounts.
 
-The start warns about a listed name that has no account yet. Losing administrator rights closes the account's open
-Tailscale SSH terminals unless the account is listed. The target list
-is required when the feature is enabled. A bare hostname, IPv4 address, or IPv6
+The start warns about a listed name that has no account yet. Losing administrator
+rights closes the account's open Tailscale SSH terminals unless the account is
+listed.
+
+The target list is required when the feature is enabled. A bare hostname, IPv4 address, or IPv6
 address means port 22; use `hostname:port`, `IPv4:port`, or `[IPv6]:port` for
 another port. Target matching is exact and case-insensitive; remote
-operating-system usernames are exact and case-sensitive. Production refuses to start with an empty or malformed enabled
+operating-system usernames are exact and case-sensitive.
+
+Production refuses to start with an empty or malformed enabled
 target list or an empty interface. Homelab emits security warnings, ignores
 individual malformed entries so valid siblings still work, and fails every
 connection closed if no valid target or interface remains. Dormant values are
-tolerated while the feature is disabled. WebSSH resolves once, accepts only an
+tolerated while the feature is disabled.
+
+WebSSH resolves the target once, accepts only an
 address whose kernel route uses `TAILSCALE_SSH_INTERFACE` (default
 `tailscale0`), pins that address, and binds the connecting socket to the same
 interface with `SO_BINDTODEVICE` (Linux 5.7 or later, no extra capability). A
 route change cannot silently move the connection to another interface. 3.3 used
 `IP_UNICAST_IF`, which Linux ignores for TCP, so 3.3 did not enforce this
-binding. An empty remote-user list still delegates that dimension to
-tailnet SSH policy.
+binding.
 
 List the remote users WebSSH should log in as, matching the `users` of the
 tailnet SSH policy for the WebSSH node; prefer unprivileged accounts. An empty

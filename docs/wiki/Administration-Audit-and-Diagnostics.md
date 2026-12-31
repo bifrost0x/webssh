@@ -14,7 +14,9 @@ Administrators can:
 - review host-key state and security-relevant configuration;
 - link or unlink supported external identities under the applicable safeguards.
 
-Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers. Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed; requests the account already sent may finish first and a running automation run is stopped and stores its outcome first (up to 30 seconds), and both are part of that copy; a failed deletion leaves the account locked.
+Disabling or deleting a user revokes live activity, including realtime connections, SSH, pooled connections, and transfers.
+
+Deletion writes a verified copy of the account's rows to `DATA_DIR/go/deleted_users/<id>-<UTC>/`, which an operator removes when it is no longer needed. Before that, requests the account already sent may finish, and a running automation run is stopped and stores its outcome (up to 30 seconds). Both are part of the copy. A failed deletion leaves the account locked.
 
 ## Administrator step-up
 
@@ -197,8 +199,9 @@ not included.
 **Technical details** contains browser socket occupancy and
 limits, capacity rejection counters, and running/queued background jobs.
 Opening Settings in the terminal's browser tab closes its browser socket while
-preserving SSH sessions; a zero browser count does not mean zero SSH sessions. Notices identify maintenance,
-shutdown, a full socket registry, or waiting background work.
+preserving SSH sessions; a zero browser count does not mean zero SSH sessions.
+Notices show when WebSSH is in maintenance or shutting down, when no browser
+socket is free, or when background jobs are waiting.
 
 Background counts include long-running maintenance tasks. A job with a
 cancellation request still counts as running or waiting until it finishes.
@@ -239,8 +242,8 @@ Cancellation does not roll back bytes already written to the destination.
 All three actions require confirmation and recent, action- and target-bound
 reauthentication, enforce CSRF protection, and record their outcome in the audit
 log. After an uncertain response, refresh and check the current state before
-retrying. An expired or completed target cannot affect a different connection or
-transfer or SSH session.
+retrying. If the target has expired or finished, the action does not affect any
+other connection, transfer or SSH session.
 
 **View tasks** shows task categories, state and age. System tasks cannot be stopped
 from this list; use the existing backup controls for backup operations. Capacity
@@ -257,7 +260,7 @@ cached. Refresh is manual; a failed detail refresh removes stale action rows.
 
 ### Session diagnostics
 
-Diagnostics uses compact metric tiles and a shared resource chart for CPU, memory, normalized load and root filesystem usage. The disk trend remains available even when other measurements are missing. Expand the findings row for interpretation or the network row for throughput history. Processes, systemd services and Docker containers have separate keyboard-accessible tabs; existing filters and copy-command actions remain available. Additional server facts are collapsed below the selected view.
+Diagnostics uses compact metric tiles and a shared resource chart for CPU, memory, normalized load and root filesystem usage. The disk trend remains available even when other measurements are missing. Expand the findings row to see what the values may mean, or the network row for throughput history. Processes, systemd services and Docker containers have separate keyboard-accessible tabs; existing filters and copy-command actions remain available. Additional server facts are collapsed below the selected view.
 
 Open **Workspaces > Diagnostics** for measurements from the selected SSH host.
 CPU measures time used between two samples. Memory shows usage based on
@@ -267,9 +270,9 @@ by CPU count; it includes runnable and uninterruptible tasks and can exceed
 100%. The raw 1/5/15-minute averages are shown alongside it.
 
 The interpretation panel uses explicit guide thresholds: 90% for CPU, memory
-and root disk, and one task per CPU for load. These trigger investigation hints,
-not a health verdict or an automatic action. Missing or stale telemetry is
-identified rather than interpreted as healthy. Failed-service hints refer to
+and root disk, and one task per CPU for load. Above them the panel suggests what
+to look at; it gives no health verdict and takes no action. Missing or stale
+measurements are marked as such and never counted as healthy. Failed-service hints refer to
 the separately refreshed service inventory.
 
 Charts retain up to 150 samples, show their observed duration and value scale,
@@ -340,16 +343,16 @@ Readiness fails during maintenance, shutdown admission closure, database failure
 Open **Server management** in Diagnostics to browse the connected server's
 overview, services, containers and processes. Search the resource lists and
 select a resource to inspect its details, read logs or review an action. The
-server header identifies the connected host and account. Overview resource
-shortcuts lead to the corresponding inventory; selecting a resource retains
-the current search and status filter. On desktop, navigation, inventory and
-details occupy distinct columns; narrow screens use a horizontal tab bar.
-The Diagnostics summary also opens each resource category directly. Resource
-history is open by default; technical tables remain collapsed. The expanded
-view uses the available width for metrics and resource navigation. Opening
-management temporarily returns expanded Diagnostics to its sidebar and restores
-the expanded view on close if the same session is still active. Only one
-management dialog can be open at a time.
+server header identifies the connected host and account. Shortcuts in the
+overview and in the Diagnostics summary open the matching list. Selecting a
+resource keeps the current search and status filter.
+
+On desktop, navigation, list and details have their own columns; narrow screens
+use a horizontal tab bar. Resource history is open by default, technical tables
+are collapsed. If Diagnostics is expanded, opening management returns it to the
+sidebar; closing management expands it again if the same session is still active.
+Only one management dialog can be open at a time.
+
 The overview uses the existing session measurements and inventory; it does not
 start a second background monitor. Inspection uses separate SSH exec channels
 and does not insert commands into the interactive terminal.

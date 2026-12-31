@@ -206,7 +206,7 @@ for nginx, Traefik, and Caddy examples.
 
 ## Identity options
 
-Local accounts remain the recovery foundation.
+If an identity provider fails, you recover access through a local account.
 
 - Keep at least one local administrator with tested recovery material.
 - OIDC requires explicit stable `(issuer, subject)` linking; it never trusts

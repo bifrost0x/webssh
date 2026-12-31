@@ -12,7 +12,7 @@ WebSSH has four layouts and picks one by the width of the window:
 |---|---|
 | from 1440 px | The full workspace: navigation above, tabs, tools and status bar around the terminal |
 | 1024 to 1439 px | The navigation is a narrow bar on the left; session tabs and tools share one row, so the terminal gets the space |
-| Tablets, and windows from 768 px | The list of hosts or sessions stands beside the content and can be hidden |
+| Tablets, and windows from 768 px | The list of hosts or sessions is beside the content and can be hidden |
 | Phones | One page at a time: **Hosts**, **Sessions**, **Files** and **More** in the bar at the bottom |
 
 On phones and tablets a tap on a host connects. The information button opens its
@@ -33,13 +33,13 @@ is also the fallback for any text without a translation.
 
 Choose one of the thirteen built-in themes under **Settings > Preferences >
 Theme**. **Customize a copy** opens a copy of the current theme with your own
-colours for the interface and the terminal. The page shows every change at
+colors for the interface and the terminal. The page shows every change at
 once; **Save** puts the theme in use and lists it under **Your themes**.
 **Edit** and **Delete** work on the custom theme in use.
 
 Volt Mesh is the default. Up to 3.5.7 it was Glass Ops: the first start after
 the upgrade moves accounts that still use Glass Ops to Volt Mesh, once. Every
-other theme stays, also a copy of Glass Ops with your own colours, and Glass Ops
+other theme stays, also a copy of Glass Ops with your own colors, and Glass Ops
 can be chosen again at any time.
 
 Each built-in theme has its own moving scene on the sign-in page and behind the
@@ -48,12 +48,12 @@ Arctic Ice, star trails over the observatory of Solarized Dark. It stops when it
 pointer or keyboard input, and with your own background image. Browsers set to
 reduced motion show the still image instead.
 
-![Theme editor with colour fields for the interface and the terminal and a terminal preview](https://github.com/bifrost0x/webssh/blob/main/assets/theme-editor.png?raw=true)
+![Theme editor with color fields for the interface and the terminal and a terminal preview](https://github.com/bifrost0x/webssh/blob/main/assets/theme-editor.png?raw=true)
 
 - Custom themes belong to your account, up to 20, and apply in every browser
   you sign in with.
 - Text with a contrast below 4.5:1 to its background cannot be saved. Other
-  weak colours are only pointed out.
+  weak colors are only pointed out.
 - A copy stays light or dark like its original: copy Paper Ops or Letterpress
   for a light theme, any other for a dark one.
 - Colours set under **Terminal appearance** take precedence in the terminal.
@@ -119,7 +119,7 @@ and maps known ones (for example Nextcloud, Home Assistant, Jellyfin, Immich,
 Paperless, Grafana). Nothing is installed or changed, no command is run with
 elevated rights, and only values that map to a fixed catalog or strict pattern
 are stored with the host in WebSSH. Windows, MikroTik and Cisco hosts are
-recognised from the SSH greeting of the connection only and are never probed. See
+recognized from the SSH greeting of the connection only and are never probed. See
 [Platform and service detection](Profiles-Jump-Hosts-and-Commands#platform-and-service-detection)
 for the complete list of what is and is not collected.
 
@@ -199,8 +199,8 @@ are shown only to administrators when the admin panel is available.
 
 ## Recovery check and presets
 
-The dashboard offers active sessions, favorites and recent hosts before its detailed panels, falling back to saved hosts for new accounts. The first-connection checklist observes host configuration, authentication, host trust, terminal and Files progress without connecting automatically. Configuration readiness and TCP reachability remain separate; neither certifies remote login or permissions. Existing classic and customized dashboard layouts remain available.
+The dashboard shows active sessions, favorites and recent hosts above its detailed panels; a new account sees its saved hosts there. The first-connection checklist tracks host configuration, authentication, host trust, the terminal and Files. It never connects on its own. Configuration readiness and TCP reachability are separate checks. A host marked as ready or reachable can still refuse your login or lack permissions. Existing classic and customized dashboard layouts remain available.
 
-The command library distinguishes a fixed system template from its known effect. Inspection browsing keeps advanced commands available through search or All tasks. Exact-template impact hints do not validate custom arguments or guarantee a safe remote result.
+The command library shows a built-in template and its known effect separately. While you browse inspection commands, advanced commands stay available through search or All tasks. The impact hints apply to the exact template only: they do not check your own arguments or guarantee a safe result on the server.
 
-Workspace presets retain account-owned host references and pane choices without storing credentials or replaying commands. After a portable restore, an account-specific reminder opens Recovery check; marking the steps reviewed dismisses only that reminder and does not verify recovery or authorize any connection or schedule. See [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions), [Saved Passwords](Saved-Passwords) and [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation) for details.
+Workspace presets store references to your own hosts and the pane layout. They store no credentials and replay no commands. After a portable restore, each account sees a reminder that opens Recovery check. Marking the steps as reviewed only dismisses that reminder; it does not verify the recovery or authorize any connection or schedule. See [Terminal and Persistent tmux Sessions](Terminal-and-Persistent-tmux-Sessions), [Saved Passwords](Saved-Passwords) and [Backup, Restore and Secret Rotation](Backup-Restore-and-Secret-Rotation) for details.

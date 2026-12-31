@@ -236,6 +236,17 @@ code { font-family: var(--font-mono); }
 .steps { padding-left: 1.5rem; color: var(--text-secondary); }
 .steps li { padding: .5rem 0 .5rem .25rem; }
 .steps strong { color: var(--text-primary); }
+.wiki-page h2, .wiki-page h3, .wiki-page h4 { scroll-margin-top: 6rem; }
+.wiki-page h2 { margin-top: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.wiki-page h3 { margin-top: 2.25rem; font-size: 1.2rem; line-height: 1.4; }
+.wiki-page h4 { margin: 1.75rem 0 0; }
+.wiki-page section > p, .wiki-page section > ul, .wiki-page section > ol { max-width: 52rem; }
+.wiki-page ul, .wiki-page ol { margin: 1rem 0 0; padding-left: 1.5rem; color: var(--text-secondary); }
+.wiki-page li { padding: .25rem 0 .25rem .25rem; }
+.wiki-page strong { color: var(--text-primary); }
+.wiki-page pre code, .wiki-page td code { overflow-wrap: normal; }
+.wiki-page img { border: 1px solid var(--border-color); border-radius: 6px; }
+.wiki-page .table-scroll table { min-width: 0; }
 .guide-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-top: 3rem; }
 .guide-next p { margin-top: .75rem; color: var(--text-secondary); }
 .guide-next .button { font-size: .85rem; }
