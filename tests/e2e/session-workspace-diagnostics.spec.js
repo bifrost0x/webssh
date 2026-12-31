@@ -428,7 +428,7 @@ test('resource cards keep diagnostics compact and open the matching management i
     await expect(page.locator('#sessionDiagnosticsServiceSummary')).toContainText('1 failed');
     await expect(page.locator('#sessionDiagnosticsHistory')).toHaveAttribute('open');
     await expect(page.locator('#sessionDiagnosticsTechnical')).not.toHaveAttribute('open');
-    await expect(page.locator('.session-resource-card')).toHaveCount(3);
+    await expect(page.locator('.session-resource-card')).toHaveCount(4);
     const card = page.locator('#sessionDiagnosticsServiceCard');
     await card.focus();
     const before = await page.locator('#sessionDiagnosticsMetricsUpdated').textContent();

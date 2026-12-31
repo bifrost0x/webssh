@@ -124,7 +124,12 @@ test('every area and dialog opens without errors or endless loading', async ({br
     await test.step('workspace tools', async () => {
         await page.locator('#workspaceNavBtn').click();
         for (const id of await visibleIds(page, '.context-workspace-tab')) {
-            await page.locator(`#${id}`).click();
+            const tool = page.locator(`#${id}`);
+            // Without a connection the X-ray button says what is missing. It takes
+            // a press all the same, which aria-disabled hides from the click check.
+            const explains = await tool.getAttribute('aria-disabled') === 'true';
+            await tool.click({force: explains});
+            if (explains) await expect(page.getByText('needs an open SSH session').first()).toBeVisible();
             await settled(page, id);
         }
         await page.locator('#accountBtnHeader').click();
