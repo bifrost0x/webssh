@@ -94,7 +94,7 @@ func TestCollectPorts(t *testing.T) {
 		t.Skip("needs a POSIX shell")
 	}
 	_, rest, ok := strings.Cut(Program, "\nbegin ports\n")
-	part, _, end := strings.Cut(rest, "\nbegin hosts\n")
+	part, _, end := strings.Cut(rest, "\n# Socket files")
 	if !ok || !end {
 		t.Fatal("the program changed its order")
 	}

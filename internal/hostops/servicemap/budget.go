@@ -11,10 +11,16 @@ const (
 	maxNginxIncludes = 12000
 	maxContainers    = 200
 	maxListeners     = 4000
-	maxLinks         = 5000
-	maxListen        = 64
-	maxVars          = 200
-	maxVarText       = 4096
+	maxPrograms      = 200
+	maxServices      = 2000
+	// A service with this many programs may have more that were not kept.
+	maxServicePrograms = 3
+	maxWebPrograms     = 200
+	maxSockets         = 1000 // lines about socket files and their services
+	maxLinks           = 5000
+	maxListen          = 64
+	maxVars            = 200
+	maxVarText         = 4096
 	// The program lists at most 400 names of each kind in one directory.
 	maxNames = 500
 )

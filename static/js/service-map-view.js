@@ -10,10 +10,15 @@
     const Text = root.ServiceMapText;
     const {node, icon} = root.DetailView;
     const {t} = Text;
+    /** The numbers of some ports, each once; a long row ends in dots. */
+    const numbers = ports => {
+        const all = [...new Set(ports.map(port => port.port))];
+        return all.length > 3 ? `${all.slice(0, 3).join(', ')} …` : all.join(', ');
+    };
     const LAYERS = [['layerDomains', 'Domains and ports', 'language'], ['layerWeb', 'Web server', 'alt_route'],
         ['layerWork', 'Containers and programs', 'widgets'], ['layerData', 'Data', 'storage']];
     const LOGOS = {npm: 'nginxproxymanager', npmplus: 'nginxproxymanager', nginx: 'nginx', caddy: 'caddy', traefik: 'traefik'};
-    const GLYPHS = {remote: 'dns', program: 'terminal', webserver: 'alt_route'};
+    const GLYPHS = {remote: 'dns', program: 'terminal', webserver: 'alt_route', unknown: 'help_outline'};
     // A full name up to this length fits a card in one line.
     const SHORT = 17;
 
@@ -28,14 +33,14 @@
         return element;
     };
 
-    function stage(count, className, web = true) {
+    function stage(count, className, {web, data, named} = {web: true, data: true}) {
         const plan = web ? Layout : Layout.direct;
-        const size = plan.size(count);
+        const size = plan.size(count, data);
         const element = place(node('div', `sm-stage ${className}`.trim()), size);
         element.dataset.columns = count;
         const layers = LAYERS.map((words, index) => {
-            if (index === 1 && !web) return null;
-            const [key, fallback, glyph] = index || web ? words : ['source.ports', 'Open ports', words[2]];
+            if ((index === 1 && !web) || (index === 3 && !data)) return null;
+            const [key, fallback, glyph] = index || web ? words : [named ? 'layerDomains' : 'source.ports', named ? words[1] : 'Open ports', words[2]];
             const layer = node('div', 'sm-layer');
             layer.style.setProperty('--sm-open', `${plan.LEVELS[index]}px`);
             layer.style.setProperty('--sm-closed', `${Layout.CLOSED + index * 30}px`);
@@ -80,8 +85,10 @@
     }
 
     function draw(model, page, {pick, closed}) {
-        const web = Model.hasWeb(model);
-        const {element, layers, size, plan} = stage(Math.max(page.length, 2), closed ? 'is-closed' : '', web);
+        const {web, data, named} = Model.levels(model, page);
+        const beyond = Model.hasWeb(model); // whether there is a web server to get past
+        const entries = page.some(({route}) => route);
+        const {element, layers, size, plan} = stage(Math.max(page.length, 2), closed ? 'is-closed' : '', {web, data, named});
         const parts = [];
         const shown = new Set();
         const pasts = new Set(); // how grave the ways past the web server are
@@ -90,7 +97,7 @@
 
         /** One connection; `kind` is what the legend explains. */
         function line(kind, d, refs, className = '', beside = false) {
-            const group = shape('g', {}, `sm-line is-${kind} ${className}`.trim());
+            const group = shape('g', {}, `sm-line is-${kind === 'assumed' ? 'declared' : kind} ${className}`.trim());
             group.append(shape('path', {d}, 'sm-way'));
             const [x, y] = d.slice(d.lastIndexOf('L') + 1).split(' ').map(Number);
             const tip = kind === 'wait' ? 6 : -6;
@@ -98,7 +105,7 @@
             if (kind === 'found') group.append(shape('path', {d}, 'sm-pulse'));
             lines.append(group);
             parts.push({element: group, refs, beside});
-            shown.add(kind);
+            shown.add(kind === 'found' && !entries ? 'joined' : kind);
         }
 
         /** One block. Its words come from the server and stay text. */
@@ -115,7 +122,7 @@
             copy.append(title, ...(sub ? [node('small', '', sub)] : []), ...(badge ? [node('em', '', badge)] : []));
             button.append(...(mark ? [mark] : []), copy);
             const words = full || Text.refName(model, ref);
-            button.setAttribute('aria-label', [level || web ? t(...LAYERS[level]) : t('source.ports', 'Open ports'), words, sub !== words && sub, badge].filter(Boolean).join(', '));
+            button.setAttribute('aria-label', [level || web || named ? t(...LAYERS[level]) : t('source.ports', 'Open ports'), words, sub !== words && sub, badge].filter(Boolean).join(', '));
             button.title = words;
             button.addEventListener('click', () => pick(ref));
             layers[level].append(button);
@@ -153,7 +160,8 @@
             const ref = `route:${route.id}`;
             const box = Layout.card(column);
             const path = route.path && route.path !== '/' ? `${route.path} ` : '';
-            const port = /:(\d+)(?:\/|$)/.exec(route.target || '')?.[1];
+            const file = route.target?.startsWith('/') ? route.target.split('/').at(-1) : '';
+            const port = file || /:(\d+)(?:\/|$)/.exec(route.target || '')?.[1];
             const open = route.kind === 'forward' && !route.to;
             card(1, ref, {left: box.left + 5, width: box.width - 10, top: Layout.SIGN, height: Layout.CARD - Layout.SIGN - 5},
                 {name: route.kind === 'forward' ? `${path}→ ${port || '…'}` : `${path}${Text.targetName(model, route)}`, className: 'is-entry'});
@@ -164,7 +172,7 @@
                 line(way, plan.drop(column, placed.get(id), 1, crossing.of(id), crossing.count), [ref, `node:${id}`]);
             } else if (open) {
                 line('open', plan.drop(column, column, 1), [ref]);
-                card(2, ref, Layout.card(column), {name: route.target || Text.level(model, route), sub: badge(ref) || !route.target ? '' : Text.level(model, route), badge: badge(ref), className: 'is-open'});
+                card(2, ref, Layout.card(column), {name: file || route.target || Text.level(model, route), full: route.target || '', sub: badge(ref) || !route.target ? '' : Text.level(model, route), badge: badge(ref), className: 'is-open'});
             }
         });
 
@@ -173,29 +181,49 @@
             const ref = `node:${id}`;
             const down = Text.isDown(item);
             const note = badge(ref);
-            card(2, ref, Layout.card(column), {name: Text.nodeName(item), mark: logo(item), badge: note, className: down ? 'is-down' : '',
-                sub: note ? '' : item.kind === 'container' ? (item.proxy ? t('layerWeb', 'Web server') : item.project || '') : Text.kindName(item)});
+            // Beside a domain its other open ports would be seen nowhere.
+            const open = page[column].route && item.kind !== 'webserver' ? Model.entrances(model, id).filter(port => port.scope !== 'local') : [];
+            const also = open.length ? t('port', 'Port {port}', {port: numbers(open)}) : '';
+            const bare = !page[column].route && Model.isBare(model, id);
+            if (bare) {
+                card(1, ref, Layout.card(column), {name: Text.webName(item), mark: logo(item), sub: Text.entriesNote(model, id)});
+                if (item.kind === 'container') line('found', plan.drop(column, column, 1), [ref]);
+            }
+            if (!bare || item.kind === 'container') card(2, ref, Layout.card(column), {name: Text.nodeName(item), mark: logo(item), badge: note, className: down ? 'is-down' : item.kind === 'unknown' ? 'is-open' : '',
+                sub: note ? '' : item.kind === 'container' ? (item.proxy ? t('layerWeb', 'Web server') : also || item.project || '') : also || Text.kindName(item)});
             const stored = model.mounts.get(id) || [];
             if (stored.length) {
                 const names = stored.map(volume => Text.nodeName(model.nodes.get(volume)));
-                const data = stored.length === 1 ? `node:${stored[0]}` : `data:${id}`;
-                line('found', plan.drop(column, column, 2), [ref, data]);
-                card(3, data, Layout.card(column), {name: names[0].split('/').at(-1) || names[0], full: names.join(', '),
+                const own = stored.length === 1 ? `node:${stored[0]}` : `data:${id}`;
+                line('found', plan.drop(column, column, 2), [ref, own]);
+                card(3, own, Layout.card(column), {name: names[0].split('/').at(-1) || names[0], full: names.join(', '),
                     sub: stored.length > 1 ? t('more', '+{count} more', {count: stored.length - 1}) : ''});
             }
             const [finding] = Model.findingsOf(model, `ports:${id}`);
             const ports = page[column].route ? [] : Model.entrances(model, id);
-            if (finding && web) pasts.add(finding.severity);
+            if (finding && beyond) pasts.add(finding.severity);
             if (ports.length) {
                 const [{port, scope, address}] = ports;
+                const assumed = ports.some(item => item.assumed);
+                const past = finding && beyond;
                 const own = `ports:${id}`;
                 const grave = finding ? `is-${finding.severity}` : '';
-                const more = ports.length > 1 ? t('more', '+{count} more', {count: ports.length - 1}) : '';
+                // Two ports of the same reach, as a web server has them, fit the card;
+                // one number over TCP and UDP is one port to the reader.
+                const count = new Set(ports.map(item => item.port)).size;
+                const whole = count <= 2 && (ports.length === 1 || (scope !== 'one' && ports.every(item => item.scope === scope)));
+                const more = whole ? '' : t('more', '+{count} more', {count: Math.max(1, count - 1)});
+                const reach = scope === 'all' ? '' : scope === 'one' ? address : t('scope.local', 'This server only');
                 // A port only the server itself can use has no line from the network.
-                if (scope !== 'local') line(finding && web ? 'past' : 'found', plan.inlet(column, 1), [own], grave);
-                line(finding && web ? 'past' : 'found', plan.port(column, covered.has(column)), [own, ref], grave);
-                card(0, own, Layout.card(column), {name: t('port', 'Port {port}', {port}),
-                    sub: more || (scope === 'all' ? '' : scope === 'one' ? address : t('scope.local', 'This server only'))});
+                if (scope !== 'local') line(past ? 'past' : 'found', plan.inlet(column, 1), [own], grave);
+                line(past ? 'past' : item.kind === 'unknown' ? 'open' : assumed ? 'assumed' : 'found', bare ? plan.drop(column, column, 0) : plan.port(column, covered.has(column)), [own, ref], grave);
+                const label = t('port', 'Port {port}', {port: whole ? numbers(ports) : port});
+                const words = `${Text.refName(model, own)}: ${label}`;
+                // The domains in its certificate say more than the number of the port.
+                const [domain, ...others] = item.names || [];
+                if (domain) card(0, own, Layout.card(column), {name: others.length ? `${domain} +${others.length}` : domain, full: item.names.join(', '),
+                    sub: more ? `${label} ${more}` : reach ? `${label} · ${reach}` : label});
+                else card(0, own, Layout.card(column), {name: label, full: words, sub: more || reach});
             } else if (finding) line('past', plan.past(column), [ref], `is-${finding.severity}`, true);
         }
         if (!web && !layers[0].querySelector('.sm-card')) {
@@ -237,7 +265,7 @@
             if (['critical', 'warning'].includes(kind)) item.append(node('i', `sm-swatch is-${kind}`));
             else {
                 const sample = shape('svg', {width: 30, height: 10, 'aria-hidden': 'true'});
-                const group = shape('g', {}, `sm-line is-${kind}${kind === 'past' && pasts.size === 1 ? ` is-${[...pasts][0]}` : ''}`);
+                const group = shape('g', {}, `sm-line is-${{joined: 'found', assumed: 'declared'}[kind] || kind}${kind === 'past' && pasts.size === 1 ? ` is-${[...pasts][0]}` : ''}`);
                 group.append(shape('path', {d: 'M1 5H29'}, 'sm-way'));
                 sample.append(group);
                 item.append(sample);
@@ -250,7 +278,7 @@
             add('warning', t('likely', 'Probably affected'));
             return list;
         }
-        for (const [kind, key, fallback] of [['found', 'legend.found', 'Target found'], ['declared', 'level.declared', 'Configured'], ['broken', 'legend.broken', 'Target is not running'],
+        for (const [kind, key, fallback] of [['found', 'legend.found', 'Target found'], ['joined', 'legend.joined', 'Belongs together'], ['declared', 'level.declared', 'Configured'], ['assumed', 'legend.assumed', 'Assumed'], ['broken', 'legend.broken', 'Target is not running'],
             ['open', 'legend.open', 'Target not assigned'], ['past', 'legend.past', 'Past the web server'], ['wait', 'needs', 'Configured start dependency'],
             ['critical', 'legend.critical', 'Urgent'], ['warning', 'legend.warning', 'Worth a look']]) {
             if (shown.has(kind)) add(kind, t(key, fallback));

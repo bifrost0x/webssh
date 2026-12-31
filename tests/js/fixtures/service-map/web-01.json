@@ -154,6 +154,25 @@
    "id": "v:shop_db",
    "kind": "volume",
    "name": "shop_db"
+  },
+  {
+   "id": "unknown",
+   "kind": "unknown",
+   "name": ""
+  },
+  {
+   "id": "p:22",
+   "kind": "program",
+   "name": "sshd",
+   "publish": [
+    {
+     "address": "0.0.0.0",
+     "host_port": 22,
+     "port": 22,
+     "protocol": "tcp",
+     "everyone": true
+    }
+   ]
   }
  ],
  "routes": [
@@ -341,42 +360,48 @@
    "address": "0.0.0.0",
    "port": 22,
    "scope": "all",
-   "program": "sshd"
+   "program": "sshd",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
    "address": "::",
    "port": 22,
    "scope": "all",
-   "program": "sshd"
+   "program": "sshd",
+   "node": "p:22"
   },
   {
    "protocol": "tcp",
    "address": "0.0.0.0",
    "port": 80,
    "scope": "all",
-   "program": "nginx"
+   "program": "nginx",
+   "node": "w:nginx"
   },
   {
    "protocol": "tcp",
    "address": "::",
    "port": 80,
    "scope": "all",
-   "program": "nginx"
+   "program": "nginx",
+   "node": "w:nginx"
   },
   {
    "protocol": "tcp",
    "address": "0.0.0.0",
    "port": 443,
    "scope": "all",
-   "program": "nginx"
+   "program": "nginx",
+   "node": "w:nginx"
   },
   {
    "protocol": "tcp",
    "address": "::",
    "port": 443,
    "scope": "all",
-   "program": "nginx"
+   "program": "nginx",
+   "node": "w:nginx"
   },
   {
    "protocol": "tcp",
@@ -417,7 +442,8 @@
    "protocol": "tcp",
    "address": "127.0.0.11",
    "port": 39973,
-   "scope": "local"
+   "scope": "local",
+   "node": "unknown"
   },
   {
    "protocol": "udp",

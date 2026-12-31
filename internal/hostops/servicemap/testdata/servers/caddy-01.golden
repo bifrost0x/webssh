@@ -11,6 +11,8 @@ node volume /srv/caddy  state= proxy= networks=[] shares=0
 node volume /srv/www  state= proxy= networks=[] shares=0
 node volume reader_rss  state= proxy= networks=[] shares=0
 node volume reader_db  state= proxy= networks=[] shares=0
+node program sshd  state= proxy= networks=[] shares=0 0.0.0.0:22->22/tcp
+node unknown unknown  state= proxy= networks=[] shares=0
 route flux.lab.test/rss/* forward tls=true "freshrss:80" -> freshrss  conditional=false /etc/caddy/sites/reader.caddy:4 
 route flux.lab.test/ forward tls=true "miniflux:8080" -> miniflux  conditional=false /etc/caddy/sites/reader.caddy:7 
 route rss.lab.test/ forward tls=false "freshrss:80" -> freshrss  conditional=false /etc/caddy/sites/reader.caddy:14 

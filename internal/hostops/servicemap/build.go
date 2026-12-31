@@ -1,8 +1,8 @@
 package servicemap
 
 import (
-	"cmp"
 	"context"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -31,10 +31,11 @@ func Build(ctx context.Context, out string, now time.Time) (*Map, bool) {
 	if !rep.complete {
 		m.Sources = append(m.Sources, Source{Kind: "server", Status: StatusTimeout})
 	}
+	uid := ""
 	if s := rep.sections["host"]; s != nil {
 		for _, l := range s.lines {
 			if v, ok := strings.CutPrefix(l, "uid="); ok {
-				m.Root = v == "0"
+				uid, m.Root = v, v == "0"
 			} else if v, ok := strings.CutPrefix(l, "name="); ok {
 				m.Hostname = clean(v, 64)
 			}
@@ -42,6 +43,16 @@ func Build(ctx context.Context, out string, now time.Time) (*Map, bool) {
 	}
 	engine := parseEngine(rep.sections["docker"])
 	listeners, portStatus := parsePorts(rep.sections["ports"])
+	accounts := parseAccounts(rep.sections["accounts"])
+	for i := range listeners {
+		l := &listeners[i]
+		l.account = accounts[l.uid]
+		if l.user != "" && l.user != uid {
+			// Containers of an account belong to its own engine, which was
+			// asked only for the account of this connection.
+			l.box = ""
+		}
+	}
 	addresses, addrStatus := parseAddresses(rep.sections["addresses"])
 	w := newWorld(engine, listeners, portStatus, addresses, addrStatus, parseHosts(rep.sections["hosts"]))
 	m.Unstable = engine.unstable
@@ -52,7 +63,8 @@ func Build(ctx context.Context, out string, now time.Time) (*Map, bool) {
 	if s := rep.sections["podman"]; s != nil {
 		m.Sources = append(m.Sources, Source{Kind: "podman", Status: s.status})
 	}
-	b := &builder{m: m, w: w, rep: rep, work: newBudget(ctx)}
+	w.sockets = parseSockets(rep.sections["sockets"])
+	b := &builder{m: m, w: w, rep: rep, work: newBudget(ctx), services: parseServices(rep.sections["services"])}
 	w.work = b.work
 	b.webservers()
 	b.links()
@@ -76,13 +88,18 @@ func (m *Map) complete() {
 }
 
 type builder struct {
-	m    *Map
-	w    *world
-	rep  report
-	work *budget
+	m        *Map
+	w        *world
+	rep      report
+	work     *budget
+	services map[string][]string // the programs of each service
+	uids     map[string]bool     // "name uid" of the running web servers
 	// programs of the host that are web servers, by name
 	running map[string]bool
 }
+
+// readable are the web servers of the host whose configuration is read.
+var readable = []string{"nginx", "caddy", "traefik"}
 
 // kindOf tells which web server an image is; read says whether the map
 // reads its configuration.
@@ -117,13 +134,37 @@ func officialNginx(c *container) bool {
 }
 
 func (b *builder) webservers() {
-	b.running = map[string]bool{}
+	b.running, b.uids = map[string]bool{}, map[string]bool{}
 	if s := b.rep.sections["programs"]; s != nil {
-		for _, name := range s.lines {
-			b.running[clean(name, 32)] = true
+		for _, name := range s.lines[:min(len(s.lines), maxWebPrograms)] {
+			name, uid, _ := strings.Cut(name, " ")
+			name = clean(name, 32)
+			if name == "" {
+				continue
+			}
+			b.running[name] = true
+			b.uids[name+" "+uid] = true
 		}
 	}
-	for _, kind := range []string{"nginx", "caddy", "traefik"} {
+	// All of them before any target is looked up: one may lead to another.
+	for name := range b.running {
+		id := "w:" + name
+		b.w.web[name] = id
+		b.w.unread[id] = !slices.Contains(readable, name)
+	}
+	// A service of another name that runs nothing else is that web server.
+	// Services of a login are not those of the system.
+	for unit, programs := range b.services {
+		if len(programs) == 1 && !strings.Contains(unit, "@") && b.running[programs[0]] {
+			b.w.web[unit] = "w:" + programs[0]
+		}
+	}
+	for _, name := range sortedKeys(b.running) {
+		if b.w.unread["w:"+name] {
+			b.w.add(Node{ID: "w:" + name, Kind: NodeWebServer, Name: name, Proxy: name, State: "running"})
+		}
+	}
+	for _, kind := range readable {
 		s := b.rep.sections["config "+kind+" host"]
 		if s == nil && !b.running[kind] {
 			continue
@@ -136,11 +177,8 @@ func (b *builder) webservers() {
 		b.read(webserver{kind: kind, node: id, space: hostNet}, s)
 	}
 	for _, name := range sortedKeys(b.running) {
-		switch name {
-		case "nginx", "caddy", "traefik":
-		default:
-			b.m.Sources = append(b.m.Sources, Source{Kind: name, Status: StatusUnsupported,
-				Node: b.w.add(Node{ID: "w:" + name, Kind: NodeWebServer, Name: name, Proxy: name, State: "running"})})
+		if id := "w:" + name; b.w.unread[id] {
+			b.m.Sources = append(b.m.Sources, Source{Kind: name, Status: StatusUnsupported, Node: id})
 		}
 	}
 	for _, c := range b.w.engine.containers {
@@ -240,7 +278,7 @@ func (b *builder) read(ws webserver, s *section) {
 				b.cut(at)
 				return
 			}
-			r.To, r.Reason = f.node, f.reason
+			r.To, r.Reason, r.Inferred = f.node, f.reason, f.inferred
 			if f.port > 0 {
 				r.target.port = f.port
 			}
@@ -280,7 +318,7 @@ func (b *builder) links() {
 				if fullID(v.Name) {
 					n.Name = v.Name[:12]
 				}
-			case v.Type == "bind" && dataMount(v):
+			case v.Type == "bind" && dataMount(v) && !settingsFile(v.Source):
 				n.ID, n.Name, n.Bind = "b:"+clean(v.Source, 300), clean(v.Source, 300), true
 			default:
 				continue
@@ -308,6 +346,16 @@ func (b *builder) links() {
 	}
 }
 
+// settingsFile reports whether a mounted path is one file of settings: it
+// steers the program and is nothing the program stores.
+func settingsFile(p string) bool {
+	switch strings.ToLower(path.Ext(p)) {
+	case ".conf", ".cnf", ".cfg", ".ini", ".toml", ".yml", ".yaml", ".env", ".crt", ".pem", ".key", ".sh":
+		return true
+	}
+	return false
+}
+
 // dataMount leaves out what every other container mounts from the host.
 func dataMount(m *mount) bool {
 	for _, p := range []string{"/etc/localtime", "/etc/timezone", "/proc", "/sys", "/dev", "/run", "/var/run", "/"} {
@@ -316,79 +364,4 @@ func dataMount(m *mount) bool {
 		}
 	}
 	return true
-}
-
-// ports lists the open ports with their owner where one is known.
-func (b *builder) ports() {
-	type key struct {
-		proto string
-		port  int
-	}
-	type owned struct {
-		key
-		node string
-	}
-	// The last container that forwards a port on all addresses and on one.
-	type owner struct {
-		node string
-		seq  int
-	}
-	all := map[key]owner{}
-	one := map[Bind]owner{}
-	at := func(k key, address string) Bind { return Bind{Protocol: k.proto, HostPort: k.port, Address: address} }
-	seq := 0
-	for _, c := range b.w.engine.containers {
-		if !c.running() {
-			continue
-		}
-		for _, x := range c.forwards {
-			seq++
-			k := key{x.Protocol, x.HostPort}
-			if x.Everyone {
-				all[k] = owner{c.nodeID(), seq}
-			}
-			one[at(k, x.Address)] = owner{c.nodeID(), seq}
-		}
-	}
-	known := map[owned]bool{}
-	for _, l := range b.w.listeners {
-		p := Port{Protocol: l.proto, Address: l.address(), Port: l.port, Scope: l.scope(), Program: l.program}
-		k := key{l.proto, l.port}
-		by := one[at(k, l.addr.String())]
-		if x := all[k]; l.scope() == "all" && x.seq > by.seq {
-			by = x
-		}
-		if by.seq > 0 {
-			p.Node, p.Program = by.node, ""
-		}
-		if p.Program == "docker-proxy" {
-			p.Program = ""
-		}
-		known[owned{k, p.Node}] = true
-		b.m.Ports = append(b.m.Ports, p)
-	}
-	// Without the userland proxy a published port is a rule of the
-	// firewall and no listener.
-	for _, c := range b.w.engine.containers {
-		if !c.running() {
-			continue
-		}
-		for _, x := range c.forwards {
-			k := owned{key{x.Protocol, x.HostPort}, c.nodeID()}
-			if known[k] || len(b.m.Ports) >= 2*maxListeners {
-				continue
-			}
-			known[k] = true
-			scope := "one"
-			if x.Everyone {
-				scope = "all"
-			} else if strings.HasPrefix(x.Address, "127.") || x.Address == "::1" {
-				scope = "local"
-			}
-			b.m.Ports = append(b.m.Ports, Port{Protocol: x.Protocol, Address: x.Address, Port: x.HostPort, Scope: scope, Node: c.nodeID()})
-		}
-	}
-	slices.SortStableFunc(b.m.Ports, func(x, y Port) int {
-		return cmp.Or(cmp.Compare(x.Port, y.Port), cmp.Compare(x.Protocol, y.Protocol), cmp.Compare(x.Address, y.Address))
-	})
 }

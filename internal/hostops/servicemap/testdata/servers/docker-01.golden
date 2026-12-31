@@ -23,6 +23,8 @@ node volume /srv/npm/letsencrypt  state= proxy= networks=[] shares=0
 node volume /runtime/password  state= proxy= networks=[] shares=0
 node volume tools_paperless  state= proxy= networks=[] shares=0
 node volume tools_vault  state= proxy= networks=[] shares=0
+node unknown unknown  state= proxy= networks=[] shares=0
+node program sshd  state= proxy= networks=[] shares=0 0.0.0.0:22->22/tcp
 route cloud.lab.test/ forward tls=false "nextcloud:80" -> nextcloud  conditional=false /data/nginx/proxy_host/1.conf:67 
 route photos.lab.test/share forward tls=false "jellyfin:8096" -> jellyfin  conditional=false /data/nginx/proxy_host/2.conf:58 
 route photos.lab.test/ forward tls=false "immich-server:2283" -> immich_server  conditional=false /data/nginx/proxy_host/2.conf:96 

@@ -1,12 +1,10 @@
 package servicemap
 
 import (
-	"cmp"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
-	"math"
 	"net"
 	"net/netip"
 	"slices"
@@ -42,10 +40,19 @@ type certJob struct {
 // domains. Only listeners the scan found on the host are contacted, and
 // the domain is only sent as the name of the handshake, never looked up.
 func (m *Map) CheckCertificates(ctx context.Context, dial Dial, now time.Time) {
+	ctx, cancel := context.WithTimeout(ctx, certBudget)
+	defer cancel()
 	jobs, left := m.certJobs()
-	if len(jobs) == 0 && left == 0 {
-		return
+	// Asked at the same time, so that a silent program costs the domains
+	// nothing, and entered afterwards: the jobs refer to the map as read.
+	name := m.askUnread(ctx, dial, jobs)
+	if len(jobs) > 0 || left > 0 {
+		m.checkDomains(ctx, dial, jobs, left, now)
 	}
+	name()
+}
+
+func (m *Map) checkDomains(ctx context.Context, dial Dial, jobs []certJob, left int, now time.Time) {
 	src := Source{Kind: "certificates", Status: StatusOK}
 	if left > 0 {
 		src.Status = StatusPartial
@@ -56,8 +63,6 @@ func (m *Map) CheckCertificates(ctx context.Context, dial Dial, now time.Time) {
 		src.Notes = append(src.Notes, Note{Code: "cert_limit", At: itoa(len(jobs) - maxCertDomains)})
 		jobs = jobs[:maxCertDomains]
 	}
-	ctx, cancel := context.WithTimeout(ctx, certBudget)
-	defer cancel()
 	results := make([]*Cert, len(jobs))
 	refused := make([]bool, len(jobs))
 	next := make(chan int)
@@ -121,11 +126,12 @@ func (m *Map) certFinding(j certJob, c *Cert, now time.Time) {
 func (m *Map) certJobs() (jobs []certJob, left int) {
 	index := map[string]int{}
 	missing := map[string]bool{}
+	doors := m.doors()
 	for i, r := range m.Routes {
 		if !r.TLS || r.tlsPort == 0 || r.Domain == "" || strings.ContainsAny(r.Domain, "*~^ ") || !validHost(r.Domain) {
 			continue
 		}
-		addr, ok := m.listenerOf(r)
+		addr, ok := doors.of(r)
 		if !ok {
 			missing[r.Domain] = true
 			continue
@@ -139,64 +145,6 @@ func (m *Map) certJobs() (jobs []certJob, left int) {
 		jobs = append(jobs, certJob{domain: r.Domain, addr: addr, routes: []int{i}})
 	}
 	return jobs, len(missing)
-}
-
-// listenerOf finds the address of the host at which the web server of r
-// takes TLS connections.
-func (m *Map) listenerOf(r Route) (netip.AddrPort, bool) {
-	at := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.ID == r.Proxy })
-	if at < 0 {
-		return netip.AddrPort{}, false
-	}
-	n := m.Nodes[at]
-	program := n.Proxy
-	if program == "npm" {
-		program = "nginx"
-	}
-	if n.NetOf != "" {
-		// Its ports are those of the container whose network it uses.
-		if at = slices.IndexFunc(m.Nodes, func(o Node) bool { return o.ID == n.NetOf }); at < 0 {
-			return netip.AddrPort{}, false
-		}
-		n = m.Nodes[at]
-	}
-	port, owner := r.tlsPort, ""
-	if n.Kind == NodeContainer && !n.onHost {
-		owner = n.ID
-		b := slices.IndexFunc(n.Publish, func(b Bind) bool { return b.Port == r.tlsPort && b.Protocol == "tcp" })
-		if b < 0 {
-			return netip.AddrPort{}, false
-		}
-		port = n.Publish[b].HostPort
-	}
-	if port < 1 || port > math.MaxUint16 {
-		return netip.AddrPort{}, false
-	}
-	number := uint16(port) // #nosec G115 -- bounded above
-	var best netip.Addr
-	for _, p := range m.Ports {
-		// Another web server may listen on the same number.
-		if p.Protocol != "tcp" || p.Port != port || p.Node != owner || p.Program != "" && p.Program != program {
-			continue
-		}
-		addr, err := netip.ParseAddr(cmp.Or(p.Address, "0.0.0.0"))
-		if p.Address == "*" {
-			addr, err = netip.IPv4Unspecified(), nil
-		}
-		if err != nil {
-			continue
-		}
-		if addr.IsUnspecified() {
-			if addr.Is4() {
-				return netip.AddrPortFrom(netip.AddrFrom4([4]byte{127, 0, 0, 1}), number), true
-			}
-			addr = netip.IPv6Loopback()
-		}
-		if !best.IsValid() || addr.IsLoopback() {
-			best = addr
-		}
-	}
-	return netip.AddrPortFrom(best, number), best.IsValid()
 }
 
 // readCert reads the leaf certificate for one domain. refused reports
@@ -217,11 +165,17 @@ func readCert(ctx context.Context, dial Dial, j certJob) (c *Cert, refused bool)
 	if leaf == nil {
 		return unchecked, false
 	}
+	c = describe(leaf)
+	c.Matches = leaf.VerifyHostname(j.domain) == nil
+	return c, false
+}
+
+func describe(leaf *x509.Certificate) *Cert {
 	issuer := leaf.Issuer.CommonName
 	if len(leaf.Issuer.Organization) > 0 {
 		issuer = leaf.Issuer.Organization[0]
 	}
-	return &Cert{Status: "ok", NotAfter: leaf.NotAfter.Unix(), lifetime: leaf.NotAfter.Sub(leaf.NotBefore), Matches: leaf.VerifyHostname(j.domain) == nil, Issuer: clean(issuer, 80)}, false
+	return &Cert{Status: "ok", NotAfter: leaf.NotAfter.Unix(), lifetime: leaf.NotAfter.Sub(leaf.NotBefore), Issuer: clean(issuer, 80)}
 }
 
 // presentedLeaf returns the certificate a server presents for a domain,

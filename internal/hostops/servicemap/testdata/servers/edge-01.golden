@@ -14,7 +14,8 @@ node volume apps_gitea-db  state= proxy= networks=[] shares=0
 node volume /srv/homeassistant  state= proxy= networks=[] shares=0
 node volume apps_n8n  state= proxy= networks=[] shares=0
 node volume /srv/traefik/dynamic  state= proxy= networks=[] shares=0
-node volume /srv/traefik/traefik.yml  state= proxy= networks=[] shares=0
+node program sshd  state= proxy= networks=[] shares=0 0.0.0.0:22->22/tcp
+node unknown unknown  state= proxy= networks=[] shares=0
 route git.lab.test/ forward tls=true "gitea:3000" -> gitea  conditional=false :0 traefik.http.routers.gitea.rule
 route uptime.lab.test/ forward tls=false "kuma:3001" -> kuma  conditional=false :0 traefik.http.routers.kuma.rule
 route n8n.lab.test/ forward tls=false "n8n:5678" -> n8n  conditional=true :0 traefik.http.routers.n8n.rule
@@ -26,7 +27,6 @@ link mount gitea-db -> apps_gitea-db /var/lib/postgresql/data
 link mount home-assistant -> /srv/homeassistant /config
 link mount n8n -> apps_n8n /data/n8n
 link mount traefik -> /srv/traefik/dynamic /etc/traefik/dynamic
-link mount traefik -> /srv/traefik/traefik.yml /etc/traefik/traefik.yml
 finding critical target_stopped kuma d1 port=0
 finding warning around_webserver n8n  port=5678
 finding info engine_access traefik  port=0

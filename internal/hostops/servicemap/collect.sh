@@ -1,6 +1,7 @@
 # Reads what a server runs for the service map: containers, networks, open
-# ports and the configuration of known web servers. It writes nothing, asks
-# only local container sockets and never wakes a sleeping engine.
+# ports and sockets with their services, and the configuration of known web
+# servers. It writes nothing, asks only systemd and local container sockets
+# and never wakes a sleeping engine.
 #
 # Every line of read content starts with "|", every line of the program
 # itself with "@", so nothing read from the host can pass for a result.
@@ -34,33 +35,94 @@ fi
 # Programs of the host itself: a program in a container has a further
 # process ID in the nested namespace.
 begin programs
-depth() { awk '/^NSpid:/ { print NF; exit }' "$1/status"; }
-own=$(depth /proc/self 2>/dev/null)
+# Read without a further process: a web server can have hundreds of them.
+facts() {
+  u= d=
+  while read -r k v rest; do
+    case $k in
+      Uid:) u=$v ;;
+      NSpid:) set -- $v $rest; d=$#; break ;;
+    esac
+  done < "$1/status"
+}
+facts /proc/self 2>/dev/null
+own=$d
 for p in /proc/[0-9]*; do
   read -r c < "$p/comm" || continue
   case $c in
-    nginx|openresty|angie|apache2|httpd|haproxy|caddy|traefik|cloudflared|tailscaled|lighttpd|envoy) ;;
+    nginx|openresty|angie|apache2|httpd|haproxy|caddy|traefik|cloudflared|lighttpd|envoy|litespeed|lshttpd|h2o|varnishd|pound) ;;
     *) continue ;;
   esac
-  [ "$(depth "$p")" = "$own" ] || continue
-  printf '%s\n' "$c"
-done 2>/dev/null | sort -u | quote
+  facts "$p"
+  [ "$d" = "$own" ] || continue
+  # With the account it runs as, which tells whose port it can be.
+  printf '%s %s\n' "$c" "$u"
+done 2>/dev/null | sort -u | head -n 200 | quote
 end programs ok
 
+# Which programs run in which control group. Every account may read this; it
+# links a program to a service of another name.
+begin services
+for p in /proc/[0-9]*; do
+  read -r c < "$p/comm" || continue
+  while read -r g; do
+    case $g in
+      0::*.service*|*:name=systemd:*.service*|0::*/openrc.*) printf '%s %s\n' "${g#*:*:}" "$c" ;;
+    esac
+  done < "$p/cgroup"
+done 2>/dev/null | sort -u | head -n 2000 | quote
+end services ok
+
+uids=
 begin ports
-if have ss && s=$(timeout 3 ss -lntup 2>/dev/null) && [ -n "$s" ]; then
+# -e adds the control group, which names the service behind a port that
+# belongs to another account. Versions without it answer the plain call.
+listeners() {
+  o=$(timeout 3 ss -lntupe 2>/dev/null)
+  case $? in
+    0) printf '%s\n' "$o" ;;
+    124|143) return 1 ;;
+    *) timeout 3 ss -lntup 2>/dev/null ;;
+  esac
+}
+if have ss && s=$(listeners) && [ -n "$s" ]; then
   # Counted apart: a wide range of UDP ports must not push out TCP.
   printf '%s\n' "$s" | awk '($1 == "tcp" && ++t <= 2000) || ($1 == "udp" && ++u <= 1000) { print "ss", $0 }' | quote
+  uids=$(printf '%s\n' "$s" | awk '{ for (i = 7; i <= NF; i++) if ($i ~ /^uid:[0-9]+$/) print substr($i, 5) }' | sort -u)
   end ports "$(printf '%s\n' "$s" | awk '{ n[$1]++ } END { print (n["tcp"] > 2000 || n["udp"] > 1000) ? "truncated" : "ok" }')"
 elif [ -r /proc/net/tcp ]; then
   s=$(for f in tcp tcp6 udp udp6; do
-    [ -r "/proc/net/$f" ] && awk -v f="$f" 'FNR > 1 && ($4 == "0A" || (f ~ /^udp/ && $4 == "07")) { if (++n > 1000) { print "cut"; exit }; print f, $2 }' "/proc/net/$f"
+    [ -r "/proc/net/$f" ] && awk -v f="$f" 'FNR > 1 && ($4 == "0A" || (f ~ /^udp/ && $4 == "07")) { if (++n > 1000) { print "cut"; exit }; print f, $2, $8 }' "/proc/net/$f"
   done)
-  printf '%s\n' "$s" | awk 'NF == 2' | quote
+  printf '%s\n' "$s" | awk 'NF == 3' | quote
+  uids=$(printf '%s\n' "$s" | awk 'NF == 3 { print $3 }' | sort -u)
   end ports "$(printf '%s\n' "$s" | awk '$0 == "cut" { c = 1 } END { print c ? "truncated" : "ok" }')"
 else
   end ports unsupported
 fi
+
+# The names of the accounts that hold these ports, and no others.
+begin accounts
+if [ -n "$uids" ] && [ -r /etc/passwd ]; then
+  awk -F: -v uids=" $(printf '%s ' $uids)" '$3 ~ /^[0-9]+$/ && index(uids, " " $3 " ") && ++n <= 200 { print $3, $1 }' /etc/passwd | quote
+fi
+end accounts ok
+
+# Socket files that are listened on, and which running service owns which
+# directory below /run.
+begin sockets
+if have ss; then
+  timeout 2 ss -lxp 2>/dev/null | awk '$1 ~ /^u_/ && $5 ~ /^\// && ++n <= 500 { print "ss", $0 }' | quote
+fi
+if [ -d /run/systemd/system ] && have systemctl; then
+  timeout 2 systemctl show --type=service --state=running -p Id -p RuntimeDirectory '*' 2>/dev/null | awk '
+    function flush() { if (unit != "" && dirs != "" && ++n <= 200) print "run", unit, dirs; unit = dirs = "" }
+    $0 == "" { flush() }
+    sub(/^Id=/, "") { unit = $0 }
+    sub(/^RuntimeDirectory=/, "") { dirs = $0 }
+    END { flush() }' | quote
+fi
+end sockets ok
 
 begin hosts
 if [ -r /etc/hosts ]; then

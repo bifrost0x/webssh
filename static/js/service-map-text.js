@@ -8,12 +8,12 @@
     const WEB = {nginx: 'nginx', npm: 'Nginx Proxy Manager', npmplus: 'NPMplus', caddy: 'Caddy', traefik: 'Traefik'};
     const webOf = kind => (Object.hasOwn(WEB, kind) ? WEB[kind] : '');
     const KINDS = {container: ['kindContainer', 'Container'], webserver: ['layerWeb', 'Web server'], program: ['kindProgram', 'Program'],
-        remote: ['kindRemote', 'Other machine'], volume: ['kindVolume', 'Storage']};
+        remote: ['kindRemote', 'Other machine'], unknown: ['kindProgram', 'Program'], volume: ['kindVolume', 'Storage']};
 
-    const nodeName = node => node?.name || t('port', 'Port {port}', {port: node?.publish?.[0]?.host_port ?? String(node?.id || '').replace(/^\D+/, '')});
+    const nodeName = node => node?.name || (node?.kind === 'unknown' && t('unknownProgram', 'Not visible')) || t('port', 'Port {port}', {port: node?.publish?.[0]?.host_port ?? String(node?.id || '').replace(/^\D+/, '')});
     const domainName = route => route.domain || t('otherDomainsLong', 'All other domains');
     const entryName = route => `${domainName(route)}${route.path && route.path !== '/' ? ` ${route.path}` : ''}`;
-    const kindName = node => t(...(KINDS[node.kind] || KINDS.program));
+    const kindName = node => (node.account ? t('kindAccount', 'Account') : t(...(KINDS[node.kind] || KINDS.program)));
 
     function refName(model, ref) {
         const [kind, id] = Model.split(ref);
@@ -63,6 +63,11 @@
         if (route.kind === 'redirect') return t('redirect', 'Redirect');
         return route.target || t('level.unreadable', 'Not readable');
     }
+    /** What a web server without entries on the map says about them. */
+    function entriesNote(model, id) {
+        const source = model.sources.find(item => item.node === id);
+        return source?.status === 'ok' && !source.notes?.length ? t('entriesNone', 'No entries') : t('entriesUnread', 'Entries not read');
+    }
     const reason = route => (route.to || !route.reason ? '' : t(`reason.${route.reason}`, route.reason));
     const level = (model, route) => t(`level.${Model.certainty(model, route)}`, Model.certainty(model, route));
 
@@ -92,7 +97,7 @@
     function sourceName(model, source) {
         const name = webOf(source.kind) || t(`source.${source.kind}`, source.kind);
         const holder = source.node && model.nodes.get(source.node);
-        return holder && nodeName(holder) !== name ? `${name} · ${nodeName(holder)}` : name;
+        return holder && nodeName(holder).toLowerCase() !== name.toLowerCase() ? `${name} · ${nodeName(holder)}` : name;
     }
 
     const language = () => root.i18n?.getLanguage?.() || undefined;
@@ -112,6 +117,6 @@
         return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(language(), options);
     }
 
-    root.ServiceMapText = {t, nodeName, domainName, entryName, kindName, refName, findingText, findingList, targetName, reason, level,
+    root.ServiceMapText = {t, nodeName, domainName, entryName, kindName, refName, findingText, findingList, targetName, entriesNote, reason, level,
         isDown, badge, stateName, evidence, sourceName, when, moment, ago, webName: node => webOf(node?.proxy) || nodeName(node)};
 }(window));

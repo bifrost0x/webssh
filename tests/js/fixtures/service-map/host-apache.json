@@ -1,0 +1,115 @@
+{
+  "scanned_at": 1800000000,
+  "root": false,
+  "unstable": false,
+  "complete": false,
+  "sources": [
+    {
+      "kind": "docker",
+      "status": "absent"
+    },
+    {
+      "kind": "ports",
+      "status": "ok"
+    },
+    {
+      "kind": "apache2",
+      "node": "w:apache2",
+      "status": "unsupported"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "w:apache2",
+      "kind": "webserver",
+      "name": "apache2",
+      "state": "running",
+      "proxy": "apache2"
+    },
+    {
+      "id": "unknown",
+      "kind": "unknown",
+      "name": ""
+    },
+    {
+      "id": "u:systemd-resolved",
+      "kind": "program",
+      "name": "systemd-resolved"
+    },
+    {
+      "id": "u:mariadb",
+      "kind": "program",
+      "name": "mariadb"
+    },
+    {
+      "id": "u:redis-server",
+      "kind": "program",
+      "name": "redis-server"
+    },
+    {
+      "id": "u:metrics-agent",
+      "kind": "program",
+      "name": "metrics-agent"
+    }
+  ],
+  "routes": [],
+  "links": [],
+  "ports": [
+    {
+      "protocol": "tcp",
+      "address": "0.0.0.0",
+      "port": 22,
+      "scope": "all",
+      "node": "unknown"
+    },
+    {
+      "protocol": "tcp",
+      "address": "127.0.0.53",
+      "port": 53,
+      "scope": "local",
+      "node": "u:systemd-resolved",
+      "program": "systemd-resolved"
+    },
+    {
+      "protocol": "tcp",
+      "address": "*",
+      "port": 80,
+      "scope": "all",
+      "node": "w:apache2",
+      "program": "apache2"
+    },
+    {
+      "protocol": "tcp",
+      "address": "*",
+      "port": 443,
+      "scope": "all",
+      "node": "w:apache2",
+      "program": "apache2"
+    },
+    {
+      "protocol": "tcp",
+      "address": "127.0.0.1",
+      "port": 3306,
+      "scope": "local",
+      "node": "u:mariadb",
+      "program": "mariadb"
+    },
+    {
+      "protocol": "tcp",
+      "address": "127.0.0.1",
+      "port": 6379,
+      "scope": "local",
+      "node": "u:redis-server",
+      "program": "redis-server"
+    },
+    {
+      "protocol": "tcp",
+      "address": "*",
+      "port": 9100,
+      "scope": "all",
+      "node": "u:metrics-agent",
+      "program": "metrics-agent"
+    }
+  ],
+  "findings": []
+}

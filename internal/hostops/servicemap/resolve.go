@@ -25,6 +25,11 @@ type world struct {
 	nodes              map[string]Node
 	order              []string
 	listening          map[int][]listener // TCP listeners by number
+	boxes              map[string]string  // nodes of the running containers by ID
+	web                map[string]string  // nodes of the web servers of the host by program
+	unread             map[string]bool    // those among them whose entries are not read
+	sockets            socketFiles
+	processes          map[int]string // nodes of programs without a service by process
 	work               *budget
 	size               int // the names and networks one lookup may compare
 }
@@ -38,7 +43,8 @@ type hostPort struct {
 func newWorld(e engineFacts, l []listener, ports Status, a []address, addr Status, hosts map[string]netip.Addr) *world {
 	w := &world{engine: e, listeners: l, portsRead: ports == StatusOK, addresses: a, addrRead: addr == StatusOK, hosts: hosts,
 		space: map[string]string{}, members: map[string][]*container{}, nodes: map[string]Node{},
-		forwards: map[int][]hostPort{}, declares: map[int][]hostPort{}, listening: map[int][]listener{}, work: newBudget(context.Background())}
+		forwards: map[int][]hostPort{}, declares: map[int][]hostPort{}, listening: map[int][]listener{},
+		boxes: map[string]string{}, web: map[string]string{}, processes: map[int]string{}, unread: map[string]bool{}, work: newBudget(context.Background())}
 	for _, x := range l {
 		if x.proto == "tcp" {
 			w.listening[x.port] = append(w.listening[x.port], x)
@@ -67,6 +73,7 @@ func newWorld(e engineFacts, l []listener, ports Status, a []address, addr Statu
 	for _, c := range e.containers {
 		if c.running() {
 			w.members[w.space[c.ID]] = append(w.members[w.space[c.ID]], c)
+			w.boxes[c.ID] = c.nodeID()
 		}
 	}
 	for _, c := range e.containers {
@@ -122,6 +129,8 @@ type found struct {
 	reason string
 	// port is the port in the network of the container that was found.
 	port int
+	// inferred marks a service known only as the owner of a directory.
+	inferred bool
 }
 
 func gap(reason string) found { return found{reason: reason} }
@@ -129,6 +138,11 @@ func gap(reason string) found { return found{reason: reason} }
 // resolve finds the target t of a web server in the namespace space.
 func (w *world) resolve(space string, t target) found {
 	if t.socket != "" {
+		if space == hostNet {
+			if f := w.bySocket(runPath(t.socket)); f.node != "" {
+				return f
+			}
+		}
 		return gap("socket")
 	}
 	if t.host == "" {
@@ -356,14 +370,4 @@ func (w *world) onHost(addr netip.Addr, port int, either bool) found {
 		return found{node: match[0].nodeID(), port: port}
 	}
 	return gap("no_listener")
-}
-
-// program is the node of a listener that is no published container port.
-func (w *world) program(l listener) string {
-	name := l.program
-	if name == "docker-proxy" {
-		name = ""
-	}
-	return w.add(Node{ID: "p:" + itoa(l.port), Kind: NodeProgram, Name: name, Publish: []Bind{{Address: l.address(), HostPort: l.port,
-		Port: l.port, Protocol: "tcp", Everyone: l.scope() == "all"}}})
 }

@@ -47,18 +47,35 @@ be followed straight down to its container and its data. All entries of one web
 server stand in one block, each with the port it leads to. A finding is named on
 the block it is about. The line below the map explains the lines and colours in view.
 
-A container that no domain leads to stands below the ports it is open on. A port
-only the server itself can use has no line from the network. If the server has no
-web server of its own, for example because a proxy on another machine leads to its
-ports, that level is left out and the map starts at the open ports. The domains
-stand in the map of the machine with the proxy.
+A container that no domain leads to stands below the ports it is open on, and so
+does a program of the server itself, such as a database. A port only the server
+itself can use has no line from the network. The containers of one Compose
+project stand side by side, each followed by what it needs.
+
+The map does not need to know a program to show it. Its name comes from the
+service manager or the process; where the server tells neither to the SSH user,
+the map names the account that holds the port. Ports without any of these are
+collected in a dashed block **Not visible**; one that answers on port 443 with a
+certificate leaves it and stands among the web servers. A service that a user runs
+in their own login carries the number of that account, as in `sync@1000`.
+Programs that only use UDP stand in the list alone.
+
+A level without a block is left out. If the server has no web server of its own,
+for example because a proxy on another machine leads to its ports, the map starts
+at the open ports. The domains stand in the map of the machine with the proxy.
+A web server the map cannot read, such as Apache or one it has never heard of,
+stands in its level with its ports and the words **Entries not read**. If it
+answers on port 443, the domains in its certificate stand above it. Which of
+them it serves, and where they lead, is not known then. Single files with settings that are
+mounted into a container do not count as its data.
 
 | Line | Meaning |
 |---|---|
-| solid | the target was found on the server, or an open port leads to it |
+| solid | the target was found on the server, or the blocks belong together |
 | dashed | the target is configured, but was not seen on this server |
+| dashed, "Assumed" | the SSH user may not see who holds port 80 or 443, and the only web server found runs under the same account, or the account is root |
 | dashed red | the target was found, but is not running |
-| dashed grey, to a dashed block | the target could not be assigned |
+| dashed grey, to a dashed block | the target or program could not be assigned |
 | dashed beside the web server | a published port leads past the web server |
 | dotted | a start dependency configured in Compose |
 
@@ -70,7 +87,7 @@ target is:
 | Label | Meaning |
 |---|---|
 | Observed | the target of the entry was found on the server |
-| Configured | it stands in the configuration, but was not found, lies on another machine or in a network several containers share |
+| Configured | it stands in the configuration, but was not found, lies on another machine, in a network several containers share, or behind a socket file whose directory belongs to that service |
 | Ambiguous | several targets fit, so no line is drawn |
 | Not readable | the configuration names the target in a way that cannot be resolved |
 
@@ -78,7 +95,8 @@ A path with `=` in front stands for that one path only, not for what is below it
 
 **What fails without this?** has two parts. *At least affected* follows from
 recognised targets, mounted data and shared networks. *Probably affected* comes
-from the start dependencies in Compose, which say nothing about later.
+from the start dependencies in Compose, which say nothing about later, and from
+entries whose target is only inferred from the directory of a socket file.
 Connections inside the programs are not visible.
 
 ## What it reports
@@ -88,7 +106,8 @@ Connections inside the programs are not visible.
 - a database port is published on all addresses
 - a container behind the web server can be reached past it
 - several entries claim the same domain
-- a certificate has ended, ends soon or belongs to another name
+- a certificate has ended, ends soon or belongs to another name; for programs
+  whose configuration is not read, only their details show how long it is valid
 - a container can control the container engine
 
 "Nothing found" only covers what was read. **Sources read** lists every source
@@ -99,10 +118,15 @@ include of one is listed there with its name.
 ## What it reads
 
 - containers, networks and volumes through the `docker` command
-- open ports from `ss` or `/proc/net`
+- open ports and socket files from `ss` or `/proc/net`
+- the names of running services and their directories below `/run` from
+  `systemctl show`
 - the files of nginx, Nginx Proxy Manager, NPMplus, Caddy and Traefik, and
   Traefik labels
-- certificates, through the SSH connection from the server's own web server
+- certificates, through the SSH connection from the server's own web server and
+  from other programs on port 443
+- the names of the accounts that hold open ports, from `/etc/passwd`, and the
+  names of the processes in each service, from `/proc`
 
 It does not write, uses no `sudo`, starts nothing in a container and installs
 nothing. Environment variables of containers are not read. An SSH user who may
@@ -112,8 +136,9 @@ group amounts to root.
 
 ## Limits
 
-- A container in the network of the host publishes no ports. What it listens on
-  stands among the open ports in the list, not above the container.
+- Without systemd or OpenRC, or with an `ss` from before 2020, an SSH user other
+  than root only sees the accounts behind the ports of others. Containers in the
+  network of the host then have no ports above them.
 - Podman containers, Kubernetes, Swarm services and configurations kept only in Caddy's or
   Traefik's API are not read.
 - WebSSH does not check whether a server can be reached from the internet.

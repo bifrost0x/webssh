@@ -205,5 +205,126 @@ test('a server without a web server is told apart, and its open containers come 
     model.findings = [];
     model.nodes.delete(byName(model, 'npm'));
     assert.equal(Model.hasWeb(model), false);
-    assert.deepEqual(Model.columns(model).slice(0, 3).map(group => model.nodes.get(group.items[0].node).name), ['grafana', 'nextcloud-db', 'immich_postgres']);
+    assert.deepEqual(Model.columns(model).slice(0, 3).map(group => model.nodes.get(group.items[0].node).name), ['nextcloud-db', 'grafana', 'immich_server']);
+});
+
+// Eighteen containers without a web server, as an engine with a few
+// projects has them; three of them hold the socket of the engine.
+function engine() {
+    const nodes = [];
+    const links = [];
+    const box = (project, name, {port, needs = [], stores} = {}) => {
+        nodes.push({id: name, kind: 'container', name, project, state: 'running', port});
+        links.push(...needs.map(to => ({from: name, to, kind: 'depends'})));
+        if (stores) {
+            nodes.push({id: `v:${stores}`, kind: 'volume', name: stores});
+            links.push({from: name, to: `v:${stores}`, kind: 'mount'});
+        }
+    };
+    box('manager', 'manager', {port: 3001, stores: 'manager_data'});
+    box('dash', 'dash-socket-proxy');
+    box('dash', 'dash', {port: 80, needs: ['dash-socket-proxy'], stores: 'dash_data'});
+    box('papers', 'papers-broker', {stores: 'papers_redis'});
+    box('papers', 'papers-db', {stores: 'papers_db'});
+    box('papers', 'papers-tika');
+    box('papers', 'papers-web', {port: 8000, needs: ['papers-broker', 'papers-db', 'papers-tika'], stores: 'consume'});
+    box('watch', 'watch-socket-proxy');
+    box('watch', 'watch-api', {needs: ['watch-db', 'watch-socket-proxy']});
+    box('watch', 'watch-db', {stores: 'watch_db'});
+    box('watch', 'watch-web', {port: 8090, needs: ['watch-api']});
+    ['91', '7575', '90', '8443', '8444', '8445', '8446'].forEach((port, index) => box(`tool${index}`, `tool${index}`, {port: Number(port)}));
+    const findings = ['manager', 'dash-socket-proxy', 'watch-socket-proxy'].map(node => ({code: 'engine_access', severity: 'info', node}));
+    const ports = nodes.filter(node => node.port).map(node => ({protocol: 'tcp', address: '0.0.0.0', port: node.port, scope: 'all', node: node.id}));
+    return {nodes, links, findings, ports, sources: [{kind: 'docker', status: 'ok'}]};
+}
+
+test('projects stay together, and no start dependency leads to another page', () => {
+    const model = Model.read(engine());
+    for (const size of [4, 5, 6, 8]) {
+        const pages = Model.pages(model, size, size + 1);
+        for (const {from, to} of model.links.filter(link => link.kind === 'depends')) {
+            const at = id => pages.findIndex(page => page.some(item => item.node === id));
+            assert.equal(at(from), at(to), `${from} and ${to} at ${size}`);
+        }
+        const projects = pages.flat().map(item => model.nodes.get(item.node).project);
+        const runs = projects.filter((name, index) => name !== projects[index - 1]);
+        assert.equal(runs.length, new Set(runs).size, `a project is torn apart at ${size}`);
+    }
+    const order = Model.columns(model).flatMap(group => group.items.map(item => item.node));
+    assert.equal(order.length, 18);
+    assert.equal(order.indexOf('dash-socket-proxy'), order.indexOf('dash') + 1, 'what a container needs follows it');
+    assert.notEqual(order[0], 'dash-socket-proxy', 'a remark pulls nothing to the front');
+});
+
+test('a project larger than a page is split where nothing is needed', () => {
+    const map = engine();
+    map.nodes.forEach(node => { if (node.kind === 'container') node.project = 'all'; });
+    const model = Model.read(map);
+    const pages = Model.pages(model, 5, 6);
+    assert.equal(pages.flat().length, 18);
+    for (const {from, to} of model.links.filter(link => link.kind === 'depends')) {
+        assert.ok(pages.some(page => [from, to].every(id => page.some(item => item.node === id))), `${from} ${to}`);
+    }
+});
+
+test('a web server that is not read keeps its level, its ports and its neighbours', () => {
+    const model = load('host-apache');
+    assert.equal(Model.hasWeb(model), true);
+    const page = Model.pages(model, 8).flat();
+    assert.deepEqual(Model.levels(model, page), {web: true, data: false, named: false});
+    const names = page.map(item => model.nodes.get(item.node).name || 'unknown');
+    assert.deepEqual(names, ['apache2', 'metrics-agent', 'mariadb', 'redis-server', 'systemd-resolved', 'unknown']);
+    assert.equal(Model.isBare(model, page[0].node), true);
+    assert.deepEqual(Model.entrances(model, page[0].node).map(item => item.port), [80, 443]);
+    // Every open port has a place on the map.
+    const placed = new Set(page.flatMap(item => Model.entrances(model, item.node).map(port => port.port)));
+    assert.deepEqual([...new Set(model.ports.map(port => port.port))].filter(port => !placed.has(port)), []);
+});
+
+test('a socket leads to its service, and its web server is no block of its own', () => {
+    const model = load('host-caddy');
+    const page = Model.pages(model, 8).flat();
+    assert.equal(model.nodes.get(route(model, 'site.test').to).name, 'board');
+    assert.equal(Model.certainty(model, route(model, 'site.test')), 'declared', 'the owner of the directory, not the listener itself');
+    assert.equal(Model.certainty(model, route(model, 'old.test')), 'declared');
+    const {routes, likely} = Model.affected(model, route(model, 'site.test').to);
+    assert.deepEqual([routes.length, likely.routes.map(item => item.domain)], [0, ['site.test']], 'an inferred target is no certain failure');
+    assert.ok(!page.some(item => !item.route && model.nodes.get(item.node).kind === 'webserver'));
+    assert.deepEqual(Model.levels(model, page), {web: true, data: false, named: false});
+});
+
+test('a page without entries has no level for them', () => {
+    const model = load('docker-01');
+    const pages = Model.pages(model, 1, 2);
+    for (const page of pages) assert.equal(Model.levels(model, page).web, page.some(item => item.route));
+    assert.ok(pages.some(page => !Model.levels(model, page).web));
+});
+
+test('any server keeps every block and every port, whatever runs on it', () => {
+    let seed = 7;
+    const random = limit => { seed = (seed * 48271) % 2147483647; return seed % limit; };
+    for (let round = 0; round < 300; round += 1) {
+        const nodes = [{id: 'w', kind: 'webserver', name: 'w', proxy: 'w'}, {id: 'unknown', kind: 'unknown', name: ''}];
+        const count = random(25);
+        for (let at = 0; at < count; at += 1) {
+            const kind = ['container', 'container', 'program', 'webserver'][random(4)];
+            nodes.push({id: `n${at}`, kind, name: `n${random(9)}`, state: 'running', ...(kind === 'container' && random(2) ? {project: `p${random(4)}`} : {})});
+        }
+        const any = () => nodes[random(nodes.length)].id;
+        const links = Array.from({length: random(12)}, () => ({from: any(), to: any(), kind: 'depends'}));
+        const ports = Array.from({length: random(20)}, (_, at) => ({protocol: 'tcp', address: '*', port: at + 1, scope: ['all', 'local'][random(2)], node: any()}));
+        const routes = Array.from({length: random(6)}, (_, at) => ({id: `d${at}`, proxy: 'w', kind: 'forward', domain: `d${random(3)}.test`, path: `/${at}`, to: random(3) ? any() : ''}));
+        const findings = nodes.filter(() => !random(6)).map(node => ({code: 'x', severity: ['critical', 'warning', 'info'][random(3)], node: node.id}));
+        const model = Model.read({nodes, links, ports, routes, findings});
+        const size = 1 + random(8);
+        const pages = Model.pages(model, size, size + 1);
+        const shown = pages.flat();
+        const alone = shown.filter(item => !item.route).map(item => item.node);
+        assert.equal(new Set(alone).size, alone.length, `round ${round}: a block stands twice`);
+        assert.equal(shown.filter(item => item.route).length, routes.length);
+        const placed = new Set(shown.flatMap(item => [item.node, item.route?.proxy]));
+        for (const node of nodes.filter(item => item.kind === 'container')) assert.ok(placed.has(node.id), `round ${round}: ${node.id}`);
+        for (const port of ports) assert.ok(placed.has(port.node), `round ${round}: port ${port.port} of ${port.node}`);
+        assert.ok(pages.every(page => page.length <= size + 1));
+    }
 });

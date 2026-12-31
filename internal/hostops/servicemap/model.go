@@ -55,6 +55,9 @@ const (
 	NodeProgram   = "program"   // a listener of the host that is no container
 	NodeRemote    = "remote"    // another machine
 	NodeVolume    = "volume"
+	// NodeUnknown stands for the listeners of the host whose program the
+	// account may not see.
+	NodeUnknown = "unknown"
 )
 
 // Node is one block of the map.
@@ -81,6 +84,13 @@ type Node struct {
 	NetOf string `json:"net_of,omitzero"`
 	// Bind marks a volume that is a directory of the host.
 	Bind bool `json:"bind,omitzero"`
+
+	// Account marks a program known only by the account it runs as.
+	Account bool `json:"account,omitzero"`
+	// Names are the domains in the certificate it answers with, for a
+	// block whose configuration was not read.
+	Names []string `json:"names,omitempty"`
+	Cert  *Cert    `json:"cert,omitempty"`
 
 	onHost bool // uses the network of the host
 }
@@ -114,10 +124,12 @@ type Route struct {
 	Conditional bool   `json:"conditional,omitzero"`
 	Target      string `json:"target,omitzero"`
 	// To is the node the target was found at; without one Reason says why.
-	To     string   `json:"to,omitzero"`
-	Reason string   `json:"reason,omitzero"`
-	Source Evidence `json:"source"`
-	Cert   *Cert    `json:"cert,omitempty"`
+	To     string `json:"to,omitzero"`
+	Reason string `json:"reason,omitzero"`
+	// Inferred marks a target that follows from the owner of a directory.
+	Inferred bool     `json:"inferred,omitzero"`
+	Source   Evidence `json:"source"`
+	Cert     *Cert    `json:"cert,omitempty"`
 
 	listen  []string // the addresses it answers on, for conflicts
 	tlsPort int      // the port of TLS in the network of the web server
@@ -170,6 +182,11 @@ type Port struct {
 	Scope    string `json:"scope"` // all, local, one
 	Node     string `json:"node,omitzero"`
 	Program  string `json:"program,omitzero"`
+	// Assumed marks a web server that was not seen holding the port.
+	Assumed bool `json:"assumed,omitzero"`
+
+	process string   // the name of its process, when the account may see it
+	service []string // the programs of its service, when they are known
 }
 
 // Severities of findings.
