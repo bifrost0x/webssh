@@ -36,6 +36,28 @@ func docker(t *testing.T, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// oomReport is what the kernel says about the last processes it killed for
+// memory: the counters of the container tell the memory of the process from
+// page cache that could not be written back in time. Reading the kernel log
+// needs root.
+func oomReport() string {
+	var b strings.Builder
+	for _, name := range []string{"/proc/sys/kernel/osrelease", "/sys/kernel/mm/lru_gen/enabled"} {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			data = []byte(err.Error())
+		}
+		fmt.Fprintf(&b, "%s: %s\n", name, strings.TrimSpace(string(data)))
+	}
+	out, err := exec.Command("dmesg").CombinedOutput()
+	if err != nil {
+		fmt.Fprintf(&b, "dmesg: %v\n", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	b.WriteString(strings.Join(lines[max(0, len(lines)-90):], "\n"))
+	return b.String()
+}
+
 // TestContainerMigrationMemory migrates a large golden data set at the
 // first start of the image under several memory limits. The start must reach /ready without an OOM kill, the peak
 // resident set of the server stays below the limit, and the heap goal of the
@@ -94,7 +116,7 @@ func TestContainerMigrationMemory(t *testing.T) {
 				}
 				if !strings.HasPrefix(state, "running ") {
 					logs, _ := docker(t, "logs", "--tail", "40", name)
-					t.Fatalf("container ended (%s):\n%s", state, logs)
+					t.Fatalf("container ended (%s):\n%s\n%s", state, logs, oomReport())
 				}
 				if _, err := docker(t, "exec", name, "/app/webssh", "healthcheck"); err == nil {
 					break
