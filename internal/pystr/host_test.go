@@ -66,6 +66,12 @@ func TestScopes(t *testing.T) {
 			t.Errorf("ScopeAllowed(%q) = %v, want %v", in, !want.dialable, want.dialable)
 		}
 	}
+	// White space that only the removed dots or brackets kept inside the scope.
+	for _, in := range []string{"::%\x8c\x88 .", "fe80::1%eth0 .", "[fe80::1%eth0 ]", "[fe80::1%eth0. ]", "fe80::1%\u00a0."} {
+		if got, _, err := CanonicalHost(in); !errors.Is(err, ErrHostFormat) {
+			t.Errorf("CanonicalHost(%q) = %q, %v; want ErrHostFormat", in, got, err)
+		}
+	}
 	for _, in := range []string{"fe80::1%a%b", "fe80::1%a/b", "fe80::1%"} {
 		if got, _, err := CanonicalHost(in); !errors.Is(err, ErrHostFormat) {
 			t.Errorf("CanonicalHost(%q) = %q, %v; want ErrHostFormat", in, got, err)
@@ -79,7 +85,7 @@ func TestScopes(t *testing.T) {
 }
 
 func FuzzCanonicalHost(f *testing.F) {
-	for _, s := range []string{"Example.COM.", "[::1]", "bücher.de", "fe80::1%eth0", " 10.0.0.1 "} {
+	for _, s := range []string{"Example.COM.", "[::1]", "bücher.de", "fe80::1%eth0", " 10.0.0.1 ", "::%\x8c\x88 ."} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, in string) {
