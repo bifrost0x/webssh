@@ -21,9 +21,10 @@ var (
 // when the value is an IP literal and the zero Addr for a name.
 //
 // An IPv6 scope is accepted as ipaddress.ip_address accepts it: any
-// non-empty text without "%" or "/". Callers that dial the address or use
-// it as host-key identity restrict the scope further with ScopeAllowed;
-// stored profiles keep the Python form.
+// non-empty text without "%" or "/", except that it must not end in white
+// space. Callers that dial the address or use it as host-key identity
+// restrict the scope further with ScopeAllowed; stored profiles keep the
+// Python form.
 func CanonicalHost(raw string) (canonical string, addr netip.Addr, err error) {
 	value := Strip(raw)
 	if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") && len(value) >= 2 {
@@ -34,6 +35,11 @@ func CanonicalHost(raw string) (canonical string, addr netip.Addr, err error) {
 		return "", netip.Addr{}, ErrHostRequired
 	}
 	if addr, ok := IPAddress(value); ok {
+		// The dots or brackets removed above can leave white space at the
+		// end of the scope, and canonicalizing the result would strip it.
+		if zone := addr.Zone(); RStrip(zone) != zone {
+			return "", netip.Addr{}, ErrHostFormat
+		}
 		return addr.String(), addr, nil
 	}
 	encoded, err := idna2003.Encode(value)
